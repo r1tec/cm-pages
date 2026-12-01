@@ -74,6 +74,16 @@ do PR). Com o sim do Raphael ao SHA mostrado: `scripts/aprovar-pr.sh <número> <
   página nova, peça indexação da URL.
 - Página de venda sem link que não seja o checkout (decisão do dono, 19/10/2026:
   zero distração). A ligação entre as páginas fica na home e em /sobre/.
+- Página nova que precisa de aprovação (decisão do dono, 01/12/2026): pasta e rota
+  `<slug>_aprovacao` (ex.: `fsa_aprovacao`), publicada fora do Google: `noindex` no
+  HTML, canonical da oficial, sem `seo.json` (ele apaga o `noindex`) e fora do
+  `paginas.json`. Aprovada e com pedido de troca: o conteúdo vai para `<slug>/`
+  sem o `noindex`, com `og:url`/`og:image`, `seo.json` e `REGRAS.md` ajustados;
+  publica `<slug>`, confere no ar e despublica a `_aprovacao` (a pasta dela sai do
+  Git, senão publicar sem slug a devolve ao ar). A versão antiga fica só no
+  histórico do Git: antes de trocar, confira se ela bate com o que está no ar. Para rever,
+  liste as versões (`git log -- <slug>`) e gere a escolhida em preview, numa cópia
+  à parte, sem mexer na `main` nem no ar.
 - Caso `coe` (19/10/2026): a página no ar veio de versão antiga do pipeline e o
   SEO foi aplicado sobre o HTML publicado. Por isso, nunca republicar página cujo
   build diverge do que está no ar sem conferir o corpo contra a versão publicada.
