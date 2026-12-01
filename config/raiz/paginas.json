@@ -75,6 +75,11 @@
           "resumo": "Manual para ouvir seus guias espirituais"
         },
         {
+          "slug": "cfa",
+          "nome": "Código do Futuro Ancestral",
+          "resumo": "Mapa ancestral personalizado, com os dons e padrões da sua linhagem"
+        },
+        {
           "slug": "fsa",
           "nome": "Formação Saberes Ancestrais",
           "resumo": "Formação para desenvolver sua espiritualidade"
