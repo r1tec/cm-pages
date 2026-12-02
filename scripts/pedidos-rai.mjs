@@ -9,6 +9,7 @@
 // Nível "dono" (dono da plataforma): tudo. Nível "pagina" (traffic.edit na empresa): só a pasta da página (e a
 // `_aprovacao` dela) e a entrada dela em config/raiz/paginas.json; link de checkout ou rastreamento mudado segura para o dono.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,6 +68,9 @@ function nivel(userId) {
 // ---------------------------------------------------------------- repositório
 const git = (...a) => execFileSync('git', a, { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const mudados = () => git('status', '--porcelain', '-uall', '-z').split('\0').filter(Boolean).map((l) => l.slice(3));
+// Mudança alheia de antes do pedido: guardada com o conteúdo, para que mexer nela depois também conte.
+const marca = (p) => (existsSync(join(RAIZ, p)) ? createHash('sha1').update(readFileSync(join(RAIZ, p))).digest('hex') : 'apagado');
+const fotografia = () => Object.fromEntries(mudados().map((p) => [p, marca(p)]));
 const noHead = (sha, p) => { try { return git('show', `${sha}:${p}`); } catch { return null; } };
 const base = (slug) => slug.replace(/_aprovacao$/, '');
 
@@ -119,7 +123,7 @@ function pegar() {
     if (recusa) { etapa(id, 'recusado', { detalhe: recusa }); continue; }
     if (!etapa(id, 'em_execucao', { nivel: n })) continue; // outra execução já pegou
     const estado = { pedido_id: id, tipo: d.tipo, pagina: slug, pedido: d.pedido, nivel: n, quem: r.user_email, pedido_em: r.created_at,
-      head: git('rev-parse', 'HEAD').trim(), antes: mudados(), dominio: CONF.dominio };
+      head: git('rev-parse', 'HEAD').trim(), antes: fotografia(), dominio: CONF.dominio };
     mkdirSync(ESTADO_DIR, { recursive: true });
     writeFileSync(join(ESTADO_DIR, `${id}.json`), JSON.stringify(estado, null, 2));
     return estado;
@@ -133,8 +137,9 @@ function conferir(id) {
   const commitados = git('diff', '--name-only', `${e.head}`, 'HEAD').split('\n').filter(Boolean);
   const depois = [...new Set([...mudados(), ...commitados])];
   const ler = (p) => (existsSync(join(RAIZ, p)) ? readFileSync(join(RAIZ, p), 'utf8') : null);
-  const r = conferirMudancas({ slug: e.pagina, nivel: e.nivel, head: e.head, antes: e.antes, depois, ler, lerAntes: (p) => noHead(e.head, p) });
-  return { ...r, mudou: depois.filter((x) => !e.antes.includes(x)), nivel: e.nivel };
+  const intactos = Object.keys(e.antes).filter((p) => !commitados.includes(p) && marca(p) === e.antes[p]);
+  const r = conferirMudancas({ slug: e.pagina, nivel: e.nivel, head: e.head, antes: intactos, depois, ler, lerAntes: (p) => noHead(e.head, p) });
+  return { ...r, mudou: depois.filter((x) => !intactos.includes(x)), nivel: e.nivel };
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
