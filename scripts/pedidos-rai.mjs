@@ -10,7 +10,7 @@
 // `_aprovacao` dela) e a entrada dela em config/raiz/paginas.json; link de checkout ou rastreamento mudado segura para o dono.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -69,7 +69,13 @@ export function nivel(userId) {
 const git = (...a) => execFileSync('git', a, { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const mudados = () => git('status', '--porcelain', '-uall', '-z').split('\0').filter(Boolean).map((l) => l.slice(3));
 // Mudança alheia de antes do pedido: guardada com o conteúdo, para que mexer nela depois também conte.
-const marca = (p) => (existsSync(join(RAIZ, p)) ? createHash('sha1').update(readFileSync(join(RAIZ, p))).digest('hex') : 'apagado');
+// Pasta não versionada (ex.: outro repositório dentro deste) aparece inteira como "pasta/" e não se lê como arquivo.
+const marca = (p) => {
+  const f = join(RAIZ, p);
+  if (!existsSync(f)) return 'apagado';
+  if (statSync(f).isDirectory()) return 'pasta';
+  return createHash('sha1').update(readFileSync(f)).digest('hex');
+};
 const fotografia = () => Object.fromEntries(mudados().map((p) => [p, marca(p)]));
 const noHead = (sha, p) => { try { return git('show', `${sha}:${p}`); } catch { return null; } };
 const base = (slug) => slug.replace(/_aprovacao$/, '');
@@ -131,9 +137,10 @@ function pegar() {
     else if (d.tipo === 'estrutura' && n !== 'dono') recusa = 'estrutura do site é só com o dono';
     else if (n !== 'dono' && !paginaNoRepo(base(slug))) recusa = `${base(slug)} não é página do site (pasta do sistema)`;
     if (recusa) { etapa(id, 'recusado', { detalhe: recusa }); continue; }
-    if (!etapa(id, 'em_execucao', { nivel: n })) continue; // outra execução já pegou
+    // Fotografia antes de reservar: se ela falhar, o pedido continua na fila em vez de ficar preso "em execução".
     const estado = { pedido_id: id, tipo: d.tipo, pagina: slug, pedido: d.pedido, nivel: n, quem: r.user_email, pedido_em: r.created_at,
       head: git('rev-parse', 'HEAD').trim(), antes: fotografia(), dominio: CONF.dominio };
+    if (!etapa(id, 'em_execucao', { nivel: n })) continue; // outra execução já pegou
     mkdirSync(ESTADO_DIR, { recursive: true });
     writeFileSync(join(ESTADO_DIR, `${id}.json`), JSON.stringify(estado, null, 2));
     return estado;
