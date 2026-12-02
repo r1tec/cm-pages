@@ -58,10 +58,10 @@ function etapa(id, estado, dados) {
       and r.entity_id = ${lit(id)} ${cond} returning id`, { escrita: true }).length === 1;
 }
 
-function nivel(userId) {
+export function nivel(userId) {
   const [r] = sql(`select exists(select 1 from public.platform_admins where user_id = ${lit(userId)}) as dono,
     coalesce((select x->'capabilities' ? 'traffic.edit' from jsonb_array_elements(public.get_user_access(${lit(userId)}::uuid)) x
-      where x->>'company_id' = ${lit(EMPRESA)}), false) as pagina`);
+      where x->>'company_id' = ${lit(EMPRESA)}), false) as pagina`, { escrita: true }); // só leitura; get_user_access só executa como postgres
   return r?.dono ? 'dono' : r?.pagina ? 'pagina' : null;
 }
 
@@ -80,10 +80,17 @@ function semPagina(json, slug) {
   return JSON.stringify(o);
 }
 
-export function conferirMudancas({ slug, nivel: n, head, antes, depois, ler, lerAntes }) {
+// Pasta que é página: já tem index.html no repositório, ou ainda não existe (página nova) e não é nome do sistema.
+const SISTEMA = new Set(['scripts', 'config', 'docs', 'tests', 'link', 'node_modules']);
+export const ehPagina = (raiz, existe, temIndex) => (existe ? temIndex : !SISTEMA.has(raiz) && !/^[_.]/.test(raiz));
+const EXECUTAVEL = /(^|\/)\.ht|\.(php\d?|phtml|phar|cgi|pl|py|sh|asp|aspx|jsp)$/i;
+const paginaNoRepo = (raiz) => ehPagina(raiz, existsSync(join(RAIZ, raiz)), existsSync(join(RAIZ, raiz, 'index.html')));
+
+export function conferirMudancas({ slug, nivel: n, head, antes, depois, ler, lerAntes, pagina = true }) {
   const fora = [];
   const segura = [];
   const raiz = base(slug);
+  if (n !== 'dono' && !pagina) return { fora: [`${raiz}/ não é pasta de página do site`], segura, head };
   for (const p of depois.filter((x) => !antes.includes(x))) {
     if (n === 'dono') continue;
     const naPasta = p.startsWith(`${raiz}/`) || p.startsWith(`${raiz}_aprovacao/`);
@@ -94,6 +101,7 @@ export function conferirMudancas({ slug, nivel: n, head, antes, depois, ler, ler
       continue;
     }
     if (!naPasta) { fora.push(p); continue; }
+    if (EXECUTAVEL.test(p)) { fora.push(`${p} (arquivo que o servidor executa)`); continue; }
     if (/(^|\/)rastreamento\.json$/.test(p)) segura.push(`${p}: rastreamento mudou`);
     if (/\.(html?|json|js)$/.test(p)) {
       // Link de checkout comparado com a versão principal antes do pedido (a promoção traz a da aprovação).
@@ -115,11 +123,13 @@ function pegar() {
     const d = r.entity_data ?? {};
     const id = r.entity_id;
     const slug = String(d.pagina ?? '');
-    const n = nivel(r.user_id);
+    let n;
+    try { n = nivel(r.user_id); } catch (e) { etapa(id, 'falhou', { detalhe: `nível de quem pediu não veio: ${String(e.message).slice(0, 300)}` }); throw e; }
     let recusa = null;
     if (!SLUG.test(slug)) recusa = 'slug inválida';
     else if (!n) recusa = 'quem pediu não tem mais permissão de tráfego nesta empresa';
     else if (d.tipo === 'estrutura' && n !== 'dono') recusa = 'estrutura do site é só com o dono';
+    else if (n !== 'dono' && !paginaNoRepo(base(slug))) recusa = `${base(slug)} não é página do site (pasta do sistema)`;
     if (recusa) { etapa(id, 'recusado', { detalhe: recusa }); continue; }
     if (!etapa(id, 'em_execucao', { nivel: n })) continue; // outra execução já pegou
     const estado = { pedido_id: id, tipo: d.tipo, pagina: slug, pedido: d.pedido, nivel: n, quem: r.user_email, pedido_em: r.created_at,
@@ -138,7 +148,10 @@ function conferir(id) {
   const depois = [...new Set([...mudados(), ...commitados])];
   const ler = (p) => (existsSync(join(RAIZ, p)) ? readFileSync(join(RAIZ, p), 'utf8') : null);
   const intactos = Object.keys(e.antes).filter((p) => !commitados.includes(p) && marca(p) === e.antes[p]);
-  const r = conferirMudancas({ slug: e.pagina, nivel: e.nivel, head: e.head, antes: intactos, depois, ler, lerAntes: (p) => noHead(e.head, p) });
+  const raiz = base(e.pagina);
+  const existia = noHead(e.head, `${raiz}/index.html`) !== null || git('ls-tree', '--name-only', e.head, `${raiz}`).trim() !== '';
+  const pagina = ehPagina(raiz, existia, noHead(e.head, `${raiz}/index.html`) !== null);
+  const r = conferirMudancas({ slug: e.pagina, nivel: e.nivel, head: e.head, antes: intactos, depois, ler, lerAntes: (p) => noHead(e.head, p), pagina });
   return { ...r, mudou: depois.filter((x) => !intactos.includes(x)), nivel: e.nivel };
 }
 

@@ -1,7 +1,7 @@
 // node --test scripts/pedidos-rai.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { conferirMudancas } from './pedidos-rai.mjs';
+import { conferirMudancas, ehPagina } from './pedidos-rai.mjs';
 
 const paginas = (extra) => JSON.stringify({ grupos: [{ titulo: 'A', paginas: [{ slug: 'drb', nome: 'D' }, ...extra] }] });
 const caso = (nivel, depois, arquivos = {}, antigos = {}) => conferirMudancas({
@@ -39,4 +39,14 @@ test('link de checkout ou rastreamento mudado segura para o dono', () => {
   assert.deepEqual(caso('pagina', ['bce/index.html'], { 'bce/index.html': `<h1>novo</h1>${html('bce')}` }, { 'bce/index.html': html('bce') }).segura, []);
   // Promoção: a _aprovacao é comparada com a principal de antes.
   assert.deepEqual(caso('pagina', ['bce/index.html'], { 'bce/index.html': html('bce') }, { 'bce/index.html': html('bce'), 'bce_aprovacao/index.html': html('bce') }).segura, []);
+});
+
+test('pasta do sistema nunca é página; arquivo executável na pasta da página é fora', () => {
+  for (const raiz of ['scripts', 'config', 'docs', 'tests', '_padroes', '.github']) assert.equal(ehPagina(raiz, false, false), false, raiz);
+  assert.equal(ehPagina('scripts', true, false), false);
+  assert.equal(ehPagina('bce', true, true), true);
+  assert.equal(ehPagina('nova-pagina', false, false), true);
+  const r = conferirMudancas({ slug: 'scripts', nivel: 'pagina', head: 'x', antes: [], depois: ['scripts/pedidos-rai.mjs'], ler: () => null, lerAntes: () => null, pagina: false });
+  assert.equal(r.fora.length, 1);
+  assert.equal(caso('pagina', ['bce/x.php', 'bce/.htaccess', 'bce/a.py', 'bce/img.webp']).fora.length, 3);
 });
