@@ -39,6 +39,7 @@ do PR). Com o sim do Raphael ao SHA mostrado: `scripts/aprovar-pr.sh <número> <
   `"<produto> edu parmeggiani"`; use a grafia que as pessoas buscam (ex.: "pomba
   gira" além de "Pombogira"; curiosidade: "reza contra mau olhado").
 - Rastreamento de página nova: § Rastreamento do `docs/engenheiro-kit.md`.
+- Pedidos de página da equipe pelo Raí (Slack → este Mac): `docs/PEDIDOS-RAI.md`.
 - Fontes incorporadas da FSA: o gerador reproduzível é `scripts/preparar-fontes-fsa.py`.
 
 ## Checkout e rastreamento

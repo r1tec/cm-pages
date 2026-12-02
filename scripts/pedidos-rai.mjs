@@ -1,0 +1,167 @@
+#!/usr/bin/env node
+// Pedidos de página do Raí: a equipe pede no Slack (Raí da produção, ação `pedir_pagina` da edge team-agent, que confere a
+// permissão e grava o pedido na Auditoria); o laboratório (este Mac) executa. Quem pediu e o nível vêm sempre do banco,
+// nunca do texto do pedido. Uso:
+//   node scripts/pedidos-rai.mjs pendentes        sai 0 se há pedido na fila (precheck da automação do Orca), 1 se não
+//   node scripts/pedidos-rai.mjs pegar            reserva o mais antigo, reconfere quem pediu e imprime o pedido (JSON)
+//   node scripts/pedidos-rai.mjs conferir <id>    o que mudou no repositório cabe no nível de quem pediu? (0 ok, 2 segura, 1 fora)
+//   node scripts/pedidos-rai.mjs concluir <id> <publicado|recusado|falhou|aguardando_dono> "<detalhe>" [url]
+// Nível "dono" (dono da plataforma): tudo. Nível "pagina" (traffic.edit na empresa): só a pasta da página (e a
+// `_aprovacao` dela) e a entrada dela em config/raiz/paginas.json; link de checkout ou rastreamento mudado segura para o dono.
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
+const CONF = JSON.parse(readFileSync(join(RAIZ, 'config', 'rai-pedidos.json'), 'utf8'));
+const EMPRESA = CONF.empresa;
+const ESTADOS = ['publicado', 'recusado', 'falhou', 'aguardando_dono'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const SLUG = /^[a-z0-9][a-z0-9_-]{0,59}$/;
+const ESTADO_DIR = join(RAIZ, '.build', 'pedidos-rai');
+const PAGINAS_JSON = 'config/raiz/paginas.json';
+const CHECKOUT_URL = /https?:\/\/pay\.[^\s"'<>)\\]+/g;
+if (!UUID.test(EMPRESA)) throw new Error('config/rai-pedidos.json: empresa inválida');
+
+// ---------------------------------------------------------------- banco (CLI do Supabase com o login do dono no chaveiro)
+let TOKEN;
+function token() {
+  if (TOKEN) return TOKEN;
+  if (process.env.SUPABASE_ACCESS_TOKEN) return (TOKEN = process.env.SUPABASE_ACCESS_TOKEN);
+  let t = execFileSync('security', ['find-generic-password', '-s', 'Supabase CLI', '-w'], { encoding: 'utf8' }).trim();
+  if (t.startsWith('go-keyring-base64:')) t = Buffer.from(t.slice(18), 'base64').toString();
+  return (TOKEN = t);
+}
+function sql(q, { escrita = false } = {}) {
+  const args = ['db', 'query', `--remote=${CONF.projeto}`, escrita ? '--yes' : '--read-only', '-o', 'json', q];
+  const out = execFileSync('supabase', args, { encoding: 'utf8', timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, SUPABASE_ACCESS_TOKEN: token() } });
+  const j = JSON.parse(out.slice(out.search(/^[[{]/m)));
+  return Array.isArray(j) ? j : (j.rows ?? []);
+}
+const lit = (s) => `'${String(s).replace(/'/g, "''")}'`;
+const jsonb = (o) => `${lit(JSON.stringify(o))}::jsonb`;
+
+const SEM_ETAPA = `not exists (select 1 from public.user_audit_log s where s.app_company_id = r.app_company_id
+  and s.entity_type = 'pedir_pagina' and s.entity_id = r.entity_id and s.action like 'team_agent.pagina.%')`;
+const FILA = `from public.user_audit_log r where r.app_company_id = ${lit(EMPRESA)} and r.action = 'team_agent.run.pedir_pagina'
+  and r.created_at > now() - interval '7 days' and ${SEM_ETAPA}`;
+
+function etapa(id, estado, dados) {
+  // A linha da etapa copia quem pediu e a empresa da linha do pedido; só grava se o pedido existe nesta empresa.
+  const cond = estado === 'em_execucao' ? `and ${SEM_ETAPA}` : '';
+  return sql(`insert into public.user_audit_log (user_id, user_email, app_company_id, action, entity_type, entity_id, entity_data, metadata)
+    select r.user_id, r.user_email, r.app_company_id, ${lit(`team_agent.pagina.${estado}`)}, 'pedir_pagina', r.entity_id, ${jsonb(dados)},
+      '{"via":"rai_laboratorio"}'::jsonb
+    from public.user_audit_log r where r.app_company_id = ${lit(EMPRESA)} and r.action = 'team_agent.run.pedir_pagina'
+      and r.entity_id = ${lit(id)} ${cond} returning id`, { escrita: true }).length === 1;
+}
+
+function nivel(userId) {
+  const [r] = sql(`select exists(select 1 from public.platform_admins where user_id = ${lit(userId)}) as dono,
+    coalesce((select x->'capabilities' ? 'traffic.edit' from jsonb_array_elements(public.get_user_access(${lit(userId)}::uuid)) x
+      where x->>'company_id' = ${lit(EMPRESA)}), false) as pagina`);
+  return r?.dono ? 'dono' : r?.pagina ? 'pagina' : null;
+}
+
+// ---------------------------------------------------------------- repositório
+const git = (...a) => execFileSync('git', a, { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const mudados = () => git('status', '--porcelain', '-uall', '-z').split('\0').filter(Boolean).map((l) => l.slice(3));
+const noHead = (sha, p) => { try { return git('show', `${sha}:${p}`); } catch { return null; } };
+const base = (slug) => slug.replace(/_aprovacao$/, '');
+
+function semPagina(json, slug) {
+  const o = JSON.parse(json);
+  for (const g of o.grupos ?? []) g.paginas = (g.paginas ?? []).filter((p) => p.slug !== slug);
+  return JSON.stringify(o);
+}
+
+export function conferirMudancas({ slug, nivel: n, head, antes, depois, ler, lerAntes }) {
+  const fora = [];
+  const segura = [];
+  const raiz = base(slug);
+  for (const p of depois.filter((x) => !antes.includes(x))) {
+    if (n === 'dono') continue;
+    const naPasta = p.startsWith(`${raiz}/`) || p.startsWith(`${raiz}_aprovacao/`);
+    if (p === PAGINAS_JSON) {
+      const a = lerAntes(p);
+      const d = ler(p);
+      if (a === null || d === null || semPagina(a, raiz) !== semPagina(d, raiz)) fora.push(`${p} (só a entrada de ${raiz} pode mudar)`);
+      continue;
+    }
+    if (!naPasta) { fora.push(p); continue; }
+    if (/(^|\/)rastreamento\.json$/.test(p)) segura.push(`${p}: rastreamento mudou`);
+    if (/\.(html?|json|js)$/.test(p)) {
+      // Link de checkout comparado com a versão principal antes do pedido (a promoção traz a da aprovação).
+      const principal = p.replace(`${raiz}_aprovacao/`, `${raiz}/`);
+      const ref = lerAntes(principal) ?? lerAntes(p);
+      const atual = ler(p);
+      const links = (t) => [...new Set((t ?? '').match(CHECKOUT_URL) ?? [])].sort().join(' ');
+      if (ref !== null && atual !== null && links(ref) !== links(atual)) segura.push(`${p}: link de checkout mudou (${links(ref) || 'nenhum'} → ${links(atual) || 'nenhum'})`);
+    }
+  }
+  return { fora, segura, head };
+}
+
+// ---------------------------------------------------------------- comandos
+function pegar() {
+  for (;;) {
+    const [r] = sql(`select r.entity_id, r.user_id, r.user_email, r.entity_data, r.created_at ${FILA} order by r.created_at limit 1`);
+    if (!r) return { vazio: true };
+    const d = r.entity_data ?? {};
+    const id = r.entity_id;
+    const slug = String(d.pagina ?? '');
+    const n = nivel(r.user_id);
+    let recusa = null;
+    if (!SLUG.test(slug)) recusa = 'slug inválida';
+    else if (!n) recusa = 'quem pediu não tem mais permissão de tráfego nesta empresa';
+    else if (d.tipo === 'estrutura' && n !== 'dono') recusa = 'estrutura do site é só com o dono';
+    if (recusa) { etapa(id, 'recusado', { detalhe: recusa }); continue; }
+    if (!etapa(id, 'em_execucao', { nivel: n })) continue; // outra execução já pegou
+    const estado = { pedido_id: id, tipo: d.tipo, pagina: slug, pedido: d.pedido, nivel: n, quem: r.user_email, pedido_em: r.created_at,
+      head: git('rev-parse', 'HEAD').trim(), antes: mudados(), dominio: CONF.dominio };
+    mkdirSync(ESTADO_DIR, { recursive: true });
+    writeFileSync(join(ESTADO_DIR, `${id}.json`), JSON.stringify(estado, null, 2));
+    return estado;
+  }
+}
+
+function conferir(id) {
+  const f = join(ESTADO_DIR, `${id}.json`);
+  if (!UUID.test(id) || !existsSync(f)) throw new Error(`pedido ${id} não foi pego nesta máquina`);
+  const e = JSON.parse(readFileSync(f, 'utf8'));
+  const commitados = git('diff', '--name-only', `${e.head}`, 'HEAD').split('\n').filter(Boolean);
+  const depois = [...new Set([...mudados(), ...commitados])];
+  const ler = (p) => (existsSync(join(RAIZ, p)) ? readFileSync(join(RAIZ, p), 'utf8') : null);
+  const r = conferirMudancas({ slug: e.pagina, nivel: e.nivel, head: e.head, antes: e.antes, depois, ler, lerAntes: (p) => noHead(e.head, p) });
+  return { ...r, mudou: depois.filter((x) => !e.antes.includes(x)), nivel: e.nivel };
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain) {
+  const [cmd, ...a] = process.argv.slice(2);
+  try {
+    if (cmd === 'pendentes') {
+      const [r] = sql(`select count(*)::int as n ${FILA}`);
+      console.log(`${r?.n ?? 0} pedido(s) na fila`);
+      process.exit((r?.n ?? 0) > 0 ? 0 : 1);
+    } else if (cmd === 'pegar') {
+      console.log(JSON.stringify(pegar(), null, 2));
+    } else if (cmd === 'conferir') {
+      const r = conferir(a[0]);
+      console.log(JSON.stringify(r, null, 2));
+      process.exit(r.fora.length ? 1 : r.segura.length ? 2 : 0);
+    } else if (cmd === 'concluir') {
+      const [id, estado, detalhe, url] = a;
+      if (!UUID.test(id ?? '') || !ESTADOS.includes(estado) || !detalhe) throw new Error(`uso: concluir <id> <${ESTADOS.join('|')}> "<detalhe>" [url]`);
+      if (!etapa(id, estado, { detalhe: detalhe.slice(0, 1000), ...(url ? { url } : {}) })) throw new Error(`pedido ${id} não existe nesta empresa`);
+      console.log(`pedido ${id}: ${estado}`);
+    } else {
+      console.error('uso: pendentes | pegar | conferir <id> | concluir <id> <estado> "<detalhe>" [url]');
+      process.exit(64);
+    }
+  } catch (e) {
+    console.error(`FALHOU ${cmd}: ${e.stderr?.toString().trim() || e.message}`);
+    process.exit(cmd === 'pendentes' ? 3 : 1);
+  }
+}
