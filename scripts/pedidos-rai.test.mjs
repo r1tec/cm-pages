@@ -48,5 +48,8 @@ test('pasta do sistema nunca é página; arquivo executável na pasta da página
   assert.equal(ehPagina('nova-pagina', false, false), true);
   const r = conferirMudancas({ slug: 'scripts', nivel: 'pagina', head: 'x', antes: [], depois: ['scripts/pedidos-rai.mjs'], ler: () => null, lerAntes: () => null, pagina: false });
   assert.equal(r.fora.length, 1);
-  assert.equal(caso('pagina', ['bce/x.php', 'bce/.htaccess', 'bce/a.py', 'bce/img.webp']).fora.length, 3);
+  const novos = { 'bce/x.php': '<?php', 'bce/.htaccess': 'Deny', 'bce/a.py': 'x', 'bce/img.webp': 'w' };
+  assert.equal(caso('pagina', Object.keys(novos), novos).fora.length, 3);
+  // Promoção: .htaccess igual ao da aprovação passa; apagar o da aprovação passa.
+  assert.deepEqual(caso('pagina', ['bce/.htaccess', 'bce_aprovacao/.htaccess'], { 'bce/.htaccess': 'A' }, { 'bce/.htaccess': 'B', 'bce_aprovacao/.htaccess': 'A' }).fora, []);
 });

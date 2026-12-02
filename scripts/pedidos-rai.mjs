@@ -5,6 +5,7 @@
 //   node scripts/pedidos-rai.mjs pendentes        sai 0 se há pedido na fila (precheck da automação do Orca), 1 se não
 //   node scripts/pedidos-rai.mjs pegar            reserva o mais antigo, reconfere quem pediu e imprime o pedido (JSON)
 //   node scripts/pedidos-rai.mjs conferir <id>    o que mudou no repositório cabe no nível de quem pediu? (0 ok, 2 segura, 1 fora)
+//   node scripts/pedidos-rai.mjs publicar <id>    confere e, só se passar, publica (alterar/promover/arquivar) pelo publicar.sh
 //   node scripts/pedidos-rai.mjs concluir <id> <publicado|recusado|falhou|aguardando_dono> "<detalhe>" [url]
 // Nível "dono" (dono da plataforma): tudo. Nível "pagina" (traffic.edit na empresa): só a pasta da página (e a
 // `_aprovacao` dela) e a entrada dela em config/raiz/paginas.json; link de checkout ou rastreamento mudado segura para o dono.
@@ -109,7 +110,13 @@ export function conferirMudancas({ slug, nivel: n, head, antes, depois, ler, ler
       continue;
     }
     if (!naPasta) { fora.push(p); continue; }
-    if (EXECUTAVEL.test(p)) { fora.push(`${p} (arquivo que o servidor executa)`); continue; }
+    if (EXECUTAVEL.test(p)) {
+      // Apagar é livre; criar ou mudar só se é a cópia exata da versão em aprovação (promoção).
+      const atual = ler(p);
+      const copia = lerAntes(p.replace(`${raiz}/`, `${raiz}_aprovacao/`));
+      if (atual !== null && atual !== lerAntes(p) && atual !== copia) fora.push(`${p} (arquivo que o servidor executa)`);
+      continue;
+    }
     if (/(^|\/)rastreamento\.json$/.test(p)) segura.push(`${p}: rastreamento mudou`);
     if (/\.(html?|json|js)$/.test(p)) {
       // Link de checkout comparado com a versão principal antes do pedido (a promoção traz a da aprovação).
@@ -149,10 +156,34 @@ function pegar() {
   }
 }
 
-function conferir(id) {
+const estadoDe = (id) => {
   const f = join(ESTADO_DIR, `${id}.json`);
-  if (!UUID.test(id) || !existsSync(f)) throw new Error(`pedido ${id} não foi pego nesta máquina`);
-  const e = JSON.parse(readFileSync(f, 'utf8'));
+  if (!UUID.test(id) || !existsSync(f)) throw new Error(`pedido ${id} não foi pego nesta máquina (só o pegar abre um pedido)`);
+  return JSON.parse(readFileSync(f, 'utf8'));
+};
+const gravarEstado = (e) => writeFileSync(join(ESTADO_DIR, `${e.pedido_id}.json`), JSON.stringify(e, null, 2));
+const rodar = (cmd, args) => execFileSync(cmd, args, { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
+
+// Publica pelo único caminho do site, depois da conferência (quem não é o dono não publica sem ela passar).
+function publicar(id) {
+  const e = estadoDe(id);
+  const c = conferir(id);
+  if (c.fora.length || c.segura.length) return { publicado: false, ...c };
+  const raiz = base(e.pagina);
+  const saida = [];
+  if (e.tipo === 'arquivar') {
+    if (c.mudou.includes(PAGINAS_JSON)) saida.push(rodar('python3', ['raiz.py', '--publicar']));
+    saida.push(rodar('./publicar.sh', ['--despublicar', '--aplicar', raiz]));
+  } else {
+    saida.push(rodar('./publicar.sh', [raiz]));
+    if (e.tipo === 'promover') saida.push(rodar('./publicar.sh', ['--despublicar', '--aplicar', `${raiz}_aprovacao`]));
+  }
+  gravarEstado({ ...e, publicado_em: new Date().toISOString() });
+  return { publicado: true, ...c, saida: saida.map((t) => t.trim().split('\n').slice(-3).join(' | ')) };
+}
+
+function conferir(id) {
+  const e = estadoDe(id);
   const commitados = git('diff', '--name-only', `${e.head}`, 'HEAD').split('\n').filter(Boolean);
   const depois = [...new Set([...mudados(), ...commitados])];
   const ler = (p) => (existsSync(join(RAIZ, p)) ? readFileSync(join(RAIZ, p), 'utf8') : null);
@@ -169,6 +200,12 @@ if (isMain) {
   const [cmd, ...a] = process.argv.slice(2);
   try {
     if (cmd === 'pendentes') {
+      // Um pedido em execução há menos de 30 min segura a próxima rodada (duas no mesmo repositório se atropelam).
+      const [ab] = sql(`select count(*)::int as n from public.user_audit_log r where r.app_company_id = ${lit(EMPRESA)}
+        and r.action = 'team_agent.pagina.em_execucao' and r.created_at > now() - interval '30 minutes'
+        and not exists (select 1 from public.user_audit_log s where s.app_company_id = r.app_company_id and s.entity_type = 'pedir_pagina'
+          and s.entity_id = r.entity_id and s.action in ('team_agent.pagina.publicado', 'team_agent.pagina.recusado', 'team_agent.pagina.falhou', 'team_agent.pagina.aguardando_dono'))`);
+      if ((ab?.n ?? 0) > 0) { console.log('pedido em execução: espera a rodada atual'); process.exit(1); }
       const [r] = sql(`select count(*)::int as n ${FILA}`);
       console.log(`${r?.n ?? 0} pedido(s) na fila`);
       process.exit((r?.n ?? 0) > 0 ? 0 : 1);
@@ -178,13 +215,21 @@ if (isMain) {
       const r = conferir(a[0]);
       console.log(JSON.stringify(r, null, 2));
       process.exit(r.fora.length ? 1 : r.segura.length ? 2 : 0);
+    } else if (cmd === 'publicar') {
+      const r = publicar(a[0]);
+      console.log(JSON.stringify(r, null, 2));
+      process.exit(r.publicado ? 0 : r.fora.length ? 1 : 2);
     } else if (cmd === 'concluir') {
       const [id, estado, detalhe, url] = a;
       if (!UUID.test(id ?? '') || !ESTADOS.includes(estado) || !detalhe) throw new Error(`uso: concluir <id> <${ESTADOS.join('|')}> "<detalhe>" [url]`);
+      if (estado === 'publicado') {
+        const e = estadoDe(id);
+        if (e.nivel !== 'dono' && !e.publicado_em) throw new Error('publicado só depois do `publicar <id>` (que confere antes de enviar)');
+      }
       if (!etapa(id, estado, { detalhe: detalhe.slice(0, 1000), ...(url ? { url } : {}) })) throw new Error(`pedido ${id} não existe nesta empresa`);
       console.log(`pedido ${id}: ${estado}`);
     } else {
-      console.error('uso: pendentes | pegar | conferir <id> | concluir <id> <estado> "<detalhe>" [url]');
+      console.error('uso: pendentes | pegar | conferir <id> | publicar <id> | concluir <id> <estado> "<detalhe>" [url]');
       process.exit(64);
     }
   } catch (e) {

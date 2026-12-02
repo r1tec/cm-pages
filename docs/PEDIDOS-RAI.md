@@ -21,20 +21,20 @@ O nível de quem pediu vem do `pegar`, nunca do texto. Se o `pegar` ou o `confer
 o motor durante o pedido: `concluir <id> falhou "<erro>"` e avise o Raphael em 1 linha (conserto é outra tarefa).
 
 1. `node scripts/pedidos-rai.mjs pegar`. `{"vazio": true}`: termine. Senão guarde `pedido_id`, `tipo`, `pagina`, `nivel`.
-2. Execute pelo tipo, seguindo `CLAUDE.md` e `.claude/CLAUDE.md` (o `REGRAS.md` da página, se existir):
+2. Prepare a mudança pelo tipo, seguindo `CLAUDE.md` e `.claude/CLAUDE.md` (o `REGRAS.md` da página, se existir).
+   Não rode `publicar.sh` nem `raiz.py --publicar` à mão: quem publica é o passo 3.
    - **alterar:** mude só o pedido, na pasta da página. Pedido ambíguo ou impossível: `concluir … recusado "<o que faltou>"`.
-   - **promover:** a regra "Página nova que precisa de aprovação" do `.claude/CLAUDE.md` (conteúdo de
-     `<slug>_aprovacao/` vai para `<slug>/` sem o `noindex`, ajustes de og/seo/REGRAS, publica, confere no ar,
-     despublica a `_aprovacao` e tira a pasta dela do Git). Sem `<slug>_aprovacao/`: recusado.
-   - **arquivar:** tira a entrada de `config/raiz/paginas.json` (se houver), `python3 raiz.py --publicar`,
-     `./publicar.sh --despublicar --aplicar <slug>` (guarda cópia). A pasta fica no Git.
-   - **estrutura** (só chega com nível dono): faça o pedido seguindo as regras do projeto.
-3. `node scripts/pedidos-rai.mjs conferir <pedido_id>` antes de publicar:
+   - **promover:** a regra "Página nova que precisa de aprovação" do `.claude/CLAUDE.md`: o conteúdo de
+     `<slug>_aprovacao/` vai para `<slug>/` sem o `noindex`, com og/seo/REGRAS ajustados, e `git rm -r <slug>_aprovacao`.
+     Sem `<slug>_aprovacao/`: recusado.
+   - **arquivar:** tire a entrada da página de `config/raiz/paginas.json` (se houver). A pasta fica no Git.
+   - **estrutura** (só chega com nível dono): faça e publique seguindo as regras do projeto; pule o passo 3.
+3. `node scripts/pedidos-rai.mjs publicar <pedido_id>`: confere e, só se passar, publica (alterar: a página;
+   promover: a página e tira a `_aprovacao` do ar; arquivar: home/sitemap e tira a página do ar, com cópia).
    - saída 1 (fora): desfaça só o que este pedido mudou e `concluir … recusado "pediu mexer em <arquivos>, que é estrutura do site"`;
-   - saída 2 (segura): não publique; commit fica local, `concluir … aguardando_dono "<motivo>"` e avise o Raphael em 1 linha;
-   - saída 0: siga.
-4. Publique só a página (`./publicar.sh <slug>`; promover e arquivar conforme o passo 2), confira no ar
-   (HTTP 200 e o trecho mudado; arquivada: 404) e faça commit + push na `main` só dos arquivos do pedido.
-5. `node scripts/pedidos-rai.mjs concluir <pedido_id> publicado "<o que mudou, 1 frase>" <url>`. Falha de envio:
-   `falhou "<erro>"`, sem reverter. Quem pediu vê pelo Raí (`pedido_pagina_status`).
-6. Sobrou pedido na fila (`pendentes` sai 0): volte ao passo 1.
+   - saída 2 (segura): `concluir … aguardando_dono "<motivo>"`, deixe a mudança sem commit e avise o Raphael em 1 linha;
+   - saída 0: confira no ar (HTTP 200 e o trecho mudado; arquivada ou `_aprovacao`: 404) e faça commit + push na `main`
+     só dos arquivos do pedido (e do `.htaccess` da raiz, se o envio o regravou).
+4. `node scripts/pedidos-rai.mjs concluir <pedido_id> publicado "<o que mudou, 1 frase>" <url>` (recusa sem o passo 3).
+   Falha de envio: `falhou "<erro>"`, sem reverter. Quem pediu vê pelo Raí (`pedido_pagina_status`).
+5. Sobrou pedido na fila: volte ao passo 1.
