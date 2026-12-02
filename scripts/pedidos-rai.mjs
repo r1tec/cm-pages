@@ -11,6 +11,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -36,7 +37,8 @@ function token() {
 }
 function sql(q, { escrita = false } = {}) {
   const args = ['db', 'query', `--remote=${CONF.projeto}`, escrita ? '--yes' : '--read-only', '-o', 'json', q];
-  const out = execFileSync('supabase', args, { encoding: 'utf8', timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, SUPABASE_ACCESS_TOKEN: token() } });
+  // cwd fora do repositório: a CLI cria supabase/.temp na pasta onde roda.
+  const out = execFileSync('supabase', args, { cwd: tmpdir(), encoding: 'utf8', timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, SUPABASE_ACCESS_TOKEN: token() } });
   const j = JSON.parse(out.slice(out.search(/^[[{]/m)));
   return Array.isArray(j) ? j : (j.rows ?? []);
 }
