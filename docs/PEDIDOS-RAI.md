@@ -68,10 +68,11 @@ o motor durante o pedido: `concluir <id> falhou "<erro>"` e avise o Raphael em 1
      devolva a entrada em `config/raiz/paginas.json` se ela existia. Nunca existiu: recusado.
    - **arquivar:** tire a entrada da página de `config/raiz/paginas.json` (se houver). A pasta fica no Git.
    - **estrutura** (só chega com nível dono): faça e publique seguindo as regras do projeto; pule o passo 3.
-3. `node scripts/pedidos-rai.mjs publicar <pedido_id>`: confere e, só se passar, publica (alterar e restaurar: a
+3. `node scripts/pedidos-rai.mjs publicar <pedido_id>`: confere (em promover, mover e trocar, o `index.html` do destino
+   não pode ter `noindex` e, sem `seo.json`, canonical e `og:url` têm de ser o endereço dele) e, só se passar, publica (alterar e restaurar: a
    página; promover: a página e tira a `_aprovacao`; trocar: o destino e tira a origem do ar; mover: o destino e, se apagada, tira a origem; arquivar:
    tira a página do ar, com cópia; home e sitemap quando o `paginas.json` mudou).
-   - saída 1 (fora): desfaça só o que este pedido mudou e `concluir … recusado "pediu mexer em <arquivos>, que é estrutura do site"`;
+   - saída 1 (fora): se o motivo é `noindex`, canonical ou `og:url` do destino, corrija e rode de novo; senão desfaça só o que este pedido mudou e `concluir … recusado "pediu mexer em <arquivos>, que é estrutura do site"`;
    - saída 2 (segura): `concluir … aguardando_dono "<motivo>"`, sem commit (o `concluir` guarda a mudança em
      `.build/pedidos-rai/<id>.patch` e desfaz no repositório) e avise o Raphael em 1 linha;
    - saída 0: confira no ar (HTTP 200 e o trecho mudado; arquivada, `_aprovacao` ou origem trocada: 404) e faça commit + push na `main`

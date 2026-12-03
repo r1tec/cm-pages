@@ -171,6 +171,25 @@ export function conferirTroca({ origem, ate, antigos, guardados, indexAntigo, in
   return fora;
 }
 
+// Endereço oficial depois de trocar, mover ou promover: visível no Google e apontando para ele mesmo. Com seo.json o
+// build escreve canonical e og:url do próprio endereço (seo.py); sem ele valem os do index.html.
+export function conferirDestino(slug, index, temSeo, dominio = CONF.dominio) {
+  if (index === null) return [`${slug}/index.html não existe`];
+  const url = `${dominio}/${slug}/`;
+  // As barras são do HTML empacotado (aspas escapadas dentro do template).
+  const tags = index.replace(/<!--[\s\S]*?-->/g, '').replace(/\\(["'])/g, '$1').match(/<(meta|link)\b[^>]*>/gi) ?? [];
+  const attr = (t, a) => t.match(new RegExp(`\\s${a}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i'))?.slice(1).find((v) => v !== undefined);
+  const fora = [];
+  if (tags.some((t) => attr(t, 'name')?.toLowerCase() === 'robots' && /noindex|none/i.test(attr(t, 'content') ?? ''))) fora.push(`${slug}/index.html está com noindex (a página oficial sumiria do Google)`);
+  if (temSeo) return fora;
+  const canonical = tags.filter((t) => attr(t, 'rel')?.toLowerCase() === 'canonical').map((t) => attr(t, 'href'));
+  const og = tags.filter((t) => attr(t, 'property')?.toLowerCase() === 'og:url').map((t) => attr(t, 'content'));
+  for (const [nome, v] of [['canonical', canonical], ['og:url', og]]) {
+    if (!v.length || v.some((x) => x !== url)) fora.push(`${slug}/index.html: ${nome} tem de ser ${url} (está ${v.join(', ') || 'sem'})`);
+  }
+  return fora;
+}
+
 export function conferirMudancas({ slug, tipo, origem, ate, nivel: n, head, antes, depois, ler, lerAntes, pagina = true, ativo = () => false }) {
   const fora = [];
   const segura = [];
@@ -377,6 +396,7 @@ export function conferirEstado(e, { ativo = linkAtivo } = {}) {
   const r = conferirMudancas({ slug: e.pagina, tipo: e.tipo, origem: e.origem, ate: e.ate, nivel: e.nivel, head: e.head, antes: intactos,
     depois: [...new Set([...depois, ...voltando])], ler, lerAntes: (p) => noHead(e.head, p), pagina, ativo });
   if (e.tipo === 'trocar') r.fora.push(...trocaPronta(e));
+  if (['trocar', 'mover', 'promover'].includes(e.tipo)) r.fora.push(...conferirDestino(raiz, ler(`${raiz}/index.html`), existsSync(join(RAIZ, raiz, 'seo.json'))));
   return { ...r, mudou: depois.filter((x) => !intactos.includes(x)), nivel: e.nivel };
 }
 const conferir = (id) => conferirEstado(estadoDe(id));

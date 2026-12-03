@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compararBuilds, comNoindex, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe } from './pedidos-rai.mjs';
+import { compararBuilds, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe } from './pedidos-rai.mjs';
 
 const paginas = (extra) => JSON.stringify({ grupos: [{ titulo: 'A', paginas: [{ slug: 'drb', nome: 'D' }, ...extra] }] });
 const caso = (nivel, depois, arquivos = {}, antigos = {}) => conferirMudancas({
@@ -130,4 +130,15 @@ test('guardada nunca vai ao ar: o publicar.sh recusa o nome', () => {
   assert.equal(GUARDADA.test('fsa-ate-2026-12'), true);
   assert.equal(GUARDADA.test('fsa-ate-2026-12-2'), true);
   assert.equal(GUARDADA.test('fsa'), false);
+});
+
+test('destino oficial: sem noindex, canonical e og:url do próprio endereço', () => {
+  const pag = (extra, c = 'fsa', o = 'fsa') => `<head>${extra}<link rel="canonical" href="https://contemmagia.com.br/${c}/"><meta property="og:url" content="https://contemmagia.com.br/${o}/"></head>`;
+  const ver = (html, seo = false) => conferirDestino('fsa', html, seo, 'https://contemmagia.com.br');
+  assert.deepEqual(ver(pag('<meta name="robots" content="max-image-preview:large">')), []);
+  assert.equal(ver(pag('<meta name="robots" content="noindex">')).length, 1);
+  assert.equal(ver(pag("<meta content='noindex,nofollow' name='robots'>"), true).length, 1);
+  assert.equal(ver(pag('', 'fsa', 'fsa2')).length, 1);
+  assert.equal(ver('<head></head>').length, 2);
+  assert.deepEqual(ver('<head></head>', true), []);
 });
