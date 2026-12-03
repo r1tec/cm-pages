@@ -8,10 +8,11 @@
 //   node scripts/pedidos-rai.mjs publicar <id>    confere e, só se passar, publica (alterar/promover/arquivar) pelo publicar.sh
 //   node scripts/pedidos-rai.mjs concluir <id> <publicado|recusado|falhou|aguardando_dono> "<detalhe>" [url]
 // Nível "dono" (dono da plataforma): tudo. Nível "pagina" (traffic.edit na empresa): só a pasta da página (e a
-// `_aprovacao` dela) e a entrada dela em config/raiz/paginas.json; link de checkout ou rastreamento mudado segura para o dono.
+// `_aprovacao` dela; no `mover`, apagar a pasta de origem) e as entradas delas em config/raiz/paginas.json,
+// rastreamento incluído. Link de compra novo só passa se for do checkout da empresa com funil e oferta ativos.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +20,9 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CONF = JSON.parse(readFileSync(join(RAIZ, 'config', 'rai-pedidos.json'), 'utf8'));
 const EMPRESA = CONF.empresa;
+const TIPOS = ['alterar', 'arquivar', 'promover', 'mover', 'restaurar', 'estrutura'];
+// Saída grande: a página empacotada tem quase 3 MB e o padrão do Node (1 MB) estoura com ENOBUFS.
+const MAX = 256 * 1024 * 1024;
 const ESTADOS = ['publicado', 'recusado', 'falhou', 'aguardando_dono'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,59}$/;
@@ -39,7 +43,7 @@ function token() {
 function sql(q, { escrita = false } = {}) {
   const args = ['db', 'query', `--remote=${CONF.projeto}`, escrita ? '--yes' : '--read-only', '-o', 'json', q];
   // cwd fora do repositório: a CLI cria supabase/.temp na pasta onde roda.
-  const out = execFileSync('supabase', args, { cwd: tmpdir(), encoding: 'utf8', timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, SUPABASE_ACCESS_TOKEN: token() } });
+  const out = execFileSync('supabase', args, { cwd: tmpdir(), encoding: 'utf8', maxBuffer: MAX, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, SUPABASE_ACCESS_TOKEN: token() } });
   const j = JSON.parse(out.slice(out.search(/^[[{]/m)));
   return Array.isArray(j) ? j : (j.rows ?? []);
 }
@@ -69,7 +73,8 @@ export function nivel(userId) {
 }
 
 // ---------------------------------------------------------------- repositório
-const git = (...a) => execFileSync('git', a, { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const gitEm = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'] });
+const git = (...a) => gitEm(RAIZ, ...a);
 const mudados = () => git('status', '--porcelain', '-uall', '-z').split('\0').filter(Boolean).map((l) => l.slice(3));
 // Mudança alheia de antes do pedido: guardada com o conteúdo, para que mexer nela depois também conte.
 // Pasta não versionada (ex.: outro repositório dentro deste) aparece inteira como "pasta/" e não se lê como arquivo.
@@ -80,12 +85,13 @@ const marca = (p) => {
   return createHash('sha1').update(readFileSync(f)).digest('hex');
 };
 const fotografia = () => Object.fromEntries(mudados().map((p) => [p, marca(p)]));
-const noHead = (sha, p) => { try { return git('show', `${sha}:${p}`); } catch { return null; } };
+// null só quando o arquivo não existe naquele commit; erro de leitura sobe (nunca vira "não é página").
+export const noHead = (sha, p, cwd = RAIZ) => (gitEm(cwd, 'ls-tree', '--name-only', sha, '--', p).trim() ? gitEm(cwd, 'show', `${sha}:${p}`) : null);
 const base = (slug) => slug.replace(/_aprovacao$/, '');
 
-function semPagina(json, slug) {
+function semPaginas(json, slugs) {
   const o = JSON.parse(json);
-  for (const g of o.grupos ?? []) g.paginas = (g.paginas ?? []).filter((p) => p.slug !== slug);
+  for (const g of o.grupos ?? []) g.paginas = (g.paginas ?? []).filter((p) => !slugs.includes(p.slug));
   return JSON.stringify(o);
 }
 
@@ -95,36 +101,73 @@ export const ehPagina = (raiz, existe, temIndex) => (existe ? temIndex : !SISTEM
 const EXECUTAVEL = /(^|\/)\.ht|\.(php\d?|phtml|phar|cgi|pl|py|sh|asp|aspx|jsp)$/i;
 const paginaNoRepo = (raiz) => ehPagina(raiz, existsSync(join(RAIZ, raiz)), existsSync(join(RAIZ, raiz, 'index.html')));
 
-export function conferirMudancas({ slug, nivel: n, head, antes, depois, ler, lerAntes, pagina = true }) {
+const linksDe = (t) => [...new Set(((t ?? '').match(CHECKOUT_URL) ?? []).map((l) => l.replace(/&amp;/g, '&').replace(/[.,;]+$/, '')))];
+
+// Link de compra no formato do checkout da empresa: { slug, alternativa }; qualquer outra coisa é null.
+export function lerLinkCompra(link, host = CONF.checkout) {
+  let u;
+  try { u = new URL(link); } catch { return null; }
+  const m = u.pathname.match(/^\/c\/([a-z0-9][a-z0-9_-]*)\/?$/);
+  if (u.protocol !== 'https:' || u.host !== host || u.username || u.password || !m) return null;
+  let alternativa = false;
+  for (const [k, v] of u.searchParams) {
+    if (k === 'offer' && v === 'alt') alternativa = true;
+    else if (!/^utm_[a-z]+$/.test(k)) return null;
+  }
+  return { slug: m[1], alternativa };
+}
+
+// A máquina confere no banco: funil ligado, desta empresa, com a oferta (principal ou alternativa) ativa.
+function linkAtivo(link) {
+  const l = lerLinkCompra(link);
+  if (!l) return false;
+  const [r] = sql(`select exists(select 1 from public.funnel f join public.checkout_offers o
+      on o.id = f.${l.alternativa ? 'alternative_offer_id' : 'main_offer_id'} and o.app_company_id = f.app_company_id and o.is_active
+    where f.app_company_id = ${lit(EMPRESA)} and f.slug = ${lit(l.slug)} and f.is_active) as ok`);
+  return r?.ok === true;
+}
+
+export function conferirMudancas({ slug, tipo, origem, nivel: n, head, antes, depois, ler, lerAntes, pagina = true, ativo = () => false }) {
   const fora = [];
   const segura = [];
   const raiz = base(slug);
+  const deOrigem = tipo === 'mover' ? origem : null;
   if (n !== 'dono' && !pagina) return { fora: [`${raiz}/ não é pasta de página do site`], segura, head };
+  const validos = new Map();
+  const vale = (l) => { if (!validos.has(l)) validos.set(l, ativo(l)); return validos.get(l); };
   for (const p of depois.filter((x) => !antes.includes(x))) {
     if (n === 'dono') continue;
     const naPasta = p.startsWith(`${raiz}/`) || p.startsWith(`${raiz}_aprovacao/`);
     if (p === PAGINAS_JSON) {
       const a = lerAntes(p);
       const d = ler(p);
-      if (a === null || d === null || semPagina(a, raiz) !== semPagina(d, raiz)) fora.push(`${p} (só a entrada de ${raiz} pode mudar)`);
+      const slugs = [raiz, ...(deOrigem ? [deOrigem] : [])];
+      if (a === null || d === null || semPaginas(a, slugs) !== semPaginas(d, slugs)) fora.push(`${p} (só a entrada de ${slugs.join(' e ')} pode mudar)`);
       continue;
     }
-    if (!naPasta) { fora.push(p); continue; }
+    if (!naPasta) {
+      // Mover: a origem só pode sair (apagar); mudar o conteúdo dela é outro pedido.
+      if (!(deOrigem && p.startsWith(`${deOrigem}/`) && ler(p) === null)) fora.push(p);
+      continue;
+    }
     if (EXECUTAVEL.test(p)) {
-      // Apagar é livre; criar ou mudar só se é a cópia exata da versão em aprovação (promoção).
+      // Apagar é livre; criar ou mudar só se é a cópia exata da versão em aprovação (promoção) ou da origem (mover).
       const atual = ler(p);
-      const copia = lerAntes(p.replace(`${raiz}/`, `${raiz}_aprovacao/`));
-      if (atual !== null && atual !== lerAntes(p) && atual !== copia) fora.push(`${p} (arquivo que o servidor executa)`);
+      const copias = [p.replace(`${raiz}/`, `${raiz}_aprovacao/`), ...(deOrigem ? [p.replace(`${raiz}/`, `${deOrigem}/`)] : [])];
+      if (atual !== null && atual !== lerAntes(p) && !copias.some((c) => atual === lerAntes(c))) fora.push(`${p} (arquivo que o servidor executa)`);
       continue;
     }
-    if (/(^|\/)rastreamento\.json$/.test(p)) segura.push(`${p}: rastreamento mudou`);
     if (/\.(html?|json|js)$/.test(p)) {
-      // Link de checkout comparado com a versão principal antes do pedido (a promoção traz a da aprovação).
-      const principal = p.replace(`${raiz}_aprovacao/`, `${raiz}/`);
-      const ref = lerAntes(principal) ?? lerAntes(p);
       const atual = ler(p);
-      const links = (t) => [...new Set((t ?? '').match(CHECKOUT_URL) ?? [])].sort().join(' ');
-      if (ref !== null && atual !== null && links(ref) !== links(atual)) segura.push(`${p}: link de checkout mudou (${links(ref) || 'nenhum'} → ${links(atual) || 'nenhum'})`);
+      if (atual === null) continue;
+      // Referência: a versão principal antes do pedido. Página voltando ao ar não tem referência: confere tudo.
+      const principal = p.replace(`${raiz}_aprovacao/`, `${raiz}/`);
+      const ref = linksDe(tipo === 'restaurar' ? null : lerAntes(principal) ?? lerAntes(p));
+      const links = linksDe(atual);
+      for (const l of links.filter((x) => !ref.includes(x))) {
+        if (!vale(l)) segura.push(`${p}: link de compra sem funil e oferta ativos da empresa (${l})`);
+      }
+      if (ref.length && !links.length) segura.push(`${p}: a página ficou sem link de compra`);
     }
   }
   return { fora, segura, head };
@@ -140,14 +183,17 @@ function pegar() {
     const slug = String(d.pagina ?? '');
     let n;
     try { n = nivel(r.user_id); } catch (e) { etapa(id, 'falhou', { detalhe: `nível de quem pediu não veio: ${String(e.message).slice(0, 300)}` }); throw e; }
+    const origem = d.tipo === 'mover' ? String(d.origem ?? '') : undefined;
     let recusa = null;
     if (!SLUG.test(slug)) recusa = 'slug inválida';
+    else if (!TIPOS.includes(d.tipo)) recusa = `tipo de pedido desconhecido: ${String(d.tipo).slice(0, 40)}`;
+    else if (d.tipo === 'mover' && (!SLUG.test(origem) || origem === slug || !existsSync(join(RAIZ, origem, 'index.html')))) recusa = 'mover precisa de uma página de origem existente, diferente do destino';
     else if (!n) recusa = 'quem pediu não tem mais permissão de tráfego nesta empresa';
     else if (d.tipo === 'estrutura' && n !== 'dono') recusa = 'estrutura do site é só com o dono';
     else if (n !== 'dono' && !paginaNoRepo(base(slug))) recusa = `${base(slug)} não é página do site (pasta do sistema)`;
     if (recusa) { etapa(id, 'recusado', { detalhe: recusa }); continue; }
     // Fotografia antes de reservar: se ela falhar, o pedido continua na fila em vez de ficar preso "em execução".
-    const estado = { pedido_id: id, tipo: d.tipo, pagina: slug, pedido: d.pedido, nivel: n, quem: r.user_email, pedido_em: r.created_at,
+    const estado = { pedido_id: id, tipo: d.tipo, pagina: slug, origem, pedido: d.pedido, nivel: n, quem: r.user_email, pedido_em: r.created_at,
       head: git('rev-parse', 'HEAD').trim(), antes: fotografia(), dominio: CONF.dominio };
     if (!etapa(id, 'em_execucao', { nivel: n })) continue; // outra execução já pegou
     mkdirSync(ESTADO_DIR, { recursive: true });
@@ -167,32 +213,65 @@ const rodar = (cmd, args) => execFileSync(cmd, args, { cwd: RAIZ, encoding: 'utf
 // Publica pelo único caminho do site, depois da conferência (quem não é o dono não publica sem ela passar).
 function publicar(id) {
   const e = estadoDe(id);
+  recusarCancelado(id);
   const c = conferir(id);
   if (c.fora.length || c.segura.length) return { publicado: false, ...c };
   const raiz = base(e.pagina);
   const saida = [];
+  const raizDoSite = () => { if (c.mudou.includes(PAGINAS_JSON)) saida.push(rodar('python3', ['raiz.py', '--publicar'])); };
+  const despublicar = (s) => saida.push(rodar('./publicar.sh', ['--despublicar', '--aplicar', s]));
   if (e.tipo === 'arquivar') {
-    if (c.mudou.includes(PAGINAS_JSON)) saida.push(rodar('python3', ['raiz.py', '--publicar']));
-    saida.push(rodar('./publicar.sh', ['--despublicar', '--aplicar', raiz]));
+    raizDoSite();
+    despublicar(raiz);
   } else {
     saida.push(rodar('./publicar.sh', [raiz]));
-    if (e.tipo === 'promover') saida.push(rodar('./publicar.sh', ['--despublicar', '--aplicar', `${raiz}_aprovacao`]));
+    raizDoSite();
+    if (e.tipo === 'promover') despublicar(`${raiz}_aprovacao`);
+    // Origem apagada do repositório = o pedido mandou tirá-la do ar.
+    if (e.tipo === 'mover' && !existsSync(join(RAIZ, e.origem, 'index.html'))) despublicar(e.origem);
   }
   gravarEstado({ ...e, publicado_em: new Date().toISOString() });
   return { publicado: true, ...c, saida: saida.map((t) => t.trim().split('\n').slice(-3).join(' | ')) };
 }
 
-function conferir(id) {
-  const e = estadoDe(id);
-  const commitados = git('diff', '--name-only', `${e.head}`, 'HEAD').split('\n').filter(Boolean);
+function recusarCancelado(id) {
+  const [r] = sql(`select exists(select 1 from public.user_audit_log where app_company_id = ${lit(EMPRESA)}
+    and entity_type = 'pedir_pagina' and entity_id = ${lit(id)} and action = 'team_agent.pagina.cancelado') as sim`);
+  if (r?.sim) throw new Error(`pedido ${id} foi cancelado: não publique nem conclua`);
+}
+
+export function conferirEstado(e, { ativo = linkAtivo } = {}) {
+  const commitados = git('diff', '--name-only', e.head, 'HEAD').split('\n').filter(Boolean);
   const depois = [...new Set([...mudados(), ...commitados])];
   const ler = (p) => (existsSync(join(RAIZ, p)) ? readFileSync(join(RAIZ, p), 'utf8') : null);
   const intactos = Object.keys(e.antes).filter((p) => !commitados.includes(p) && marca(p) === e.antes[p]);
   const raiz = base(e.pagina);
-  const existia = noHead(e.head, `${raiz}/index.html`) !== null || git('ls-tree', '--name-only', e.head, `${raiz}`).trim() !== '';
+  const existia = git('ls-tree', '--name-only', e.head, '--', raiz).trim() !== '';
   const pagina = ehPagina(raiz, existia, noHead(e.head, `${raiz}/index.html`) !== null);
-  const r = conferirMudancas({ slug: e.pagina, nivel: e.nivel, head: e.head, antes: intactos, depois, ler, lerAntes: (p) => noHead(e.head, p), pagina });
+  // Página voltando ao ar sem mudança nenhuma também tem os links conferidos.
+  const voltando = e.tipo === 'restaurar' ? git('ls-files', '--', raiz).split('\n').filter(Boolean) : [];
+  const r = conferirMudancas({ slug: e.pagina, tipo: e.tipo, origem: e.origem, nivel: e.nivel, head: e.head, antes: intactos,
+    depois: [...new Set([...depois, ...voltando])], ler, lerAntes: (p) => noHead(e.head, p), pagina, ativo });
   return { ...r, mudou: depois.filter((x) => !intactos.includes(x)), nivel: e.nivel };
+}
+const conferir = (id) => conferirEstado(estadoDe(id));
+
+// Pedido segurado não pode deixar mudança no repositório (o próximo a tomaria como alheia e publicaria):
+// vira um .patch em .build/ e os arquivos voltam ao que eram.
+export function guardarMudanca(e, opcoes) {
+  const meus = conferirEstado(e, opcoes).mudou.filter((p) => !(p in e.antes));
+  if (!meus.length) return null;
+  // Já apagado com `git rm` não casa mais com nada: o add falha e o índice já está certo.
+  for (const p of meus) try { git('add', '-A', '--', p); } catch {}
+  mkdirSync(ESTADO_DIR, { recursive: true });
+  const patch = join(ESTADO_DIR, `${e.pedido_id}.patch`);
+  writeFileSync(patch, git('diff', '--cached', '--binary', '--no-renames', e.head, '--', ...meus));
+  git('reset', '-q', e.head, '--', ...meus);
+  for (const p of meus) {
+    if (git('ls-tree', '--name-only', e.head, '--', p).trim()) git('checkout', '-q', e.head, '--', p);
+    else rmSync(join(RAIZ, p), { force: true });
+  }
+  return patch;
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
@@ -204,7 +283,7 @@ if (isMain) {
       const [ab] = sql(`select count(*)::int as n from public.user_audit_log r where r.app_company_id = ${lit(EMPRESA)}
         and r.action = 'team_agent.pagina.em_execucao' and r.created_at > now() - interval '30 minutes'
         and not exists (select 1 from public.user_audit_log s where s.app_company_id = r.app_company_id and s.entity_type = 'pedir_pagina'
-          and s.entity_id = r.entity_id and s.action in ('team_agent.pagina.publicado', 'team_agent.pagina.recusado', 'team_agent.pagina.falhou', 'team_agent.pagina.aguardando_dono'))`);
+          and s.entity_id = r.entity_id and s.action in ('team_agent.pagina.cancelado', 'team_agent.pagina.publicado', 'team_agent.pagina.recusado', 'team_agent.pagina.falhou', 'team_agent.pagina.aguardando_dono'))`);
       if ((ab?.n ?? 0) > 0) { console.log('pedido em execução: espera a rodada atual'); process.exit(1); }
       const [r] = sql(`select count(*)::int as n ${FILA}`);
       console.log(`${r?.n ?? 0} pedido(s) na fila`);
@@ -222,6 +301,11 @@ if (isMain) {
     } else if (cmd === 'concluir') {
       const [id, estado, detalhe, url] = a;
       if (!UUID.test(id ?? '') || !ESTADOS.includes(estado) || !detalhe) throw new Error(`uso: concluir <id> <${ESTADOS.join('|')}> "<detalhe>" [url]`);
+      recusarCancelado(id);
+      if (estado === 'aguardando_dono') {
+        const patch = guardarMudanca(estadoDe(id));
+        if (patch) console.log(`mudança guardada em ${patch} (aplicar: git apply --index)`);
+      }
       if (estado === 'publicado') {
         const e = estadoDe(id);
         if (e.nivel !== 'dono' && !e.publicado_em) throw new Error('publicado só depois do `publicar <id>` (que confere antes de enviar)');

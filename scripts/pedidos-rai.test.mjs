@@ -1,7 +1,11 @@
 // node --test scripts/pedidos-rai.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { conferirMudancas, ehPagina } from './pedidos-rai.mjs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { conferirMudancas, ehPagina, lerLinkCompra, noHead } from './pedidos-rai.mjs';
 
 const paginas = (extra) => JSON.stringify({ grupos: [{ titulo: 'A', paginas: [{ slug: 'drb', nome: 'D' }, ...extra] }] });
 const caso = (nivel, depois, arquivos = {}, antigos = {}) => conferirMudancas({
@@ -30,15 +34,49 @@ test('paginas.json: só a entrada da página pode mudar', () => {
   assert.equal(caso('pagina', ['config/raiz/paginas.json'], { 'config/raiz/paginas.json': outra }, { 'config/raiz/paginas.json': antes }).fora.length, 1);
 });
 
-test('link de checkout ou rastreamento mudado segura para o dono', () => {
-  const html = (l) => `<a href="https://pay.contemmagia.com.br/c/${l}">Comprar</a>`;
-  const r = caso('pagina', ['bce/index.html', 'bce/rastreamento.json'], { 'bce/index.html': html('outro'), 'bce/rastreamento.json': '{}' }, { 'bce/index.html': html('bce') });
-  assert.equal(r.fora.length, 0);
-  assert.equal(r.segura.length, 2);
-  // Texto mudado com o mesmo link passa.
-  assert.deepEqual(caso('pagina', ['bce/index.html'], { 'bce/index.html': `<h1>novo</h1>${html('bce')}` }, { 'bce/index.html': html('bce') }).segura, []);
-  // Promoção: a _aprovacao é comparada com a principal de antes.
-  assert.deepEqual(caso('pagina', ['bce/index.html'], { 'bce/index.html': html('bce') }, { 'bce/index.html': html('bce'), 'bce_aprovacao/index.html': html('bce') }).segura, []);
+const html = (...l) => l.map((x) => `<a href="https://pay.contemmagia.com.br/c/${x}">Comprar</a>`).join('');
+const ativos = ['https://pay.contemmagia.com.br/c/bce', 'https://pay.contemmagia.com.br/c/novo'];
+const compra = (depois, antigos, extra = {}) => conferirMudancas({ slug: 'bce', nivel: 'pagina', head: 'x', antes: [], depois: Object.keys(depois),
+  ler: (p) => depois[p] ?? null, lerAntes: (p) => antigos[p] ?? null, ativo: (l) => ativos.includes(l), ...extra });
+
+test('link de compra novo: ativo passa, o resto segura; sem link nenhum segura', () => {
+  const antes = { 'bce/index.html': html('bce') };
+  assert.deepEqual(compra({ 'bce/index.html': html('novo') }, antes).segura, []);
+  assert.equal(compra({ 'bce/index.html': html('desligado') }, antes).segura.length, 1);
+  assert.equal(compra({ 'bce/index.html': '<h1>sem compra</h1>' }, antes).segura.length, 1);
+  assert.equal(compra({ 'bce/index.html': html('desligado') }, {}).segura.length, 1); // página nova
+  assert.deepEqual(compra({ 'bce/index.html': `<h1>novo</h1>${html('x')}` }, { 'bce/index.html': html('x') }).segura, []);
+  // Voltar ao ar não tem referência: link que já estava lá também é conferido.
+  assert.equal(compra({ 'bce/index.html': html('x') }, { 'bce/index.html': html('x') }, { tipo: 'restaurar' }).segura.length, 1);
+});
+
+test('formato do link de compra', () => {
+  const l = (u) => lerLinkCompra(u, 'pay.contemmagia.com.br');
+  assert.deepEqual(l('https://pay.contemmagia.com.br/c/fsa?offer=alt&utm_source=a'), { slug: 'fsa', alternativa: true });
+  for (const u of ['http://pay.contemmagia.com.br/c/fsa', 'https://pay.outro.com/c/fsa', 'https://pay.contemmagia.com.br/c/fsa/upsell',
+    'https://pay.contemmagia.com.br/c/fsa?offer=zzz', 'https://pay.contemmagia.com.br/c/', 'https://pay.contemmagia.com.br@mal.com/c/fsa']) assert.equal(l(u), null, u);
+});
+
+test('rastreamento é livre para quem tem traffic.edit', () => {
+  assert.deepEqual(compra({ 'bce/rastreamento.json': '{"a":1}' }, { 'bce/rastreamento.json': '{}' }), { fora: [], segura: [], head: 'x' });
+});
+
+test('mover: destino muda, origem só pode ser apagada', () => {
+  const mover = { tipo: 'mover', origem: 'bce2' };
+  assert.deepEqual(compra({ 'bce/index.html': html('bce'), 'bce2/index.html': null }, { 'bce/index.html': html('bce') }, mover).fora, []);
+  assert.deepEqual(compra({ 'bce2/index.html': 'x', 'drb/index.html': null }, {}, mover).fora, ['bce2/index.html', 'drb/index.html']);
+  assert.deepEqual(compra({ 'bce/.htaccess': 'A' }, { 'bce2/.htaccess': 'A' }, mover).fora, []);
+});
+
+test('arquivo maior que 1 MB no commit é lido; inexistente é null', () => {
+  const d = mkdtempSync(join(tmpdir(), 'rai-'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d });
+  try {
+    g('init', '-q'); writeFileSync(join(d, 'index.html'), 'a'.repeat(3_000_000)); g('add', '.'); g('commit', '-qm', 't');
+    assert.equal(noHead('HEAD', 'index.html', d).length, 3_000_000);
+    assert.equal(noHead('HEAD', 'nada.html', d), null);
+    assert.throws(() => noHead('inexistente', 'index.html', d));
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
 test('pasta do sistema nunca é página; arquivo executável na pasta da página é fora', () => {
