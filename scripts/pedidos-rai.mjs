@@ -208,7 +208,7 @@ const estadoDe = (id) => {
   return JSON.parse(readFileSync(f, 'utf8'));
 };
 const gravarEstado = (e) => writeFileSync(join(ESTADO_DIR, `${e.pedido_id}.json`), JSON.stringify(e, null, 2));
-const rodar = (cmd, args) => execFileSync(cmd, args, { cwd: RAIZ, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
+const rodar = (cmd, args) => execFileSync(cmd, args, { cwd: RAIZ, encoding: 'utf8', maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
 
 // Publica pelo único caminho do site, depois da conferência (quem não é o dono não publica sem ela passar).
 function publicar(id) {

@@ -31,10 +31,15 @@ o motor durante o pedido: `concluir <id> falhou "<erro>"` e avise o Raphael em 1
    - **promover:** a regra "Página nova que precisa de aprovação" do `.claude/CLAUDE.md`: o conteúdo de
      `<slug>_aprovacao/` vai para `<slug>/` sem o `noindex`, com og/seo/REGRAS ajustados, e `git rm -r <slug>_aprovacao`.
      Sem `<slug>_aprovacao/`: recusado.
-   - **mover:** o conteúdo de `<origem>/` passa a ser o de `<pagina>/` (o endereço de destino). Antes, confira que o
-     destino no ar bate com o Git (a versão antiga fica no histórico; anote o commit no `REGRAS.md`). Troque o
+   - **mover:** o conteúdo de `<origem>/` passa a ser o de `<pagina>/` (o endereço de destino). Antes, confira que
+     destino e origem no ar batem com o Git: compare o texto visível e os links de compra do HTML no ar (User-Agent de
+     navegador) com os de `python3 preparar.py <slug> --saida <tmp>`, nunca byte a byte (a animação e o e-mail
+     disfarçado pelo Cloudflare, `[email protected]`, diferem sempre). A versão antiga fica no histórico; anote o commit
+     no `REGRAS.md`. Troque o
      conteúdo, mantendo `REGRAS.md` e `seo.json` do destino (ajustados), e ajuste canonical, `og:url`, `og:image` e
-     `noindex` para o endereço de destino. Só se o texto do pedido mandar tirar a origem do ar: `git rm -r <origem>`
+     `noindex` para o endereço de destino. O `imagem` do `seo.json`
+     tem de apontar para um arquivo que veio da origem (senão a preparação para; em fsa2 → fsa é
+     `assets/img/og-fsa.jpg`). Preço, produto e `REGRAS.md` valem para o conteúdo novo. Só se o texto do pedido mandar tirar a origem do ar: `git rm -r <origem>`
      e tire a entrada dela do `paginas.json`. Senão não toque na origem.
    - **restaurar:** página arquivada volta ao ar. Pasta apagada se recupera do histórico (`git log -- <slug>`);
      devolva a entrada em `config/raiz/paginas.json` se ela existia. Nunca existiu: recusado.
