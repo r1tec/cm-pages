@@ -51,7 +51,8 @@ o motor durante o pedido: `concluir <id> falhou "<erro>"` e avise o Raphael em 1
         sem publicar; `node scripts/pedidos-rai.mjs otimizada <id>` (compara texto visível e links de compra, roda a
         conferência visual e registra; os avisos dela, de imagem pesada ou contraste, não são quebra); tire uma foto do
         build indicado e olhe; commit da pasta da origem e de `config/otimizadas.json`. **Quebrou** (texto, link ou
-        foto): `git restore` na origem e em `config/otimizadas.json`, `concluir … falhou "<o que quebrou>"`; nada troca.
+        foto): `git restore --source=<head do pegar> --staged --worktree -- <origem> config/otimizadas.json` e
+        `git clean -fd -- <origem>`, depois `concluir … falhou "<o que quebrou>"`; nada troca.
         `otimizar: false`: pule este item.
      3. `node scripts/pedidos-rai.mjs guardar <id>`, antes de tocar em `<pagina>/`: copia a antiga para a pasta `ate`
         do `pegar` (`<pagina>-ate-AAAA-MM`), igual, com `noindex` e sem `seo.json`. Não edite essa pasta: ela não vai

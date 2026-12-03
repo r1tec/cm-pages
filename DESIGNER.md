@@ -68,8 +68,9 @@ git pull --ff-only
 git switch -c design/<slug>-<assunto>
 ```
 
-Versão nova de página que já existe: sempre em `<slug>_aprovacao/` (com `noindex`),
-nunca `<slug>2`, `-v1` ou `-vd`.
+Versão nova de página que já existe: sempre em `<slug>_aprovacao/`, nunca `<slug>2`,
+`-v1` ou `-vd`. Nela: `noindex` no HTML, canonical da página oficial, sem `seo.json`
+(ele apaga o `noindex`) e fora do `paginas.json`.
 
 Página que já existe: edite só a pasta dela. Página nova: crie a pasta
 `<slug>/` com `index.html` (siga `docs/RECEITA-PAGINAS.md` e

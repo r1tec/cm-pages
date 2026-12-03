@@ -99,6 +99,10 @@ test('trocar: origem só sai, cópia guardada à parte, registro de otimização
   assert.deepEqual(compra(depois, antes, troca), { fora: [], segura: [], head: 'x' });
   assert.equal(compra({ 'config/otimizadas.json': '{"drb":"9"}', 'drb-ate-2026-12/index.html': 'x' }, antes, troca).fora.length, 2);
   assert.equal(compra({ 'bce/index.html': html('desligado') }, antes, troca).segura.length, 1);
+  // Origem fora do padrão _aprovacao (fsa2 → fsa): também só pode sair.
+  const outra = { ...troca, origem: 'bce2' };
+  assert.deepEqual(compra({ 'bce/index.html': html('novo'), 'bce2/index.html': null }, antes, outra).fora, []);
+  assert.deepEqual(compra({ 'bce2/index.html': 'x' }, antes, outra).fora, ['bce2/index.html']);
 });
 
 test('trocar: antiga guardada exata (noindex, sem seo.json) e provisório fora do Git', () => {
