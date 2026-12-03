@@ -9,8 +9,9 @@ executa aqui. Só funciona com o Mac e o Orca ligados.
 
 - **Dono da plataforma (Raphael):** tudo, inclusive estrutura (servidor, domínio, motor, publicação, raiz do site).
 - **Quem tem `traffic.edit` na empresa (ex.: Benício):** colocar e tirar do ar qualquer página de venda, oferta,
-  funil ou produto: alterar, promover, mover o conteúdo de um endereço para outro, arquivar e restaurar. Mexe só na
-  pasta da página (`<slug>/`, `<slug>_aprovacao/`; no mover, apaga a origem) e nas entradas dela em
+  funil ou produto: alterar, promover, trocar a versão, mover o conteúdo de um endereço para outro, arquivar e restaurar. Mexe só na
+  pasta da página (`<slug>/`, `<slug>_aprovacao/`; no mover e no trocar, apaga a origem; no trocar, cria a
+  `<slug>-ate-AAAA-MM/`) e nas entradas dela em
   `config/raiz/paginas.json`. Rastreamento da página é livre. Servidor, domínio, motor e código do sistema são só do dono.
 - **Link de compra:** publica sem o dono quando é `https://pay.contemmagia.com.br/c/<slug>` (com `?offer=alt` e
   `utm_*` se houver) e o banco confirma funil e oferta ativos da empresa. Outro link novo, ou página que fica sem
@@ -41,17 +42,38 @@ o motor durante o pedido: `concluir <id> falhou "<erro>"` e avise o Raphael em 1
      tem de apontar para um arquivo que veio da origem (senão a preparação para; em fsa2 → fsa é
      `assets/img/og-fsa.jpg`). Preço, produto e `REGRAS.md` valem para o conteúdo novo. Só se o texto do pedido mandar tirar a origem do ar: `git rm -r <origem>`
      e tire a entrada dela do `paginas.json`. Senão não toque na origem.
+   - **trocar:** a versão nova (`<origem>`; sem origem no pedido, `<pagina>_aprovacao`) assume o endereço oficial
+     `<pagina>`, a antiga fica guardada fora do ar e o endereço provisório sai. Nesta ordem:
+     1. Como no mover, confira que destino e origem no ar batem com o Git.
+     2. **Otimização.** O `pegar` diz `otimizar: true` quando a versão nova não passou pela otimização completa
+        (o critério é `config/otimizadas.json`: hash do `index.html` atual; página mudada otimiza de novo). Então:
+        `node scripts/pedidos-rai.mjs antes <id>`; rode a otimização completa da skill `otimizar` na pasta da origem,
+        sem publicar; `node scripts/pedidos-rai.mjs otimizada <id>` (compara texto visível e links de compra, roda a
+        conferência visual e registra; os avisos dela, de imagem pesada ou contraste, não são quebra); tire uma foto do
+        build indicado e olhe; commit da pasta da origem e de `config/otimizadas.json`. **Quebrou** (texto, link ou
+        foto): `git restore` na origem e em `config/otimizadas.json`, `concluir … falhou "<o que quebrou>"`; nada troca.
+        `otimizar: false`: pule este item.
+     3. `node scripts/pedidos-rai.mjs guardar <id>`, antes de tocar em `<pagina>/`: copia a antiga para a pasta `ate`
+        do `pegar` (`<pagina>-ate-AAAA-MM`), igual, com `noindex` e sem `seo.json`. Não edite essa pasta: ela não vai
+        ao `paginas.json` nem ao ar (o `publicar.sh` recusa o nome).
+     4. Troque o conteúdo como no mover (canonical, `og:url`, `og:image`, `noindex`, `seo.json`, `REGRAS.md`
+        ajustados). `desempenho.json`, `reduzir.json` e `cores.json` vêm da versão nova (são o resultado da
+        otimização); `REGRAS.md`, `seo.json` e `rastreamento.json` ficam os do destino. Anote no `REGRAS.md` onde a
+        antiga ficou.
+     5. `git rm -r <origem>` e tire a entrada dela do `paginas.json`, se houver.
+     Segurado (`aguardando_dono`): a otimização commitada fica; a troca vira o `.patch`.
+     Voltar à antiga: pedido `restaurar` do `<pagina>`, copiando da pasta `ate` (devolva o `seo.json` do histórico).
    - **restaurar:** página arquivada volta ao ar. Pasta apagada se recupera do histórico (`git log -- <slug>`);
      devolva a entrada em `config/raiz/paginas.json` se ela existia. Nunca existiu: recusado.
    - **arquivar:** tire a entrada da página de `config/raiz/paginas.json` (se houver). A pasta fica no Git.
    - **estrutura** (só chega com nível dono): faça e publique seguindo as regras do projeto; pule o passo 3.
 3. `node scripts/pedidos-rai.mjs publicar <pedido_id>`: confere e, só se passar, publica (alterar e restaurar: a
-   página; promover: a página e tira a `_aprovacao`; mover: o destino e, se apagada, tira a origem; arquivar:
+   página; promover: a página e tira a `_aprovacao`; trocar: o destino e tira a origem do ar; mover: o destino e, se apagada, tira a origem; arquivar:
    tira a página do ar, com cópia; home e sitemap quando o `paginas.json` mudou).
    - saída 1 (fora): desfaça só o que este pedido mudou e `concluir … recusado "pediu mexer em <arquivos>, que é estrutura do site"`;
    - saída 2 (segura): `concluir … aguardando_dono "<motivo>"`, sem commit (o `concluir` guarda a mudança em
      `.build/pedidos-rai/<id>.patch` e desfaz no repositório) e avise o Raphael em 1 linha;
-   - saída 0: confira no ar (HTTP 200 e o trecho mudado; arquivada ou `_aprovacao`: 404) e faça commit + push na `main`
+   - saída 0: confira no ar (HTTP 200 e o trecho mudado; arquivada, `_aprovacao` ou origem trocada: 404) e faça commit + push na `main`
      só dos arquivos do pedido (e do `.htaccess` da raiz, se o envio o regravou).
 4. `node scripts/pedidos-rai.mjs concluir <pedido_id> publicado "<o que mudou, 1 frase>" <url>` (recusa sem o passo 3).
    Falha de envio: `falhou "<erro>"`, sem reverter. Quem pediu vê pelo Raí (`pedido_pagina_status`).

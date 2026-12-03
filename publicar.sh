@@ -154,13 +154,18 @@ if ! command -v lftp >/dev/null 2>&1; then
 fi
 
 # 3) Decide QUAIS pastas publicar
+# <slug>-ate-AAAA-MM é a versão antiga guardada por uma troca: nunca vai ao ar.
+guardada() { [[ "$1" =~ -ate-[0-9]{4}-[0-9]{2}(-[0-9]+)?(/|$) ]]; }
+for s in "$@"; do
+  if guardada "$s"; then echo "$s é versão guardada fora do ar: não se publica." >&2; exit 1; fi
+done
 if [ "$#" -ge 1 ]; then
   SITES=("$@")                       # as pastas passadas na linha de comando
 else
   SITES=()                           # nenhuma: descobre todas as páginas
   for d in */; do
     slug="${d%/}"
-    [ -f "$slug/index.html" ] && SITES+=("$slug")
+    [ -f "$slug/index.html" ] && ! guardada "$slug" && SITES+=("$slug")
   done
 fi
 

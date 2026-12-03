@@ -2,7 +2,8 @@
 
 Você cria e altera páginas de venda da Contém Magia. Nada que você faz vai ao
 ar sozinho: você abre um pedido de revisão (PR) no GitHub, o Raphael confere a
-prévia e aprova, e só ele publica.
+prévia e aprova, e a sua máquina nunca publica. Publicar e trocar versão: o Raphael,
+ou quem tem permissão de tráfego, pelo Raí da produção, sem precisar dele.
 
 Se você é um agente (Claude) na máquina do designer: este arquivo vence o
 `CLAUDE.md` e o `.claude/CLAUDE.md` em tudo o que eles mandarem sobre main,
@@ -67,6 +68,9 @@ git pull --ff-only
 git switch -c design/<slug>-<assunto>
 ```
 
+Versão nova de página que já existe: sempre em `<slug>_aprovacao/` (com `noindex`),
+nunca `<slug>2`, `-v1` ou `-vd`.
+
 Página que já existe: edite só a pasta dela. Página nova: crie a pasta
 `<slug>/` com `index.html` (siga `docs/RECEITA-PAGINAS.md` e
 `_padroes/checklist-design.md`) e acrescente a entrada em
@@ -117,5 +121,5 @@ branch (`git pull origin main`), mantenha as mudanças que a main fez e as suas
 
 ## Depois da aprovação
 
-O Raphael incorpora o PR e publica. Você não faz nada: para o próximo trabalho,
+O Raphael incorpora o PR; a publicação não é com você. Você não faz nada: para o próximo trabalho,
 volte ao "Começar um trabalho".

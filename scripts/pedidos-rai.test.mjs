@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { conferirMudancas, ehPagina, lerLinkCompra, noHead } from './pedidos-rai.mjs';
+import { compararBuilds, comNoindex, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe } from './pedidos-rai.mjs';
 
 const paginas = (extra) => JSON.stringify({ grupos: [{ titulo: 'A', paginas: [{ slug: 'drb', nome: 'D' }, ...extra] }] });
 const caso = (nivel, depois, arquivos = {}, antigos = {}) => conferirMudancas({
@@ -90,4 +90,40 @@ test('pasta do sistema nunca é página; arquivo executável na pasta da página
   assert.equal(caso('pagina', Object.keys(novos), novos).fora.length, 3);
   // Promoção: .htaccess igual ao da aprovação passa; apagar o da aprovação passa.
   assert.deepEqual(caso('pagina', ['bce/.htaccess', 'bce_aprovacao/.htaccess'], { 'bce/.htaccess': 'A' }, { 'bce/.htaccess': 'B', 'bce_aprovacao/.htaccess': 'A' }).fora, []);
+});
+
+test('trocar: origem só sai, cópia guardada à parte, registro de otimização só das duas', () => {
+  const troca = { tipo: 'trocar', origem: 'bce_aprovacao', ate: 'bce-ate-2026-12' };
+  const antes = { 'bce/index.html': html('bce'), 'config/otimizadas.json': '{"drb":"1"}' };
+  const depois = { 'bce/index.html': html('novo'), 'bce-ate-2026-12/index.html': html('bce'), 'config/otimizadas.json': '{"drb":"1","bce_aprovacao":"2"}', 'bce_aprovacao/index.html': null };
+  assert.deepEqual(compra(depois, antes, troca), { fora: [], segura: [], head: 'x' });
+  assert.equal(compra({ 'config/otimizadas.json': '{"drb":"9"}', 'drb-ate-2026-12/index.html': 'x' }, antes, troca).fora.length, 2);
+  assert.equal(compra({ 'bce/index.html': html('desligado') }, antes, troca).segura.length, 1);
+});
+
+test('trocar: antiga guardada exata (noindex, sem seo.json) e provisório fora do Git', () => {
+  const antigo = '<html><head><title>a</title></head></html>';
+  const ok = { origem: 'bce_aprovacao', ate: 'bce-ate-2026-12', antigos: { 'index.html': 'h', 'seo.json': 's', 'assets/a.webp': 'w' },
+    guardados: { 'index.html': 'h2', 'assets/a.webp': 'w' }, indexAntigo: antigo, indexGuardado: comNoindex(antigo), origemExiste: false };
+  assert.deepEqual(conferirTroca(ok), []);
+  assert.equal(conferirTroca({ ...ok, guardados: {} }).length, 1);
+  assert.equal(conferirTroca({ ...ok, origemExiste: true }).length, 1);
+  assert.equal(conferirTroca({ ...ok, indexGuardado: antigo.replace('a</', 'b</') }).length, 1);
+  assert.equal(conferirTroca({ ...ok, guardados: { 'index.html': 'h2' } }).length, 1); // faltou arquivo
+  assert.equal(conferirTroca({ ...ok, guardados: { ...ok.guardados, 'x.php': 'p' } }).length, 1); // sobrou arquivo
+});
+
+test('otimização: registro vale só para o conteúdo registrado; build comparado por texto e links', () => {
+  const reg = JSON.stringify({ a: shaDe('oi') });
+  assert.equal(jaOtimizada(reg, 'a', 'oi'), true);
+  assert.equal(jaOtimizada(reg, 'a', 'oi!'), false);
+  assert.equal(jaOtimizada(null, 'a', 'oi'), false);
+  assert.deepEqual(compararBuilds(`<style>a</style><p>Olá  mundo</p>${html('x')}`, `<p>Olá mundo</p> ${html('x')}<script>1</script>`), []);
+  assert.equal(compararBuilds(`<p>Olá</p>${html('x')}`, `<p>Oi</p>${html('y')}`).length, 2);
+});
+
+test('guardada nunca vai ao ar: o publicar.sh recusa o nome', () => {
+  assert.equal(GUARDADA.test('fsa-ate-2026-12'), true);
+  assert.equal(GUARDADA.test('fsa-ate-2026-12-2'), true);
+  assert.equal(GUARDADA.test('fsa'), false);
 });

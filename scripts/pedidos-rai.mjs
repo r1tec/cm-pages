@@ -5,14 +5,17 @@
 //   node scripts/pedidos-rai.mjs pendentes        sai 0 se há pedido na fila (precheck da automação do Orca), 1 se não
 //   node scripts/pedidos-rai.mjs pegar            reserva o mais antigo, reconfere quem pediu e imprime o pedido (JSON)
 //   node scripts/pedidos-rai.mjs conferir <id>    o que mudou no repositório cabe no nível de quem pediu? (0 ok, 2 segura, 1 fora)
-//   node scripts/pedidos-rai.mjs publicar <id>    confere e, só se passar, publica (alterar/promover/arquivar) pelo publicar.sh
+//   node scripts/pedidos-rai.mjs antes <id>       (trocar) prepara a versão nova ANTES de otimizar, para comparar
+//   node scripts/pedidos-rai.mjs otimizada <id>   (trocar) compara depois de otimizar e registra em config/otimizadas.json
+//   node scripts/pedidos-rai.mjs guardar <id>     (trocar) copia a página antiga para <pagina>-ate-AAAA-MM (fora do ar)
+//   node scripts/pedidos-rai.mjs publicar <id>    confere e, só se passar, publica pelo publicar.sh
 //   node scripts/pedidos-rai.mjs concluir <id> <publicado|recusado|falhou|aguardando_dono> "<detalhe>" [url]
 // Nível "dono" (dono da plataforma): tudo. Nível "pagina" (traffic.edit na empresa): só a pasta da página (e a
-// `_aprovacao` dela; no `mover`, apagar a pasta de origem) e as entradas delas em config/raiz/paginas.json,
+// `_aprovacao` dela; no `mover` e no `trocar`, apagar a pasta de origem; no `trocar`, a cópia da antiga) e as entradas delas em config/raiz/paginas.json,
 // rastreamento incluído. Link de compra novo só passa se for do checkout da empresa com funil e oferta ativos.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CONF = JSON.parse(readFileSync(join(RAIZ, 'config', 'rai-pedidos.json'), 'utf8'));
 const EMPRESA = CONF.empresa;
-const TIPOS = ['alterar', 'arquivar', 'promover', 'mover', 'restaurar', 'estrutura'];
+const TIPOS = ['alterar', 'arquivar', 'promover', 'mover', 'trocar', 'restaurar', 'estrutura'];
 // Saída grande: a página empacotada tem quase 3 MB e o padrão do Node (1 MB) estoura com ENOBUFS.
 const MAX = 256 * 1024 * 1024;
 const ESTADOS = ['publicado', 'recusado', 'falhou', 'aguardando_dono'];
@@ -28,6 +31,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,59}$/;
 const ESTADO_DIR = join(RAIZ, '.build', 'pedidos-rai');
 const PAGINAS_JSON = 'config/raiz/paginas.json';
+const OTIMIZADAS = 'config/otimizadas.json';
+// Versão antiga guardada por uma troca: fica no Git, nunca vai ao ar (o publicar.sh também recusa).
+export const GUARDADA = /-ate-\d{4}-\d{2}(-\d+)?$/;
+const NOINDEX = '<meta name="robots" content="noindex">\n';
 const CHECKOUT_URL = /https?:\/\/pay\.[^\s"'<>)\\]+/g;
 if (!UUID.test(EMPRESA)) throw new Error('config/rai-pedidos.json: empresa inválida');
 
@@ -75,7 +82,7 @@ export function nivel(userId) {
 // ---------------------------------------------------------------- repositório
 const gitEm = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'] });
 const git = (...a) => gitEm(RAIZ, ...a);
-const mudados = () => git('status', '--porcelain', '-uall', '-z').split('\0').filter(Boolean).map((l) => l.slice(3));
+const mudados = () => git('status', '--porcelain', '--no-renames', '-uall', '-z').split('\0').filter(Boolean).map((l) => l.slice(3));
 // Mudança alheia de antes do pedido: guardada com o conteúdo, para que mexer nela depois também conte.
 // Pasta não versionada (ex.: outro repositório dentro deste) aparece inteira como "pasta/" e não se lê como arquivo.
 const marca = (p) => {
@@ -127,16 +134,60 @@ function linkAtivo(link) {
   return r?.ok === true;
 }
 
-export function conferirMudancas({ slug, tipo, origem, nivel: n, head, antes, depois, ler, lerAntes, pagina = true, ativo = () => false }) {
+const semChaves = (json, chaves) => JSON.stringify(Object.entries(JSON.parse(json ?? '{}')).filter(([k]) => !chaves.includes(k)).sort());
+export const comNoindex = (html) => (/<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => `${h}\n${NOINDEX}`) : NOINDEX + html);
+export const shaDe = (t) => createHash('sha256').update(t).digest('hex');
+// Otimização completa feita = o registro bate com o index.html atual. Mudou a página, otimiza de novo.
+export const jaOtimizada = (registro, slug, index) => index !== null && JSON.parse(registro ?? '{}')[slug] === shaDe(index);
+
+// Texto que a pessoa lê (sem script, estilo e marcação), para comparar o build antes e depois da otimização.
+export const textoVisivel = (html) => html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, ' ')
+  .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+export function compararBuilds(antes, depois) {
+  const quebras = [];
+  const a = textoVisivel(antes);
+  const d = textoVisivel(depois);
+  if (a !== d) {
+    let i = 0;
+    while (i < a.length && a[i] === d[i]) i++;
+    quebras.push(`texto visível mudou perto de "${a.slice(Math.max(0, i - 40), i + 40)}" → "${d.slice(Math.max(0, i - 40), i + 40)}"`);
+  }
+  if (linksDe(antes).sort().join(' ') !== linksDe(depois).sort().join(' ')) quebras.push(`links de compra mudaram: ${linksDe(antes).join(' ')} → ${linksDe(depois).join(' ')}`);
+  return quebras;
+}
+
+// Troca: a antiga tem de estar guardada por inteiro e igual (só sem seo.json, que apagaria o noindex, e com o noindex
+// no index.html), e o endereço provisório tem de ter saído. `antigos` e `guardados`: { arquivo: hash do conteúdo }.
+export function conferirTroca({ origem, ate, antigos, guardados, indexAntigo, indexGuardado, origemExiste }) {
+  const fora = [];
+  if (origemExiste) fora.push(`${origem}/ ainda está no Git (git rm -r ${origem})`);
+  if (!Object.keys(guardados).length) return [...fora, `falta guardar a versão antiga em ${ate}/ (guardar <id>)`];
+  for (const f of new Set([...Object.keys(antigos), ...Object.keys(guardados)])) {
+    if (f === 'seo.json' && !(f in guardados)) continue;
+    const igual = f === 'index.html' ? indexGuardado === indexAntigo || indexGuardado === comNoindex(indexAntigo ?? '') : antigos[f] === guardados[f];
+    if (!igual || !(f in guardados) || !(f in antigos)) fora.push(`${ate}/${f} não é a cópia exata da antiga`);
+  }
+  if ('seo.json' in guardados) fora.push(`${ate}/seo.json apagaria o noindex`);
+  return fora;
+}
+
+export function conferirMudancas({ slug, tipo, origem, ate, nivel: n, head, antes, depois, ler, lerAntes, pagina = true, ativo = () => false }) {
   const fora = [];
   const segura = [];
   const raiz = base(slug);
-  const deOrigem = tipo === 'mover' ? origem : null;
+  const deOrigem = tipo === 'mover' || tipo === 'trocar' ? origem : null;
   if (n !== 'dono' && !pagina) return { fora: [`${raiz}/ não é pasta de página do site`], segura, head };
   const validos = new Map();
   const vale = (l) => { if (!validos.has(l)) validos.set(l, ativo(l)); return validos.get(l); };
   for (const p of depois.filter((x) => !antes.includes(x))) {
     if (n === 'dono') continue;
+    // A cópia guardada se confere inteira em conferirTroca.
+    if (tipo === 'trocar' && p.startsWith(`${ate}/`)) continue;
+    if (tipo === 'trocar' && p === OTIMIZADAS) {
+      const chaves = [raiz, origem];
+      if (ler(p) === null || semChaves(lerAntes(p), chaves) !== semChaves(ler(p), chaves)) fora.push(`${p} (só a entrada de ${chaves.join(' e ')} pode mudar)`);
+      continue;
+    }
     const naPasta = p.startsWith(`${raiz}/`) || p.startsWith(`${raiz}_aprovacao/`);
     if (p === PAGINAS_JSON) {
       const a = lerAntes(p);
@@ -183,18 +234,30 @@ function pegar() {
     const slug = String(d.pagina ?? '');
     let n;
     try { n = nivel(r.user_id); } catch (e) { etapa(id, 'falhou', { detalhe: `nível de quem pediu não veio: ${String(e.message).slice(0, 300)}` }); throw e; }
-    const origem = d.tipo === 'mover' ? String(d.origem ?? '') : undefined;
+    const origem = d.tipo === 'mover' ? String(d.origem ?? '') : d.tipo === 'trocar' ? String(d.origem || `${slug}_aprovacao`) : undefined;
+    const temPagina = (s) => SLUG.test(s) && existsSync(join(RAIZ, s, 'index.html'));
     let recusa = null;
     if (!SLUG.test(slug)) recusa = 'slug inválida';
     else if (!TIPOS.includes(d.tipo)) recusa = `tipo de pedido desconhecido: ${String(d.tipo).slice(0, 40)}`;
-    else if (d.tipo === 'mover' && (!SLUG.test(origem) || origem === slug || !existsSync(join(RAIZ, origem, 'index.html')))) recusa = 'mover precisa de uma página de origem existente, diferente do destino';
+    else if (GUARDADA.test(slug) || GUARDADA.test(origem ?? '')) recusa = 'versão guardada de uma troca não vai ao ar nem é editada';
+    else if (d.tipo === 'mover' && (origem === slug || !temPagina(origem))) recusa = 'mover precisa de uma página de origem existente, diferente do destino';
+    else if (d.tipo === 'trocar' && (slug.endsWith('_aprovacao') || origem === slug || !temPagina(slug) || !temPagina(origem))) recusa = `trocar precisa do endereço oficial (${slug}) e da versão nova (${origem}) já existentes e diferentes`;
     else if (!n) recusa = 'quem pediu não tem mais permissão de tráfego nesta empresa';
     else if (d.tipo === 'estrutura' && n !== 'dono') recusa = 'estrutura do site é só com o dono';
     else if (n !== 'dono' && !paginaNoRepo(base(slug))) recusa = `${base(slug)} não é página do site (pasta do sistema)`;
+    else if (n !== 'dono' && d.tipo === 'trocar' && !paginaNoRepo(origem)) recusa = `${origem} não é página do site (pasta do sistema)`;
     if (recusa) { etapa(id, 'recusado', { detalhe: recusa }); continue; }
     // Fotografia antes de reservar: se ela falhar, o pedido continua na fila em vez de ficar preso "em execução".
     const estado = { pedido_id: id, tipo: d.tipo, pagina: slug, origem, pedido: d.pedido, nivel: n, quem: r.user_email, pedido_em: r.created_at,
       head: git('rev-parse', 'HEAD').trim(), antes: fotografia(), dominio: CONF.dominio };
+    if (d.tipo === 'trocar') {
+      const mes = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date()).slice(0, 7);
+      let ate = `${slug}-ate-${mes}`;
+      for (let i = 2; existsSync(join(RAIZ, ate)); i++) ate = `${slug}-ate-${mes}-${i}`;
+      const index = ler(`${origem}/index.html`);
+      const feita = jaOtimizada(ler(OTIMIZADAS), origem, index);
+      Object.assign(estado, { ate, otimizar: !feita, ...(feita ? { otimizada: shaDe(index) } : {}) });
+    }
     if (!etapa(id, 'em_execucao', { nivel: n })) continue; // outra execução já pegou
     mkdirSync(ESTADO_DIR, { recursive: true });
     writeFileSync(join(ESTADO_DIR, `${id}.json`), JSON.stringify(estado, null, 2));
@@ -210,11 +273,70 @@ const estadoDe = (id) => {
 const gravarEstado = (e) => writeFileSync(join(ESTADO_DIR, `${e.pedido_id}.json`), JSON.stringify(e, null, 2));
 const rodar = (cmd, args) => execFileSync(cmd, args, { cwd: RAIZ, encoding: 'utf8', maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
 
+const daTroca = (id) => {
+  const e = estadoDe(id);
+  if (e.tipo !== 'trocar') throw new Error(`pedido ${id} não é de troca`);
+  return e;
+};
+const preparar = (e, fase, extra = []) => {
+  const saida = join(ESTADO_DIR, `${e.pedido_id}-${fase}`);
+  try { rodar('python3', ['preparar.py', e.origem, '--saida', saida, ...extra]); }
+  catch (x) { if (!(extra.includes('--conferir') && x.status === 2)) throw x; return { saida, avisos: x.stdout.trim().split('\n').slice(-15).join('\n') }; }
+  return { saida };
+};
+function antes(id) { return preparar(daTroca(id), 'antes'); }
+// Só registra se o build depois da otimização tem o mesmo texto visível e os mesmos links de compra de antes.
+function otimizada(id) {
+  const e = daTroca(id);
+  const a = join(ESTADO_DIR, `${id}-antes`, 'index.html');
+  if (!existsSync(a)) throw new Error('rode `antes <id>` antes de otimizar');
+  const d = preparar(e, 'depois', ['--conferir']);
+  const quebras = compararBuilds(readFileSync(a, 'utf8'), readFileSync(join(d.saida, 'index.html'), 'utf8'));
+  if (quebras.length) return { ok: false, quebras };
+  const sha = shaDe(ler(`${e.origem}/index.html`));
+  const registro = JSON.parse(ler(OTIMIZADAS) ?? '{}');
+  writeFileSync(join(RAIZ, OTIMIZADAS), `${JSON.stringify({ ...registro, [e.origem]: sha }, null, 2)}\n`);
+  gravarEstado({ ...e, otimizada: sha });
+  return { ok: true, build: d.saida, avisos: d.avisos };
+}
+export function copiarGuardada(raizRepo, pagina, ate) {
+  const destino = join(raizRepo, ate);
+  if (existsSync(destino)) throw new Error(`${ate}/ já existe`);
+  // Só o que está no Git: arquivo solto na pasta não entra na cópia.
+  for (const p of gitEm(raizRepo, 'ls-files', '-z', '--', pagina).split('\0').filter(Boolean)) {
+    const rel = p.slice(pagina.length + 1);
+    if (rel === 'seo.json') continue;
+    mkdirSync(dirname(join(destino, rel)), { recursive: true });
+    if (rel === 'index.html') writeFileSync(join(destino, rel), comNoindex(readFileSync(join(raizRepo, p), 'utf8')));
+    else copyFileSync(join(raizRepo, p), join(destino, rel));
+  }
+  return destino;
+}
+function guardar(id) {
+  const e = daTroca(id);
+  if (git('diff', '--name-only', e.head, '--', e.pagina).trim()) throw new Error(`guarde ANTES de mexer em ${e.pagina}/`);
+  copiarGuardada(RAIZ, e.pagina, e.ate);
+  return { guardada: e.ate };
+}
+
+function trocaPronta(e) {
+  const arvore = git('ls-tree', '-r', '-z', e.head, '--', e.pagina).split('\0').filter(Boolean);
+  const antigos = Object.fromEntries(arvore.map((l) => { const [meta, p] = l.split('\t'); return [p.slice(e.pagina.length + 1), meta.split(' ')[2]]; }));
+  // Rastreados e novos não ignorados: o que o commit do pedido leva.
+  const arquivos = git('ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', e.ate).split('\0').filter((p) => p && existsSync(join(RAIZ, p)));
+  const guardados = Object.fromEntries(arquivos.map((p) => [p.slice(e.ate.length + 1), git('hash-object', '--', p).trim()]));
+  return conferirTroca({ origem: e.origem, ate: e.ate, antigos, guardados, indexAntigo: noHead(e.head, `${e.pagina}/index.html`),
+    indexGuardado: ler(`${e.ate}/index.html`), origemExiste: existsSync(join(RAIZ, e.origem, 'index.html')) });
+}
+
 // Publica pelo único caminho do site, depois da conferência (quem não é o dono não publica sem ela passar).
 function publicar(id) {
   const e = estadoDe(id);
   recusarCancelado(id);
   const c = conferir(id);
+  if (e.tipo === 'trocar' && !['HEAD', e.head].some((r) => e.otimizada && shaDe(noHead(r, `${e.origem}/index.html`) ?? '') === e.otimizada)) {
+    c.fora.push(`${e.origem}: a versão nova não passou pela otimização completa (antes/otimizada <id>, com commit)`);
+  }
   if (c.fora.length || c.segura.length) return { publicado: false, ...c };
   const raiz = base(e.pagina);
   const saida = [];
@@ -227,6 +349,7 @@ function publicar(id) {
     saida.push(rodar('./publicar.sh', [raiz]));
     raizDoSite();
     if (e.tipo === 'promover') despublicar(`${raiz}_aprovacao`);
+    if (e.tipo === 'trocar') despublicar(e.origem);
     // Origem apagada do repositório = o pedido mandou tirá-la do ar.
     if (e.tipo === 'mover' && !existsSync(join(RAIZ, e.origem, 'index.html'))) despublicar(e.origem);
   }
@@ -240,18 +363,20 @@ function recusarCancelado(id) {
   if (r?.sim) throw new Error(`pedido ${id} foi cancelado: não publique nem conclua`);
 }
 
+const ler = (p) => (existsSync(join(RAIZ, p)) ? readFileSync(join(RAIZ, p), 'utf8') : null);
+
 export function conferirEstado(e, { ativo = linkAtivo } = {}) {
-  const commitados = git('diff', '--name-only', e.head, 'HEAD').split('\n').filter(Boolean);
+  const commitados = git('diff', '--name-only', '--no-renames', e.head, 'HEAD').split('\n').filter(Boolean);
   const depois = [...new Set([...mudados(), ...commitados])];
-  const ler = (p) => (existsSync(join(RAIZ, p)) ? readFileSync(join(RAIZ, p), 'utf8') : null);
   const intactos = Object.keys(e.antes).filter((p) => !commitados.includes(p) && marca(p) === e.antes[p]);
   const raiz = base(e.pagina);
   const existia = git('ls-tree', '--name-only', e.head, '--', raiz).trim() !== '';
   const pagina = ehPagina(raiz, existia, noHead(e.head, `${raiz}/index.html`) !== null);
   // Página voltando ao ar sem mudança nenhuma também tem os links conferidos.
   const voltando = e.tipo === 'restaurar' ? git('ls-files', '--', raiz).split('\n').filter(Boolean) : [];
-  const r = conferirMudancas({ slug: e.pagina, tipo: e.tipo, origem: e.origem, nivel: e.nivel, head: e.head, antes: intactos,
+  const r = conferirMudancas({ slug: e.pagina, tipo: e.tipo, origem: e.origem, ate: e.ate, nivel: e.nivel, head: e.head, antes: intactos,
     depois: [...new Set([...depois, ...voltando])], ler, lerAntes: (p) => noHead(e.head, p), pagina, ativo });
+  if (e.tipo === 'trocar') r.fora.push(...trocaPronta(e));
   return { ...r, mudou: depois.filter((x) => !intactos.includes(x)), nivel: e.nivel };
 }
 const conferir = (id) => conferirEstado(estadoDe(id));
@@ -259,16 +384,18 @@ const conferir = (id) => conferirEstado(estadoDe(id));
 // Pedido segurado não pode deixar mudança no repositório (o próximo a tomaria como alheia e publicaria):
 // vira um .patch em .build/ e os arquivos voltam ao que eram.
 export function guardarMudanca(e, opcoes) {
-  const meus = conferirEstado(e, opcoes).mudou.filter((p) => !(p in e.antes));
+  const troca = e.tipo === 'trocar';
+  const ref = troca ? 'HEAD' : e.head;
+  const meus = (troca ? mudados() : conferirEstado(e, opcoes).mudou).filter((p) => !(p in e.antes));
   if (!meus.length) return null;
   // Já apagado com `git rm` não casa mais com nada: o add falha e o índice já está certo.
   for (const p of meus) try { git('add', '-A', '--', p); } catch {}
   mkdirSync(ESTADO_DIR, { recursive: true });
   const patch = join(ESTADO_DIR, `${e.pedido_id}.patch`);
-  writeFileSync(patch, git('diff', '--cached', '--binary', '--no-renames', e.head, '--', ...meus));
-  git('reset', '-q', e.head, '--', ...meus);
+  writeFileSync(patch, git('diff', '--cached', '--binary', '--no-renames', ref, '--', ...meus));
+  git('reset', '-q', ref, '--', ...meus);
   for (const p of meus) {
-    if (git('ls-tree', '--name-only', e.head, '--', p).trim()) git('checkout', '-q', e.head, '--', p);
+    if (git('ls-tree', '--name-only', ref, '--', p).trim()) git('checkout', '-q', ref, '--', p);
     else rmSync(join(RAIZ, p), { force: true });
   }
   return patch;
@@ -294,6 +421,12 @@ if (isMain) {
       const r = conferir(a[0]);
       console.log(JSON.stringify(r, null, 2));
       process.exit(r.fora.length ? 1 : r.segura.length ? 2 : 0);
+    } else if (cmd === 'antes' || cmd === 'guardar') {
+      console.log(JSON.stringify((cmd === 'antes' ? antes : guardar)(a[0]), null, 2));
+    } else if (cmd === 'otimizada') {
+      const r = otimizada(a[0]);
+      console.log(JSON.stringify(r, null, 2));
+      process.exit(r.ok ? 0 : 1);
     } else if (cmd === 'publicar') {
       const r = publicar(a[0]);
       console.log(JSON.stringify(r, null, 2));
@@ -313,7 +446,7 @@ if (isMain) {
       if (!etapa(id, estado, { detalhe: detalhe.slice(0, 1000), ...(url ? { url } : {}) })) throw new Error(`pedido ${id} não existe nesta empresa`);
       console.log(`pedido ${id}: ${estado}`);
     } else {
-      console.error('uso: pendentes | pegar | conferir <id> | publicar <id> | concluir <id> <estado> "<detalhe>" [url]');
+      console.error('uso: pendentes | pegar | antes <id> | otimizada <id> | guardar <id> | conferir <id> | publicar <id> | concluir <id> <estado> "<detalhe>" [url]');
       process.exit(64);
     }
   } catch (e) {
