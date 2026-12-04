@@ -714,7 +714,7 @@ def main():
             print(f"  fotos embutidas externalizadas: {inl['n']} imagens "
                   f"({inl['kb']}KB p/ inline-assets/)")
         with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
-            f.write(normalizar_gtm(html_out, meta_antecipado=meta_antecipado_na_pagina(src_dir)))
+            f.write(estatico.com_origem(normalizar_gtm(html_out, meta_antecipado=meta_antecipado_na_pagina(src_dir))))
         _escrever_htaccess(out_dir)
         # Recomprime as imagens no build (fonte fica intocada). Repetível e seguro.
         recomprimir_assets_webp(src_dir, out_dir)
@@ -871,7 +871,7 @@ def main():
                     except Exception as e:
                         print(f"  AVISO: cores.json invalido ({e}); ignorado.", file=sys.stderr)
                 static_html = _aplicar_desempenho_config(static_html, src_dir, out_dir)
-                static_html = normalizar_gtm(static_html, meta_antecipado=meta_antecipado_na_pagina(src_dir))
+                static_html = estatico.com_origem(normalizar_gtm(static_html, meta_antecipado=meta_antecipado_na_pagina(src_dir)))
                 with open(index_path, "w", encoding="utf-8") as f:
                     f.write(static_html)
                 static_ok = True

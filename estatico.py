@@ -40,6 +40,25 @@ CHECKOUT_JS = """<script>
 </script>
 """
 
+# Origem paga guardada 7 dias no cookie r1_origem, lido pelo checkout (contrato em
+# docs/RASTREIO-COOKIE-ORIGEM.md). Bloco separado do repasse acima: não muda o repasse.
+# Só grava com fbclid, utm_campaign ou utm_content na URL; visita sem campanha paga não
+# mexe no cookie. Só chaves de origem (nada pessoal). data-r1-origem evita duplicar.
+ORIGEM_JS = """<script data-r1-origem>
+(function(){try{var H='pay.contemmagia.com.br',P=new URLSearchParams(location.search);
+  if(!P.get('fbclid')&&!P.get('utm_campaign')&&!P.get('utm_content'))return;
+  function save(){try{var q=new URLSearchParams(),ps=[];
+    ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','trk_src'].forEach(function(k){var v=P.get(k);if(v)q.set(k,v)});
+    document.querySelectorAll('a[href*="'+H+'"]').forEach(function(a){try{var u=new URL(a.getAttribute('href'),location.href);
+      if(u.hostname.indexOf(H)!==-1&&ps.indexOf(u.pathname)===-1)ps.push(u.pathname)}catch(e){}});
+    q.set('ts',String(Date.now()));q.set('p',ps.join(','));
+    var h=location.hostname,n=/[.](com|net|org|gov|edu)[.][a-z]{2}$/.test(h)?3:2;
+    document.cookie='r1_origem='+encodeURIComponent(q.toString())+';max-age=604800;path=/;domain=.'+h.split('.').slice(-n).join('.')+';SameSite=Lax;Secure'}catch(e){}}
+  if(document.readyState!='loading')save();else document.addEventListener('DOMContentLoaded',save);
+}catch(e){}})();
+</script>
+"""
+
 # Hover nos botões de compra (só CSS, custo zero) + animação de entrada leve.
 # A animação só "esconde" elementos quando o JS confirma (html.js): sem JS, tudo
 # aparece normal. Só transform/opacidade (roda na GPU, não causa pulo de layout).
@@ -105,6 +124,13 @@ LIVE_JS = """<script>
 })();
 </script>
 """
+
+def com_origem(html):
+    """Acrescenta o ORIGEM_JS antes do </body> em toda página com link do checkout (uma vez só)."""
+    if 'pay.contemmagia.com.br' not in html or 'data-r1-origem' in html:
+        return html
+    return re.sub(r'</body>', lambda m: ORIGEM_JS + m.group(0), html, count=1, flags=re.I)
+
 
 def avisar_scripts_proprios(rendered_html):
     """Avisa (stderr) se a página RENDERIZADA (a que vira foto estática) tem script

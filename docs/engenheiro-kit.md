@@ -55,7 +55,10 @@ aposentado. O comportamento é escolhido por `<slug>/rastreamento.json`:
 - Mais de um carregador GTM na página interrompe o build de propósito
   (evita evento duplicado).
 
-Regressões: `scripts/testar-rastreamento.py`, `scripts/testar-meta-leve.cjs`,
+- Origem paga para o checkout: toda página com link do checkout recebe no build o cookie
+  `r1_origem` (7 dias), sem passo manual; contrato em `docs/RASTREIO-COOKIE-ORIGEM.md`.
+
+Regressões: `scripts/testar-rastreamento.py`, `scripts/testar-meta-leve.cjs`, `scripts/testar-origem.cjs`,
 `scripts/testar-meta-antecipado.cjs`. Histórico e medições:
 `docs/REVISAO-TRACKING-PERFORMANCE-2026-09-17.md`.
 
