@@ -111,6 +111,60 @@ class SeoTests(unittest.TestCase):
             self.assertEqual(depois, esperado, ref)
             self.assertEqual(checkout, esperado, ref)
 
+    def test_pergunta_marca_article_sem_product_e_e_idempotente(self):
+        cfg = {"tipo": "pergunta", "titulo": "Exu é do mal? A verdade que te esconderam sobre Exu",
+               "descricao": "Te ensinaram a ter medo de Exu. Entenda de onde veio essa ideia e o que ele é de verdade.",
+               "imagem": "assets/og.jpg", "imagem_alt": "Exu", "publicado": "2026-12-10"}
+        pagina = "<html><head><title>x</title></head><body><a href='/mce/'>Guia</a></body></html>"
+        uma = seo.aplicar_html(pagina, cfg, "exu-e-do-mal")
+        self.assertEqual(uma, seo.aplicar_html(uma, cfg, "exu-e-do-mal"))
+        self.assertNotIn('"Product"', uma)
+        ld = json.loads(re.search(r'application/ld\+json">(.*?)</script>', uma).group(1))
+        self.assertEqual(ld["@type"], "Article")
+        self.assertEqual(ld["author"]["@id"], seo.SITE + "/#edu-parmeggiani")
+        self.assertEqual(ld["datePublished"], "2026-12-10")
+        self.assertIn('og:type" content="article"', uma)
+        self.assertEqual(uma.count("data-repasse-origem"), 1)
+        self.assertEqual(uma.count("<script>(function(){try{var q=new URLSearchParams"), 1)
+        # venda continua sem repasse nem Article
+        venda = seo.aplicar_html(PAGINA, CFG, "drb")
+        self.assertNotIn("data-repasse-origem", venda)
+        self.assertNotIn('"Article"', venda)
+
+    def test_pergunta_recusa_campos_de_venda(self):
+        cfg = {"tipo": "pergunta", "titulo": "t" * 40, "descricao": "d" * 100, "imagem": "a.jpg",
+               "imagem_alt": "x", "preco": "39.90", "produto": "MCE"}
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "a.jpg").write_bytes(b"x")
+            erros = seo.conferir(cfg, "<html></html>", d)
+        self.assertIn('página de pergunta não leva "preco"', erros)
+        self.assertIn('página de pergunta não leva "produto"', erros)
+        self.assertEqual(seo.conferir({"tipo": "blog"}, "", "."), ['tipo "blog" desconhecido (use "pergunta" ou omita)'])
+
+    @unittest.skipUnless(shutil.which("node"), "sem node")
+    def test_repasse_leva_utm_da_visita_ao_link_do_site(self):
+        js = re.search(r"<script data-repasse-origem>(.*)</script>", seo.REPASSE_JS, re.S).group(1)
+        casos = [  # (busca na URL, href, href esperado)
+            ("?utm_source=google&utm_medium=organic", "/mce/", "/mce/?utm_source=google&utm_medium=organic"),
+            ("?utm_source=chatgpt.com&utm_medium=ai", "https://contemmagia.com.br/mce/#x",
+             "/mce/?utm_source=chatgpt.com&utm_medium=ai#x"),
+            ("?utm_source=a&utm_medium=b", "/mce/?utm_source=x", "/mce/?utm_source=x&utm_medium=b"),
+            ("?utm_source=a&fbclid=z&nome=Maria", "/mce/", "/mce/?utm_source=a"),
+            ("?utm_source=a", "https://pay.contemmagia.com.br/c/mce", "https://pay.contemmagia.com.br/c/mce"),
+            ("?utm_source=a", "#topo", "#topo"),
+            ("", "/mce/", "/mce/"),
+        ]
+        roteiro = "const casos=" + json.dumps(casos) + ";const out=[];for(const [busca,href,_] of casos){" \
+            "const at={href};const a={getAttribute:k=>at[k],setAttribute:(k,v)=>{at[k]=v}};" \
+            "const location={search:busca,href:'https://contemmagia.com.br/exu-e-do-mal/'+busca," \
+            "hostname:'contemmagia.com.br',pathname:'/exu-e-do-mal/'};" \
+            "const document={readyState:'complete',querySelectorAll:()=>[a],addEventListener(){}};" \
+            "(function(location,document){" + js + "})(location,document);out.push(at.href)}" \
+            "console.log(JSON.stringify(out))"
+        saida = json.loads(subprocess.run(["node", "-e", roteiro], capture_output=True, text=True, check=True).stdout)
+        for (busca, href, esperado), depois in zip(casos, saida):
+            self.assertEqual(depois, esperado, (busca, href))
+
     def test_sem_titulo_insere_depois_do_charset(self):
         pagina = "<html><head><meta charset='UTF-8'></head><body>R$ 39,90</body></html>"
         saida = seo.aplicar_html(pagina, CFG, "drb")

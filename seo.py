@@ -8,6 +8,9 @@ seo.json:
   imagem     — imagem de compartilhamento 1200x630, relativa à pasta da página
   imagem_alt — descrição da imagem
   garantia_dias — 7 (opcional); precisa aparecer na página ("7 dias", "sete dias")
+  tipo       — "pergunta" para página de pergunta e resposta: marca Article (autor Edu),
+               sem Product, sem produto/preço/garantia, e repassa utm_* aos links do site
+  publicado  — "2026-12-10" (opcional, página de pergunta): data de publicação do artigo
 
 O seo.json vence o que estiver escrito no HTML: título, descrição, canonical, og:*,
 twitter:*, robots, ícones e o JSON-LD de Product são trocados no build. Também entra
@@ -31,7 +34,8 @@ TAGS_VELHAS = re.compile(
     r'<meta\b[^>]*\b(?:name|property)\s*=\s*["\'](?:description|og:[^"\']*|twitter:[^"\']*)["\'][^>]*>\s*', re.I)
 CANONICAL = re.compile(r'<link\b[^>]*\brel\s*=\s*["\']canonical["\'][^>]*>\s*', re.I)
 LD_PRODUTO = re.compile(
-    r'<script\b[^>]*application/ld\+json[^>]*>(?:(?!</script>).)*"Product"(?:(?!</script>).)*</script>\s*', re.S | re.I)
+    r'<script\b[^>]*application/ld\+json[^>]*>(?:(?!</script>).)*"(?:Product|Article)"(?:(?!</script>).)*</script>\s*',
+    re.S | re.I)
 TITULO = re.compile(r'<title\b[^>]*>.*?</title>\s*', re.S | re.I)
 ROBOTS = re.compile(r'<meta\b[^>]*\bname\s*=\s*["\']robots["\'][^>]*>\s*', re.I)
 ICONES = re.compile(r'<link\b[^>]*\brel\s*=\s*["\'](?:shortcut )?(?:icon|apple-touch-icon)["\'][^>]*>\s*', re.I)
@@ -71,6 +75,20 @@ ORGANICO_JS = (
     "else if(h==='search.brave.com')s='brave'}"
     "if(!s)return;q.set('utm_source',s);q.set('utm_medium',m);"
     "history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash)}catch(e){}})();</script>")
+# Página de pergunta (seo.json com "tipo": "pergunta"): o link para a página de venda leva
+# junto a origem da visita (utm_*), senão o rótulo orgânico/ai se perde no clique. Roda
+# depois do ORGANICO_JS (que fica antes no <head>) e só mexe em link do próprio domínio.
+REPASSE_JS = (
+    "<script data-repasse-origem>(function(){try{"
+    "function r(){var q=new URLSearchParams(location.search),p=[];"
+    "q.forEach(function(v,k){if(/^utm_/.test(k))p.push([k,v])});if(!p.length)return;"
+    "document.querySelectorAll('a[href]').forEach(function(a){try{var u=new URL(a.getAttribute('href'),location.href);"
+    "if(u.hostname!==location.hostname||u.pathname===location.pathname)return;"
+    "p.forEach(function(x){if(!u.searchParams.has(x[0]))u.searchParams.set(x[0],x[1])});"
+    "a.setAttribute('href',u.pathname+u.search+u.hash)}catch(e){}})}"
+    "if(document.readyState!='loading')r();else document.addEventListener('DOMContentLoaded',r)"
+    "}catch(e){}})();</script>")
+REPASSE = re.compile(r'<script data-repasse-origem>.*?</script>\s*', re.S)
 ORGANICO = re.compile(r'<script>\(function\(\)\{try\{var q=new URLSearchParams\(location\.search\);.*?</script>\s*', re.S)
 
 
@@ -82,9 +100,19 @@ def ler(pasta_fonte):
         return json.load(f)
 
 
+def pergunta(cfg):
+    return cfg.get('tipo') == 'pergunta'
+
+
 def conferir(cfg, html_pagina, pasta_build):
     erros = []
-    for campo in ('titulo', 'descricao', 'produto', 'imagem', 'imagem_alt'):
+    if cfg.get('tipo') not in (None, 'pergunta'):
+        return [f'tipo "{cfg["tipo"]}" desconhecido (use "pergunta" ou omita)']
+    if pergunta(cfg):
+        erros += [f'página de pergunta não leva "{c}"' for c in ('produto', 'preco', 'garantia_dias') if cfg.get(c)]
+    campos = ('titulo', 'descricao', 'imagem', 'imagem_alt') if pergunta(cfg) else \
+        ('titulo', 'descricao', 'produto', 'imagem', 'imagem_alt')
+    for campo in campos:
         if not cfg.get(campo):
             erros.append(f'falta "{campo}"')
     if erros:
@@ -120,7 +148,7 @@ def bloco(cfg, slug, pagina=None):
         f'<title>{html.escape(cfg["titulo"])}</title>',
         f'<meta name="description" content="{a(cfg["descricao"])}">',
         f'<link rel="canonical" href="{url}">',
-        '<meta property="og:type" content="website">',
+        f'<meta property="og:type" content="{"article" if pergunta(cfg) else "website"}">',
         '<meta property="og:locale" content="pt_BR">',
         '<meta property="og:site_name" content="Escola Contém Magia">',
         f'<meta property="og:title" content="{a(cfg["titulo"])}">',
@@ -135,7 +163,20 @@ def bloco(cfg, slug, pagina=None):
         ICONES_NOVOS.rstrip('\n'),
         ORGANICO_JS,
     ]
-    if cfg.get('preco'):
+    if pergunta(cfg):
+        # Página de pergunta: artigo do Edu, sem Product (não é venda).
+        artigo = {"@context": "https://schema.org", "@type": "Article", "headline": cfg['titulo'],
+                  "description": cfg['descricao'], "image": [imagem], "inLanguage": "pt-BR",
+                  "mainEntityOfPage": url,
+                  "author": {"@type": "Person", "@id": SITE + '/#edu-parmeggiani', "name": "Edu Parmeggiani",
+                             "url": SITE + '/sobre/'},
+                  "publisher": {"@type": "Organization", "@id": ORG_ID, "name": "Escola Contém Magia",
+                                "url": SITE + "/"}}
+        if cfg.get('publicado'):
+            artigo['datePublished'] = cfg['publicado']
+        json_ld = json.dumps(artigo, ensure_ascii=False).replace('</', '<\\/')
+        linhas += [REPASSE_JS, f'<script type="application/ld+json">{json_ld}</script>']
+    elif cfg.get('preco'):
         produto = {"@context": "https://schema.org", "@type": "Product", "name": cfg['produto'], "sku": slug,
                    "description": cfg['descricao'], "image": [imagem],
                    "brand": {"@type": "Brand", "name": "Escola Contém Magia"},
@@ -170,7 +211,7 @@ def aplicar_html(texto, cfg, slug, pagina=None):
     if fim < 0:
         raise ValueError('HTML sem </head>')
     cabeca, resto = texto[:fim], texto[fim:]
-    for padrao in (TAGS_VELHAS, CANONICAL, LD_PRODUTO, ORGANICO, ROBOTS, ICONES, PRELOAD_DATA):
+    for padrao in (TAGS_VELHAS, CANONICAL, LD_PRODUTO, ORGANICO, REPASSE, ROBOTS, ICONES, PRELOAD_DATA):
         cabeca = padrao.sub('', cabeca)
     viewports = VIEWPORT.findall(cabeca)
     if len(viewports) > 1:
