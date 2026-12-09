@@ -1,6 +1,6 @@
 # B4 — Piloto de páginas de perguntas sobre Exu (texto para aprovação)
 
-Item 81, plano `PLANO-seo-geo-2026-12-09.md` (sim do Raphael em 09/12/2026). **Nada disto está no ar.** O texto vai ao dono e ao Edu antes de publicar, porque fala em nome da marca.
+Item 81, plano `PLANO-seo-geo-2026-12-09.md`. **Texto aprovado pelo Raphael em 09/12/2026 ("sim") e publicado.** Fonte das páginas: as pastas `exu-e-do-mal/`, `quem-e-exu/`, `como-agradar-exu/`, `exu-em-casa/`; mudança de texto se faz no `index.html` delas.
 
 ## Em linguagem simples
 

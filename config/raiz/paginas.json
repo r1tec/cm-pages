@@ -92,6 +92,31 @@
       ]
     },
     {
+      "titulo": "Perguntas sobre Exu",
+      "paginas": [
+        {
+          "slug": "quem-e-exu",
+          "nome": "Quem é Exu?",
+          "resumo": "Exu Orixá e Exu Ancestral: a diferença"
+        },
+        {
+          "slug": "exu-e-do-mal",
+          "nome": "Exu é do mal?",
+          "resumo": "De onde veio o medo e o que Exu é de verdade"
+        },
+        {
+          "slug": "como-agradar-exu",
+          "nome": "Como agradar Exu",
+          "resumo": "Oferendas, velas, saudação e os cuidados de quem entrega"
+        },
+        {
+          "slug": "exu-em-casa",
+          "nome": "Posso ter Exu em casa?",
+          "resumo": "Firmeza, assentamento e o cuidado com o espaço"
+        }
+      ]
+    },
+    {
       "titulo": "Edu Parmeggiani",
       "paginas": [
         {
