@@ -84,6 +84,20 @@ class SeoTests(unittest.TestCase):
             ("", "", ""),
             ("", "https://mail.google.com/", ""),
             ("", "https://instagram.com/", ""),
+            # IA: utm_medium=ai, pelo utm_source do ChatGPT ou pelo referrer
+            ("?utm_source=chatgpt.com", "", "?utm_source=chatgpt.com&utm_medium=ai"),
+            ("?utm_source=chatgpt.com", "https://chatgpt.com/", "?utm_source=chatgpt.com&utm_medium=ai"),
+            ("?utm_source=chatgpt.com&utm_medium=cpc", "", "?utm_source=chatgpt.com&utm_medium=cpc"),
+            ("", "https://chatgpt.com/", "?utm_source=chatgpt.com&utm_medium=ai"),
+            ("", "https://www.perplexity.ai/", "?utm_source=perplexity.ai&utm_medium=ai"),
+            ("", "https://gemini.google.com/", "?utm_source=gemini.google.com&utm_medium=ai"),
+            ("", "https://claude.ai/", "?utm_source=claude.ai&utm_medium=ai"),
+            ("", "https://copilot.microsoft.com/", "?utm_source=copilot.microsoft.com&utm_medium=ai"),
+            ("?fbclid=abc", "https://chatgpt.com/", "?fbclid=abc"),
+            ("?gclid=abc", "https://www.perplexity.ai/", "?gclid=abc"),
+            ("?utm_source=foo", "https://www.google.com/", "?utm_source=foo"),
+            ("?utm_source=foo", "https://claude.ai/", "?utm_source=foo"),
+            ("", "https://fakechatgpt.com/", ""),
         ]
         roteiro = "const casos=" + json.dumps(casos) + ";const out=[];for(const [busca,ref,_] of casos){" \
             "const location={pathname:'/drb/',hash:'',search:busca};" \

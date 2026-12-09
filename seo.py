@@ -46,19 +46,30 @@ ICONES_NOVOS = ('<link rel="icon" href="/favicon.ico" sizes="48x48">\n'
 ORG_ID = SITE + '/#organization'
 
 # Visita vinda de buscador e sem campanha ganha utm_source=<buscador>&utm_medium=organic
-# no endereço; os scripts de compra já repassam a URL ao checkout, então a venda
-# orgânica chega rotulada. Anúncio (utm/gclid/fbclid) nunca é tocado.
+# no endereço; visita vinda de IA (ChatGPT, Perplexity, Gemini, Claude, Copilot) ganha
+# utm_medium=ai. O ChatGPT já manda utm_source=chatgpt.com sem utm_medium: só esse
+# utm_source sem meio é completado. Os scripts de compra repassam a URL ao checkout,
+# então a venda chega rotulada. Anúncio (utm_medium/gclid/gbraid/wbraid/fbclid) e
+# qualquer outro utm_source nunca são tocados. O começo do script não muda: o ORGANICO
+# abaixo o reconhece para trocar a versão antiga.
 ORGANICO_JS = (
     "<script>(function(){try{var q=new URLSearchParams(location.search);"
-    "if(['utm_source','utm_medium','gclid','gbraid','wbraid','fbclid'].some(function(k){return q.has(k)}))return;"
-    "var h=new URL(document.referrer).hostname,s=null;"
-    "if(/^(www\\.)?google\\.[a-z.]+$/.test(h)||h==='com.google.android.googlequicksearchbox')s='google';"
+    "if(['utm_medium','gclid','gbraid','wbraid','fbclid'].some(function(k){return q.has(k)}))return;"
+    "var s=null,m='organic',f=q.get('utm_source');"
+    "if(f!==null){if(f!=='chatgpt.com')return;s=f;m='ai'}else{"
+    "var h='';try{h=new URL(document.referrer).hostname}catch(e){}"
+    "if(/(^|\\.)chatgpt\\.com$/.test(h)||h==='chat.openai.com'){s='chatgpt.com';m='ai'}"
+    "else if(/(^|\\.)perplexity\\.ai$/.test(h)){s='perplexity.ai';m='ai'}"
+    "else if(h==='gemini.google.com'){s='gemini.google.com';m='ai'}"
+    "else if(/(^|\\.)claude\\.ai$/.test(h)){s='claude.ai';m='ai'}"
+    "else if(h==='copilot.microsoft.com'){s='copilot.microsoft.com';m='ai'}"
+    "else if(/^(www\\.)?google\\.[a-z.]+$/.test(h)||h==='com.google.android.googlequicksearchbox')s='google';"
     "else if(/^(www\\.)?bing\\.com$/.test(h))s='bing';"
     "else if(/(^|\\.)search\\.yahoo\\.com$/.test(h))s='yahoo';"
     "else if(/^(www\\.)?duckduckgo\\.com$/.test(h))s='duckduckgo';"
     "else if(/^(www\\.)?ecosia\\.org$/.test(h))s='ecosia';"
-    "else if(h==='search.brave.com')s='brave';"
-    "if(!s)return;q.set('utm_source',s);q.set('utm_medium','organic');"
+    "else if(h==='search.brave.com')s='brave'}"
+    "if(!s)return;q.set('utm_source',s);q.set('utm_medium',m);"
     "history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash)}catch(e){}})();</script>")
 ORGANICO = re.compile(r'<script>\(function\(\)\{try\{var q=new URLSearchParams\(location\.search\);.*?</script>\s*', re.S)
 
