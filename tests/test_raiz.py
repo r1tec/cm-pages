@@ -63,6 +63,26 @@ class PaginasRaizTests(unittest.TestCase):
         self.assertNotIn("r1pt-teste", slugs)
         self.assertFalse([u for u in raiz.urls(grupos) if "r1pt-teste" in u or u.rstrip("/").split("/")[-1].isdigit()])
 
+    def test_llms_lista_todas_as_paginas_e_o_sobre(self):
+        grupos = raiz.paginas()
+        texto = raiz.llms(grupos)
+        self.assertTrue(texto.startswith("# Escola Contém Magia\n"))
+        self.assertIn(raiz.SITE + "/sobre/", texto)
+        for g in grupos:
+            self.assertIn("## " + g["titulo"], texto)
+            for p in g["paginas"]:
+                self.assertIn(f"]({raiz.SITE}/{p['slug']}/)", texto)
+
+    def test_sitemap_com_data_na_home_e_no_sobre(self):
+        xml = raiz.sitemap(raiz.paginas())
+        for loc in (raiz.SITE + "/", raiz.SITE + "/sobre/"):
+            self.assertRegex(xml, rf"<loc>{loc}</loc><lastmod>\d{{4}}-\d\d-\d\d</lastmod>")
+
+    def test_same_as_com_instagram_e_livro(self):
+        grafo = {n["@type"]: n for n in raiz.dados_estruturados()["@graph"]}
+        self.assertIn(raiz.REDES["instagram"], grafo["Organization"]["sameAs"])
+        self.assertIn(raiz.LIVRO, grafo["Person"]["sameAs"])
+
 
 if __name__ == "__main__":
     unittest.main()

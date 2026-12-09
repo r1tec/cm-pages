@@ -50,8 +50,8 @@ def paginas():
     return dados['grupos']
 
 
-def ultima_mudanca(slug):
-    r = subprocess.run(['git', 'log', '-1', '--format=%cs', '--', slug], cwd=RAIZ,
+def ultima_mudanca(*caminhos):
+    r = subprocess.run(['git', 'log', '-1', '--format=%cs', '--', *caminhos], cwd=RAIZ,
                        capture_output=True, text=True)
     return r.stdout.strip()
 
@@ -61,15 +61,17 @@ def robots():
 
 
 def sitemap(grupos):
+    def url(caminho, data):
+        lastmod = f'<lastmod>{data}</lastmod>' if data else ''
+        return f'  <url><loc>{SITE}/{caminho}</loc>{lastmod}</url>'
+    # Home e /sobre saem do raiz.py e da lista de páginas: a data é a da última mudança deles.
+    data_raiz = ultima_mudanca('raiz.py', 'config/raiz')
     linhas = ['<?xml version="1.0" encoding="UTF-8"?>',
               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-              f'  <url><loc>{SITE}/</loc></url>',
-              f'  <url><loc>{SITE}/sobre/</loc></url>']
+              url('', data_raiz), url('sobre/', data_raiz)]
     for grupo in grupos:
         for p in grupo['paginas']:
-            data = ultima_mudanca(p['slug'])
-            lastmod = f'<lastmod>{data}</lastmod>' if data else ''
-            linhas.append(f"  <url><loc>{SITE}/{p['slug']}/</loc>{lastmod}</url>")
+            linhas.append(url(f"{p['slug']}/", ultima_mudanca(p['slug'])))
     linhas.append('</urlset>')
     return '\n'.join(linhas) + '\n'
 
@@ -81,6 +83,8 @@ EMPRESA = {"razao": "Escola Contém Magia Ltda", "cnpj": "48.923.018/0001-91",
 MARCA = ('favicon.ico', 'icone-192.png', 'logo-512.png', 'og-inicio.jpg')
 REDES = {"instagram": "https://www.instagram.com/edu.parmeggiani/",
          "youtube": "https://www.youtube.com/@edu.parmeggiani"}
+# Página oficial do livro na editora (sem link de afiliado).
+LIVRO = "https://www.planetadelivros.com.br/livro-magia-com-plantas/411347"
 FOTO_EDU = os.path.join(RAIZ, 'mpp', 'assets', 'edu_00001.webp')
 
 
@@ -94,11 +98,11 @@ def dados_estruturados():
          "logo": {"@type": "ImageObject", "url": SITE + '/logo-512.png', "width": 512, "height": 512},
          "legalName": EMPRESA['razao'], "taxID": EMPRESA['cnpj'], "email": EMPRESA['email'],
          "telephone": "+55-" + EMPRESA['telefone'].replace(' ', '-'), "founder": {"@id": edu},
-         "sameAs": [REDES['youtube']]},
+         "sameAs": [REDES['instagram'], REDES['youtube']]},
         {"@type": "Person", "@id": edu, "name": "Edu Parmeggiani", "url": SITE + '/sobre/',
          "image": SITE + '/sobre/edu-parmeggiani.webp',
          "jobTitle": "Sacerdote, cientista da religião e escritor", "worksFor": {"@id": org},
-         "sameAs": [REDES['instagram'], REDES['youtube']]}]}
+         "sameAs": [REDES['instagram'], REDES['youtube'], LIVRO]}]}
 
 
 def inicio(grupos):
@@ -272,6 +276,23 @@ o dinheiro é devolvido.</p>
 """
 
 
+def llms(grupos):
+    """/llms.txt: mapa do site em texto simples para IAs (formato llmstxt.org)."""
+    linhas = ['# Escola Contém Magia', '',
+              '> Escola de espiritualidade ancestral fundada por Edu Parmeggiani, sacerdote, cientista da '
+              'religião e escritor, autor do livro Magia com Plantas (Editora Planeta). Guias em PDF, cursos '
+              'e formações sobre benzimento, rezas de benzedeira, ervas, pemba, Exu, Pombogira e magia.', '',
+              f'- [Quem é Edu Parmeggiani]({SITE}/sobre/): fundador da escola, formação e livro', '']
+    for grupo in grupos:
+        linhas.append(f"## {grupo['titulo']}")
+        linhas.append('')
+        for p in grupo['paginas']:
+            resumo = f": {p['resumo']}" if p.get('resumo') else ''
+            linhas.append(f"- [{p['nome']}]({SITE}/{p['slug']}/){resumo}")
+        linhas.append('')
+    return '\n'.join(linhas)
+
+
 def chave_indexnow():
     return open(os.path.join(RAIZ, 'config', 'raiz', 'indexnow-chave.txt'), encoding='utf-8').read().strip()
 
@@ -298,6 +319,7 @@ def gerar():
     grupos = paginas()
     os.makedirs(SAIDA, exist_ok=True)
     arquivos = {'robots.txt': robots(), 'sitemap.xml': sitemap(grupos), 'inicio.html': inicio(grupos),
+                'llms.txt': llms(grupos),
                 f'{chave_indexnow()}.txt': chave_indexnow()}
     for nome, conteudo in arquivos.items():
         with open(os.path.join(SAIDA, nome), 'w', encoding='utf-8') as f:
@@ -392,7 +414,7 @@ def publicar(nomes):
         envios += f'\n{backup}put "{novo}" -o .htaccess'
     lftp(env, f'cd {base}\n{envios}')
     print('Enviado:', ', '.join(nomes), '| .htaccess', 'atualizado' if alterado != atual else 'sem mudança')
-    limpar_cache(env, ['/', '/robots.txt', '/sitemap.xml', '/inicio.html'] + ['/' + n for n in MARCA] + ['/sobre/', '/sobre/edu-parmeggiani.webp'])
+    limpar_cache(env, ['/', '/robots.txt', '/sitemap.xml', '/llms.txt', '/inicio.html'] + ['/' + n for n in MARCA] + ['/sobre/', '/sobre/edu-parmeggiani.webp'])
     avisar_indexnow(paginas())
 
 
