@@ -1,0 +1,9 @@
+[Unit]
+Description=Confere a fila de pedidos de página do Raí a cada 2 minutos
+
+[Timer]
+OnCalendar=*:0/2
+Persistent=false
+
+[Install]
+WantedBy=timers.target

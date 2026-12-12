@@ -83,6 +83,14 @@ const fotografia = () => Object.fromEntries(mudados().map((p) => [p, marca(p)]))
 // null só quando o arquivo não existe naquele commit; erro de leitura sobe (nunca vira "não é página").
 export const noHead = (sha, p, cwd = RAIZ) => (gitEm(cwd, 'ls-tree', '--name-only', sha, '--', p).trim() ? gitEm(cwd, 'show', `${sha}:${p}`) : null);
 const base = (slug) => slug.replace(/_aprovacao$/, '');
+// O que o envio publica. alterar e restaurar: a pasta que o pedido mudou, a principal ou a `_aprovacao` dela (pedido
+// numa `_aprovacao` publica a `_aprovacao`, nunca a principal); sem pasta mudada, o endereço do pedido. Os outros tipos: a principal.
+export function pastasAPublicar(e, mudou, existe = (s) => existsSync(join(RAIZ, s, 'index.html'))) {
+  const raiz = base(e.pagina);
+  if (e.tipo !== 'alterar' && e.tipo !== 'restaurar') return [raiz];
+  const pastas = [raiz, `${raiz}_aprovacao`].filter((s) => mudou.some((p) => p.startsWith(`${s}/`)) && existe(s));
+  return pastas.length ? pastas : [e.pagina];
+}
 
 function semPaginas(json, slugs) {
   const o = JSON.parse(json);
@@ -350,7 +358,7 @@ function publicar(id) {
     raizDoSite();
     despublicar(raiz);
   } else {
-    saida.push(rodar('./publicar.sh', [raiz]));
+    for (const s of pastasAPublicar(e, c.mudou)) saida.push(rodar('./publicar.sh', [s]));
     raizDoSite();
     if (e.tipo === 'promover') despublicar(`${raiz}_aprovacao`);
     if (e.tipo === 'trocar') despublicar(e.origem);

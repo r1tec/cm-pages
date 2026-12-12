@@ -1,9 +1,14 @@
 # Pedidos de página do Raí
 
 A equipe pede mudança de página ao Raí no Slack. O Raí da produção (VPS) não tem código: a ação `pedir_pagina`
-da edge `team-agent` confere a permissão de quem pede e grava o pedido na Auditoria. A automação do Orca
-"Pedidos de página do Raí" (este Mac, a cada 2 min, só roda quando `scripts/pedidos-rai.mjs pendentes` acha pedido)
-executa aqui. Só funciona com o Mac e o Orca ligados.
+da edge `team-agent` confere a permissão de quem pede e grava o pedido na Auditoria. Quem executa é o
+**servidor** (VPS do Raí, usuário Linux `paginas`, isolado do Raí da produção): o relógio `cm-pages-executor.timer`
+roda `scripts/servidor/executor.sh` a cada 2 min, que só acorda a IA (Codex, login próprio do `paginas`) quando
+`scripts/pedidos-rai.mjs pendentes` acha pedido; registro em `/home/paginas/logs`. Não depende do Mac.
+O script fala com o banco só pela porta `site-pages-executor` (chave da máquina `PAGINAS_EXECUTOR_KEY` no `.env`;
+o servidor guarda só o hash, e a empresa vem da chave). Ligar pela primeira vez: `bash scripts/servidor/ligar.sh`
+no Terminal do Mac (login da IA e chave do GitHub, que só o dono faz). Reserva: a automação do Orca "Pedidos de
+página do Raí" neste Mac faz o mesmo roteiro; fica desligada enquanto o servidor roda (nunca os dois ligados).
 
 ## Quem pode o quê (o servidor e o script cobram, não este texto)
 

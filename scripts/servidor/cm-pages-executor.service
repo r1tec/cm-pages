@@ -1,0 +1,14 @@
+[Unit]
+Description=Pedidos de página do Raí (executor do servidor)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=paginas
+Group=paginas
+WorkingDirectory=/home/paginas/cm-pages
+Environment=HOME=/home/paginas
+ExecStart=/home/paginas/cm-pages/scripts/servidor/executor.sh
+TimeoutStartSec=55min
+Nice=5

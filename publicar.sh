@@ -88,9 +88,9 @@ fi
 # envio se a pasta está numa branch design/*, ou se há commit ainda fora de
 # origin/main que é de outro autor ou veio de uma branch design/*.
 # Identidades do dono (do histórico do repo): Macs do Raphael, conta r1tec e os
-# agentes dele (Claude). O resto do fluxo do dono (árvore suja, commit depois,
-# afinar.sh) segue igual.
-DONO_EMAILS_RE='^(raphaelmartins@.+|eduardo@eduparmeggiani\.com\.br|noreply@anthropic\.com|([0-9]+\+)?r1tec@users\.noreply\.github\.com)$'
+# agentes dele (Claude; o executor de pedidos do servidor, paginas@raiz1.com.br).
+# O resto do fluxo do dono (árvore suja, commit depois, afinar.sh) segue igual.
+DONO_EMAILS_RE='^(raphaelmartins@.+|eduardo@eduparmeggiani\.com\.br|noreply@anthropic\.com|paginas@raiz1\.com\.br|([0-9]+\+)?r1tec@users\.noreply\.github\.com)$'
 recusar_design() {
   echo "" >&2
   echo "PUBLICAÇÃO RECUSADA: $1" >&2

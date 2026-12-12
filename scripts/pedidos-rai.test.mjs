@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compararBuilds, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe } from './pedidos-rai.mjs';
+import { compararBuilds, pastasAPublicar, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe } from './pedidos-rai.mjs';
 
 const paginas = (extra) => JSON.stringify({ grupos: [{ titulo: 'A', paginas: [{ slug: 'drb', nome: 'D' }, ...extra] }] });
 const caso = (nivel, depois, arquivos = {}, antigos = {}) => conferirMudancas({
@@ -141,4 +141,14 @@ test('destino oficial: sem noindex, canonical e og:url do próprio endereço', (
   assert.equal(ver(pag('', 'fsa', 'fsa2')).length, 1);
   assert.equal(ver('<head></head>').length, 2);
   assert.deepEqual(ver('<head></head>', true), []);
+});
+
+test('envio: alterar publica a pasta mudada; pedido na _aprovacao nunca publica a principal', () => {
+  const existe = () => true;
+  assert.deepEqual(pastasAPublicar({ tipo: 'alterar', pagina: 'x_aprovacao' }, ['x_aprovacao/index.html'], existe), ['x_aprovacao']);
+  assert.deepEqual(pastasAPublicar({ tipo: 'alterar', pagina: 'x' }, ['x/index.html'], existe), ['x']);
+  assert.deepEqual(pastasAPublicar({ tipo: 'alterar', pagina: 'x' }, ['x_aprovacao/a.css', 'x/index.html'], existe), ['x', 'x_aprovacao']);
+  assert.deepEqual(pastasAPublicar({ tipo: 'alterar', pagina: 'x_aprovacao' }, ['x_aprovacao/index.html'], (s) => s !== 'x'), ['x_aprovacao']);
+  assert.deepEqual(pastasAPublicar({ tipo: 'restaurar', pagina: 'x' }, ['config/raiz/paginas.json'], existe), ['x']);
+  assert.deepEqual(pastasAPublicar({ tipo: 'promover', pagina: 'x' }, ['x/index.html'], existe), ['x']);
 });
