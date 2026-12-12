@@ -9,6 +9,8 @@ User=paginas
 Group=paginas
 WorkingDirectory=/home/paginas/cm-pages
 Environment=HOME=/home/paginas
+# Modelo padrão do Raí (dono, 03/12: GPT-6.2 Sol, esforço médio).
+Environment=MODELO=gpt-6.2-sol ESFORCO=medium
 ExecStart=/home/paginas/cm-pages/scripts/servidor/executor.sh
 TimeoutStartSec=55min
 Nice=5
