@@ -30,6 +30,16 @@ if [ "$rc" -ne 0 ]; then
   exit 0
 fi
 
+# IA sem login (nunca feito ou vencido): o pedido mais antigo volta como falhou, com o motivo, em vez de ficar na fila
+# sem ninguém saber. Quem pediu vê pelo Raí; o dono religa com scripts/servidor/ligar.sh.
+if ! codex login status >/dev/null 2>&1; then
+  echo "$(agora) IA sem login: devolvo o pedido mais antigo como falhou" >>"$LOGS/erros.log"
+  id="$(node scripts/pedidos-rai.mjs pegar 2>>"$LOGS/erros.log" | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>{try{process.stdout.write(JSON.parse(s).pedido_id||"")}catch{}})')"
+  [ -n "$id" ] && node scripts/pedidos-rai.mjs concluir "$id" falhou \
+    "O executor de páginas do servidor está sem o login da IA. Avise o Raphael: ele roda bash scripts/servidor/ligar.sh no Mac." >>"$LOGS/erros.log" 2>&1
+  exit 0
+fi
+
 LOG="$LOGS/$(date +%Y%m%d-%H%M%S).log"
 echo "$(agora) $saida" >"$LOG"
 modelo=()
