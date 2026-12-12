@@ -37,6 +37,9 @@ BACKUP_REMOTO = '.htaccess.bk-cm-raiz'
 # frame-src do Content-Security-Policy. Domínios de iframe que as páginas usam entram aqui.
 IFRAMES_PERMITIDOS = ('https://form.raiz1.com.br',  # formulário de campanha do Raiz1 (bm26)
                       'https://www.youtube-nocookie.com')  # vídeo da bm26-vd
+# Quem pode mostrar as páginas dentro de si (frame-ancestors): o app do Raiz1, para a prévia no
+# celular das páginas de aprovação na tela Agentes.
+ANCESTRAIS_PERMITIDOS = ('https://app.raiz1.com.br',)
 
 
 def paginas():
@@ -380,17 +383,21 @@ def com_bloco(atual):
 
 
 def liberar_iframes(atual):
-    """Acrescenta IFRAMES_PERMITIDOS ao frame-src de cada Content-Security-Policy do .htaccess."""
-    def trocar(m):
-        politica = m.group(2)
-        fonte = re.search(r"frame-src([^;\"]*)", politica)
+    """Acrescenta IFRAMES_PERMITIDOS ao frame-src e ANCESTRAIS_PERMITIDOS ao frame-ancestors de cada
+    Content-Security-Policy do .htaccess."""
+    def acrescentar(politica, diretiva, dominios):
+        fonte = re.search(diretiva + r"([^;\"]*)", politica)
         if not fonte:
-            return m.group(0)
-        faltam = [d for d in IFRAMES_PERMITIDOS if d not in fonte.group(1).split()]
+            return politica
+        faltam = [d for d in dominios if d not in fonte.group(1).split()]
         if not faltam:
-            return m.group(0)
-        nova = politica[:fonte.end()] + ' ' + ' '.join(faltam) + politica[fonte.end():]
-        return m.group(1) + nova + m.group(3)
+            return politica
+        return politica[:fonte.end()] + ' ' + ' '.join(faltam) + politica[fonte.end():]
+
+    def trocar(m):
+        politica = acrescentar(m.group(2), 'frame-src', IFRAMES_PERMITIDOS)
+        politica = acrescentar(politica, 'frame-ancestors', ANCESTRAIS_PERMITIDOS)
+        return m.group(1) + politica + m.group(3)
     return re.sub(r'(Header set Content-Security-Policy ")([^"]*)(")', trocar, atual)
 
 
