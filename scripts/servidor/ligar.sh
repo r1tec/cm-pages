@@ -7,8 +7,9 @@
 # Pode rodar de novo sem estrago: cada passo pula o que já está feito.
 set -euo pipefail
 REPO_GH=r1tec/cm-pages
+# `ssh -n`: sem a entrada do Terminal (o `codex exec` lê a entrada até o fim e travava esperando).
 como_paginas() {
-  ssh ray "systemd-run --uid=paginas --gid=paginas --wait --pipe --quiet -p WorkingDirectory=/home/paginas -E HOME=/home/paginas bash -lc $(printf '%q' "$1")"
+  ssh -n ray "systemd-run --uid=paginas --gid=paginas --wait --pipe --quiet -p WorkingDirectory=/home/paginas -E HOME=/home/paginas bash -lc $(printf '%q' "$1")"
 }
 
 echo "1/3  Login da IA do servidor (Codex, sua conta ChatGPT)."
@@ -18,7 +19,7 @@ else
   echo "     Abra o link que aparecer, entre na sua conta ChatGPT e digite o código."
   ssh -t ray "systemd-run --uid=paginas --gid=paginas --pty --quiet -E HOME=/home/paginas codex login --device-auth"
 fi
-resp="$(como_paginas 'f=$(mktemp); cd ~/cm-pages && timeout 300 codex exec --dangerously-bypass-approvals-and-sandbox -o "$f" "Responda só a palavra: ok" >/dev/null 2>&1; cat "$f"; rm -f "$f"')"
+resp="$(como_paginas 'f=$(mktemp); cd ~/cm-pages && timeout 300 codex exec --dangerously-bypass-approvals-and-sandbox -o "$f" "Responda só a palavra: ok" </dev/null >/dev/null 2>&1; cat "$f"; rm -f "$f"')"
 case "$resp" in
   *ok*) echo "     a IA respondeu." ;;
   *) echo "     a IA não respondeu. Rode de novo; se repetir, avise a sessão."; exit 1 ;;
