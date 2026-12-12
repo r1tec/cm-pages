@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Pedidos de página do Raí: a equipe pede no Slack (Raí da produção, ação `pedir_pagina` da edge team-agent, que confere a
-// permissão e grava o pedido na Auditoria); o laboratório (este Mac) executa. Quem pediu e o nível vêm sempre do banco,
-// nunca do texto do pedido. Uso:
+// permissão e grava o pedido na Auditoria); o laboratório (o servidor, usuário `paginas`; o Mac é a volta) executa. Quem pediu
+// e o nível vêm sempre do banco, nunca do texto do pedido. O banco se alcança só pela porta `site-pages-executor`, com a
+// chave da máquina (PAGINAS_EXECUTOR_KEY no .env), nunca com token pessoal. Uso:
 //   node scripts/pedidos-rai.mjs pendentes        sai 0 se há pedido na fila (precheck da automação do Orca), 1 se não
 //   node scripts/pedidos-rai.mjs pegar            reserva o mais antigo, reconfere quem pediu e imprime o pedido (JSON)
 //   node scripts/pedidos-rai.mjs conferir <id>    o que mudou no repositório cabe no nível de quem pediu? (0 ok, 2 segura, 1 fora)
@@ -38,46 +39,33 @@ const NOINDEX = '<meta name="robots" content="noindex">\n';
 const CHECKOUT_URL = /https?:\/\/pay\.[^\s"'<>)\\]+/g;
 if (!UUID.test(EMPRESA)) throw new Error('config/rai-pedidos.json: empresa inválida');
 
-// ---------------------------------------------------------------- banco (CLI do Supabase com o login do dono no chaveiro)
-let TOKEN;
-function token() {
-  if (TOKEN) return TOKEN;
-  if (process.env.SUPABASE_ACCESS_TOKEN) return (TOKEN = process.env.SUPABASE_ACCESS_TOKEN);
-  let t = execFileSync('security', ['find-generic-password', '-s', 'Supabase CLI', '-w'], { encoding: 'utf8' }).trim();
-  if (t.startsWith('go-keyring-base64:')) t = Buffer.from(t.slice(18), 'base64').toString();
-  return (TOKEN = t);
+// ---------------------------------------------------------------- banco (porta site-pages-executor, chave da máquina)
+// A chave vem do ambiente ou do .env do repositório (fora do Git, modo 600). Vai ao curl pela entrada, nunca na linha de comando.
+function chave() {
+  if (process.env.PAGINAS_EXECUTOR_KEY) return process.env.PAGINAS_EXECUTOR_KEY;
+  const f = join(RAIZ, '.env');
+  const linha = existsSync(f) ? readFileSync(f, 'utf8').split('\n').find((l) => l.startsWith('PAGINAS_EXECUTOR_KEY=')) : null;
+  const k = linha?.slice('PAGINAS_EXECUTOR_KEY='.length).trim().replace(/^["']|["']$/g, '');
+  if (!k) throw new Error('falta PAGINAS_EXECUTOR_KEY no .env (chave da máquina do executor de páginas)');
+  return k;
 }
-function sql(q, { escrita = false } = {}) {
-  const args = ['db', 'query', `--remote=${CONF.projeto}`, escrita ? '--yes' : '--read-only', '-o', 'json', q];
-  // cwd fora do repositório: a CLI cria supabase/.temp na pasta onde roda.
-  const out = execFileSync('supabase', args, { cwd: tmpdir(), encoding: 'utf8', maxBuffer: MAX, timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, SUPABASE_ACCESS_TOKEN: token() } });
-  const j = JSON.parse(out.slice(out.search(/^[[{]/m)));
-  return Array.isArray(j) ? j : (j.rows ?? []);
-}
-const lit = (s) => `'${String(s).replace(/'/g, "''")}'`;
-const jsonb = (o) => `${lit(JSON.stringify(o))}::jsonb`;
-
-const SEM_ETAPA = `not exists (select 1 from public.user_audit_log s where s.app_company_id = r.app_company_id
-  and s.entity_type = 'pedir_pagina' and s.entity_id = r.entity_id and s.action like 'team_agent.pagina.%')`;
-const FILA = `from public.user_audit_log r where r.app_company_id = ${lit(EMPRESA)} and r.action = 'team_agent.run.pedir_pagina'
-  and r.created_at > now() - interval '7 days' and ${SEM_ETAPA}`;
-
-function etapa(id, estado, dados) {
-  // A linha da etapa copia quem pediu e a empresa da linha do pedido; só grava se o pedido existe nesta empresa.
-  const cond = estado === 'em_execucao' ? `and ${SEM_ETAPA}` : '';
-  return sql(`insert into public.user_audit_log (user_id, user_email, app_company_id, action, entity_type, entity_id, entity_data, metadata)
-    select r.user_id, r.user_email, r.app_company_id, ${lit(`team_agent.pagina.${estado}`)}, 'pedir_pagina', r.entity_id, ${jsonb(dados)},
-      '{"via":"rai_laboratorio"}'::jsonb
-    from public.user_audit_log r where r.app_company_id = ${lit(EMPRESA)} and r.action = 'team_agent.run.pedir_pagina'
-      and r.entity_id = ${lit(id)} ${cond} returning id`, { escrita: true }).length === 1;
+const PORTA = `https://${CONF.projeto}.supabase.co/functions/v1/site-pages-executor`;
+const cfg = (v) => `"${String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+export function api(op, corpo = {}) {
+  const config = [`url = ${cfg(PORTA)}`, `header = ${cfg(`x-executor-key: ${chave()}`)}`, 'header = "content-type: application/json"',
+    `data = ${cfg(JSON.stringify({ op, ...corpo }))}`, 'write-out = "\\n%{http_code}"'].join('\n');
+  const out = execFileSync('curl', ['-sS', '--max-time', '60', '-K', '-'], { input: config, encoding: 'utf8', maxBuffer: MAX, stdio: ['pipe', 'pipe', 'pipe'] });
+  const i = out.lastIndexOf('\n');
+  const status = Number(out.slice(i + 1));
+  let j;
+  try { j = JSON.parse(out.slice(0, i)); } catch { throw new Error(`porta do executor respondeu ${status} sem JSON`); }
+  if (status !== 200) throw new Error(`porta do executor (${op}) respondeu ${status}: ${j?.error ?? ''}`);
+  return j;
 }
 
-export function nivel(userId) {
-  const [r] = sql(`select exists(select 1 from public.platform_admins where user_id = ${lit(userId)}) as dono,
-    coalesce((select x->'capabilities' ? 'traffic.edit' from jsonb_array_elements(public.get_user_access(${lit(userId)}::uuid)) x
-      where x->>'company_id' = ${lit(EMPRESA)}), false) as pagina`, { escrita: true }); // só leitura; get_user_access só executa como postgres
-  return r?.dono ? 'dono' : r?.pagina ? 'pagina' : null;
-}
+// A linha da etapa copia quem pediu e a empresa da linha do pedido (na porta); só grava se o pedido existe nesta empresa.
+// `em_execucao` só pega pedido ainda sem etapa nenhuma.
+const etapa = (id, estado, dados) => api('stage', { pedido_id: id, estado, dados }).ok === true;
 
 // ---------------------------------------------------------------- repositório
 const gitEm = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -128,10 +116,7 @@ export function lerLinkCompra(link, host = CONF.checkout) {
 function linkAtivo(link) {
   const l = lerLinkCompra(link);
   if (!l) return false;
-  const [r] = sql(`select exists(select 1 from public.funnel f join public.checkout_offers o
-      on o.id = f.${l.alternativa ? 'alternative_offer_id' : 'main_offer_id'} and o.app_company_id = f.app_company_id and o.is_active
-    where f.app_company_id = ${lit(EMPRESA)} and f.slug = ${lit(l.slug)} and f.is_active) as ok`);
-  return r?.ok === true;
+  return api('link_active', { slug: l.slug, alternativa: l.alternativa }).ok === true;
 }
 
 const semChaves = (json, chaves) => JSON.stringify(Object.entries(JSON.parse(json ?? '{}')).filter(([k]) => !chaves.includes(k)).sort());
@@ -246,13 +231,13 @@ export function conferirMudancas({ slug, tipo, origem, ate, nivel: n, head, ante
 // ---------------------------------------------------------------- comandos
 function pegar() {
   for (;;) {
-    const [r] = sql(`select r.entity_id, r.user_id, r.user_email, r.entity_data, r.created_at ${FILA} order by r.created_at limit 1`);
-    if (!r) return { vazio: true };
+    // O nível de quem pediu vem da porta, decidido no banco pela linha do pedido.
+    const r = api('next');
+    if (r.vazio) return { vazio: true };
     const d = r.entity_data ?? {};
-    const id = r.entity_id;
+    const id = r.pedido_id;
     const slug = String(d.pagina ?? '');
-    let n;
-    try { n = nivel(r.user_id); } catch (e) { etapa(id, 'falhou', { detalhe: `nível de quem pediu não veio: ${String(e.message).slice(0, 300)}` }); throw e; }
+    const n = r.nivel;
     const origem = d.tipo === 'mover' ? String(d.origem ?? '') : d.tipo === 'trocar' ? String(d.origem || `${slug}_aprovacao`) : undefined;
     const temPagina = (s) => SLUG.test(s) && existsSync(join(RAIZ, s, 'index.html'));
     let recusa = null;
@@ -377,9 +362,7 @@ function publicar(id) {
 }
 
 function recusarCancelado(id) {
-  const [r] = sql(`select exists(select 1 from public.user_audit_log where app_company_id = ${lit(EMPRESA)}
-    and entity_type = 'pedir_pagina' and entity_id = ${lit(id)} and action = 'team_agent.pagina.cancelado') as sim`);
-  if (r?.sim) throw new Error(`pedido ${id} foi cancelado: não publique nem conclua`);
+  if (api('canceled', { pedido_id: id }).canceled) throw new Error(`pedido ${id} foi cancelado: não publique nem conclua`);
 }
 
 const ler = (p) => (existsSync(join(RAIZ, p)) ? readFileSync(join(RAIZ, p), 'utf8') : null);
@@ -427,14 +410,10 @@ if (isMain) {
   try {
     if (cmd === 'pendentes') {
       // Um pedido em execução há menos de 30 min segura a próxima rodada (duas no mesmo repositório se atropelam).
-      const [ab] = sql(`select count(*)::int as n from public.user_audit_log r where r.app_company_id = ${lit(EMPRESA)}
-        and r.action = 'team_agent.pagina.em_execucao' and r.created_at > now() - interval '30 minutes'
-        and not exists (select 1 from public.user_audit_log s where s.app_company_id = r.app_company_id and s.entity_type = 'pedir_pagina'
-          and s.entity_id = r.entity_id and s.action in ('team_agent.pagina.cancelado', 'team_agent.pagina.publicado', 'team_agent.pagina.recusado', 'team_agent.pagina.falhou', 'team_agent.pagina.aguardando_dono'))`);
-      if ((ab?.n ?? 0) > 0) { console.log('pedido em execução: espera a rodada atual'); process.exit(1); }
-      const [r] = sql(`select count(*)::int as n ${FILA}`);
-      console.log(`${r?.n ?? 0} pedido(s) na fila`);
-      process.exit((r?.n ?? 0) > 0 ? 0 : 1);
+      const p = api('pending');
+      if (p.running > 0) { console.log('pedido em execução: espera a rodada atual'); process.exit(1); }
+      console.log(`${p.queued} pedido(s) na fila`);
+      process.exit(p.queued > 0 ? 0 : 1);
     } else if (cmd === 'pegar') {
       console.log(JSON.stringify(pegar(), null, 2));
     } else if (cmd === 'conferir') {

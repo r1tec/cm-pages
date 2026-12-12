@@ -10,8 +10,11 @@
 //
 // Node 18+ (usa fetch e WebSocket nativos). Precisa do Google Chrome instalado.
 import { spawn } from 'child_process';
+import { existsSync } from 'fs';
 
-const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+// Mac ou servidor Linux (executor de páginas): o primeiro Chrome que existir; CHROME no ambiente vence.
+const CHROME = process.env.CHROME || ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find(existsSync);
+if (!CHROME) { console.error("Chrome não encontrado (instale o Google Chrome ou defina CHROME)"); process.exit(2); }
 const url = process.argv[2];
 const shot = process.argv[3] || null;
 if (!url) { console.error("uso: node conferir-render.mjs <url> [saida.png]"); process.exit(2); }
