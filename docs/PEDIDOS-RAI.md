@@ -44,6 +44,9 @@ o motor durante o pedido: `concluir <id> falhou "<erro>"` e avise o Raphael em 1
 2. Prepare a mudança pelo tipo, seguindo `CLAUDE.md` e `.claude/CLAUDE.md` (o `REGRAS.md` da página, se existir).
    Não rode `publicar.sh` nem `raiz.py --publicar` à mão: quem publica é o passo 3.
    - **alterar:** mude só o pedido, na pasta da página. Pedido ambíguo ou impossível: `concluir … recusado "<o que faltou>"`.
+     Em `<slug>_aprovacao` que ainda não existe (a prévia que a pessoa pediu ao Raí): copie `<slug>/` inteira para
+     `<slug>_aprovacao/`, ponha `noindex` no `robots`, deixe canonical e `og:url` apontando para a oficial, não a ponha no
+     `paginas.json` (fica fora da home e do sitemap) e aplique a mudança pedida, se houver. A oficial não muda.
    - **promover:** a regra "Página nova que precisa de aprovação" do `.claude/CLAUDE.md`: o conteúdo de
      `<slug>_aprovacao/` vai para `<slug>/` sem o `noindex`, com og/seo/REGRAS ajustados, e `git rm -r <slug>_aprovacao`.
      Sem `<slug>_aprovacao/`: recusado.
