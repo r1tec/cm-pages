@@ -84,7 +84,8 @@ echo "$(agora) IA saiu com $rc_ia" >>"$LOG"
 # deixe rodando depois muda o que é conferido.
 rm -rf -- "$HOME/area"
 mkdir -p "$AREA"
-if rsync -a --no-D --exclude=/.git --exclude='/.env*' --include=/.build/ --include=/.build/pedido.json \
+# Sem copiar dono nem permissões especiais (a unidade proíbe o bit setgid das pastas da IA).
+if rsync -rlt --no-D --chmod=D755,F644 --exclude=/.git --exclude='/.env*' --include=/.build/ --include=/.build/pedido.json \
      --include=/.build/resultado.json --exclude='/.build/*' "$TROCA/trabalho/site/" "$AREA/copia/" >>"$LOG" 2>&1; then
   node scripts/servidor/controlador.mjs finalizar "$id" "$AREA/copia" "$rc_ia" >>"$LOG" 2>&1
 else
