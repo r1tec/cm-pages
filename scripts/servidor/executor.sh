@@ -1,25 +1,31 @@
 #!/usr/bin/env bash
-# Executor dos pedidos de página do Raí no servidor (usuário Linux `paginas`). O cm-pages-executor.timer chama a
-# cada 2 min; só acorda a IA quando `pedidos-rai.mjs pendentes` acha pedido. Uma rodada por vez (flock).
-# A IA é o Codex com o login do próprio usuário `paginas` (nunca o do Raí da produção). Registro em ~/logs.
+# Executor dos pedidos de página do Raí no servidor (usuário Linux `paginas`, que tem as chaves: .env do site, chave do
+# GitHub e a porta do banco). O cm-pages-executor.timer chama a cada 2 min; um pedido por rodada (flock):
+#   1. pega o pedido mais antigo; 2. entrega à IA uma cópia do site (controlador.mjs entregar);
+#   3. acorda a IA (cm-pages-ia.service: usuário paginas-ia, sem chave nenhuma), que só edita a cópia;
+#   4. copia o que ela deixou e o controlador importa só o que cabe no pedido, confere, publica, faz commit e push e conclui.
+# Registro em ~/logs.
 set -uo pipefail
 REPO="${REPO:-$HOME/cm-pages}"
 LOGS="$HOME/logs"
+TROCA="${TROCA:-/var/lib/cm-pages}"
+AREA="$HOME/area"
 mkdir -p "$LOGS"
 exec 9>"$LOGS/.executor.lock"
 flock -n 9 || exit 0
 cd "$REPO" || exit 1
 agora() { date '+%Y-%m-%d %H:%M:%S'; }
+id_de() { node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>{try{process.stdout.write(JSON.parse(s).pedido_id||"")}catch{}})'; }
 # O pedido mais antigo da fila volta como falhou, com o motivo: quem pediu vê pelo Raí, em vez de esperar sem resposta.
 devolver() {
   echo "$(agora) devolvo o pedido mais antigo como falhou: $1" >>"$LOGS/erros.log"
   local id
-  id="$(node scripts/pedidos-rai.mjs pegar 2>>"$LOGS/erros.log" | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>{try{process.stdout.write(JSON.parse(s).pedido_id||"")}catch{}})')"
+  id="$(node scripts/pedidos-rai.mjs pegar 2>>"$LOGS/erros.log" | id_de)"
   [ -n "$id" ] && node scripts/pedidos-rai.mjs concluir "$id" falhou "$1" >>"$LOGS/erros.log" 2>&1
 }
 
-# Sobra de uma rodada anterior (IA que parou no meio, envio que falhou): vai inteira para um stash nomeado, nada se
-# perde, e a árvore volta ao Git. Assim o próximo pedido não leva mudança alheia e o servidor segue atualizando.
+# Sobra de uma rodada anterior (envio que falhou no meio): vai inteira para um stash nomeado, nada se perde, e a árvore
+# volta ao Git. Assim o próximo pedido não leva mudança alheia e o servidor segue atualizando.
 parado=""
 if [ -n "$(git status --porcelain)" ]; then
   git stash push --include-untracked --quiet -m "sobra $(agora)" 2>>"$LOGS/erros.log" \
@@ -53,32 +59,40 @@ if [ "$rc" -ne 0 ]; then
   [ "$rc" -eq 1 ] || echo "$(agora) pendentes falhou ($rc): $saida" >>"$LOGS/erros.log"
   exit 0
 fi
-
 [ -z "$parado" ] || { devolver "$parado"; exit 0; }
-# IA sem login (nunca feito ou vencido): o dono religa com scripts/servidor/ligar.sh.
-if ! codex login status >/dev/null 2>&1; then
-  devolver "O executor de páginas do servidor está sem o login da IA. Avise o Raphael: ele roda bash scripts/servidor/ligar.sh no Mac."
-  exit 0
-fi
 
-inicio="$(date +%s%3N)"
 LOG="$LOGS/$(date +%Y%m%d-%H%M%S).log"
 echo "$(agora) $saida" >"$LOG"
-modelo=()
-[ -n "${MODELO:-}" ] && modelo=(-m "$MODELO")
-timeout 50m codex exec --cd "$REPO" --dangerously-bypass-approvals-and-sandbox \
-  -c model_reasoning_effort="${ESFORCO:-medium}" "${modelo[@]}" \
-  -o "$LOG.fim" - <scripts/servidor/prompt.md >>"$LOG" 2>&1
-rc_ia=$?
-echo "$(agora) codex saiu com $rc_ia" >>"$LOG"
-# Pedido pego e não concluído (a IA estourou o tempo, perdeu a cota ou parou antes do concluir): volta como falhou.
-for id in $(node scripts/pedidos-rai.mjs abertos "$inicio" 2>>"$LOGS/erros.log"); do
-  echo "$(agora) pedido $id ficou sem concluir: devolvo como falhou" >>"$LOGS/erros.log"
-  node scripts/pedidos-rai.mjs concluir "$id" falhou \
-    "A IA do servidor parou antes de terminar este pedido (código $rc_ia). Peça de novo." >>"$LOGS/erros.log" 2>&1
+inicio="$(date +%s%3N)"
+pedido="$(node scripts/pedidos-rai.mjs pegar 2>>"$LOG")" || { echo "$(agora) pegar falhou (ver $LOG)" >>"$LOGS/erros.log"; exit 0; }
+id="$(printf '%s' "$pedido" | id_de)"
+[ -n "$id" ] || exit 0  # fila vazia: os que havia eram cancelados ou recusados no pegar
+echo "$(agora) pedido $id" >>"$LOG"
+concluir() { node scripts/pedidos-rai.mjs concluir "$id" "$1" "$2" >>"$LOG" 2>&1; }
+
+if [ "$(printf '%s' "$pedido" | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>process.stdout.write(JSON.parse(s).tipo))')" = estrutura ]; then
+  concluir recusado "Estrutura do site não muda pelo servidor (a IA daqui só edita páginas). Peça ao Claude no Mac."
+  exit 0
+fi
+if ! node scripts/servidor/controlador.mjs entregar "$id" "$TROCA/entrada" >>"$LOG" 2>&1; then
+  concluir falhou "O executor do servidor não conseguiu preparar a cópia para a IA. Peça de novo; se repetir, avise o Raphael."
+  exit 0
+fi
+systemctl start cm-pages-ia.service >>"$LOG" 2>&1; rc_ia=$?
+echo "$(agora) IA saiu com $rc_ia" >>"$LOG"
+# Cópia do que a IA deixou, numa pasta só deste usuário: links continuam links (o controlador recusa) e nada que a IA
+# deixe rodando depois muda o que é conferido.
+rm -rf -- "$HOME/area"
+mkdir -p "$AREA"
+if rsync -a --no-D --exclude=/.git --exclude='/.env*' --include=/.build/ --include=/.build/pedido.json \
+     --include=/.build/resultado.json --exclude='/.build/*' "$TROCA/trabalho/site/" "$AREA/copia/" >>"$LOG" 2>&1; then
+  node scripts/servidor/controlador.mjs finalizar "$id" "$AREA/copia" "$rc_ia" >>"$LOG" 2>&1
+else
+  concluir falhou "O executor do servidor não conseguiu ler o que a IA fez (código $rc_ia). Peça de novo; se repetir, avise o Raphael."
+fi
+# Pedido pego e não concluído (o controlador quebrou no meio): volta como falhou.
+for aberto in $(node scripts/pedidos-rai.mjs abertos "$inicio" 2>>"$LOGS/erros.log"); do
+  echo "$(agora) pedido $aberto ficou sem concluir: devolvo como falhou" >>"$LOGS/erros.log"
+  node scripts/pedidos-rai.mjs concluir "$aberto" falhou "O executor do servidor parou antes de terminar este pedido (código $rc_ia). Peça de novo." >>"$LOGS/erros.log" 2>&1
 done
-# A IA saiu com erro sem pegar pedido nenhum (cota da conta ou erro antes de começar): o mais antigo volta como falhou.
-# Saída 0 sem pedido é fila que esvaziou (pedido cancelado ou recusado no pegar): não devolve nada.
-[ "$rc_ia" -ne 0 ] && [ "$(node scripts/pedidos-rai.mjs pegos "$inicio" 2>>"$LOGS/erros.log")" = "0" ] &&
-  devolver "A IA do servidor não começou o pedido (código $rc_ia: cota da conta ou erro). Peça de novo mais tarde; se repetir, avise o Raphael."
 find "$LOGS" -name '*.log*' -mtime +30 -delete

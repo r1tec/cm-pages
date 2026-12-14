@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Instala no servidor a separação entre a IA e as chaves (roda como root, com os arquivos vindos do Mac, nunca da cópia
+# do repositório no servidor, que o usuário paginas pode mudar):
+#   tar -C scripts/servidor -cf - instalar.sh ia.sh provar-fronteira.sh sistema | ssh ray 'd=$(mktemp -d) && tar -C "$d" -xf - && bash "$d/instalar.sh"'
+# Cria o usuário paginas-ia (a IA, sem chave nenhuma), as pastas de troca, a unidade da IA, a regra que deixa o executor
+# só ACORDAR a IA, e passa o login do ChatGPT do paginas para o paginas-ia (move, nunca copia: duas cópias se invalidam).
+# Pode rodar de novo: cada passo pula o que já está feito. Não liga o relógio.
+set -euo pipefail
+ORIGEM="$(cd "$(dirname "$0")" && pwd)"
+[ "$(id -u)" = 0 ] || { echo "rode como root" >&2; exit 1; }
+
+id paginas-ia >/dev/null 2>&1 || useradd --create-home --user-group --shell /bin/bash paginas-ia
+passwd -l paginas-ia >/dev/null
+chmod 750 /home/paginas-ia
+
+install -d -o root -g root -m 755 /var/lib/cm-pages /usr/local/lib/cm-pages
+install -d -o paginas -g paginas-ia -m 2750 /var/lib/cm-pages/entrada
+install -d -o paginas-ia -g paginas -m 2750 /var/lib/cm-pages/trabalho
+install -o root -g root -m 755 "$ORIGEM/ia.sh" "$ORIGEM/provar-fronteira.sh" /usr/local/lib/cm-pages/
+install -o root -g root -m 644 "$ORIGEM/sistema/cm-pages-executor.service" "$ORIGEM/sistema/cm-pages-executor.timer" \
+  "$ORIGEM/sistema/cm-pages-ia.service" /etc/systemd/system/
+install -d -m 755 /etc/polkit-1/rules.d
+install -o root -g root -m 644 "$ORIGEM/sistema/50-cm-pages-ia.rules" /etc/polkit-1/rules.d/
+for f in /etc/cron.deny /etc/at.deny; do grep -qx paginas-ia "$f" 2>/dev/null || echo paginas-ia >>"$f"; done
+
+if [ -d /home/paginas/.codex ] && [ ! -e /home/paginas-ia/.codex ]; then
+  mv /home/paginas/.codex /home/paginas-ia/.codex
+  chown -R paginas-ia:paginas-ia /home/paginas-ia/.codex
+  echo "login da IA passado para paginas-ia"
+fi
+systemctl daemon-reload
+echo "instalado (relógio: $(systemctl is-enabled cm-pages-executor.timer 2>/dev/null || true))"

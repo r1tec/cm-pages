@@ -1,0 +1,46 @@
+# IA do executor de páginas: só edita uma cópia do site. Sem as chaves do site, sem o estado do pedido, sem a casa dos
+# outros usuários e sem a rede interna do servidor. Quem a acorda é o executor (usuário paginas), pela regra do polkit
+# 50-cm-pages-ia.rules (só "start" desta unidade). Instalada pelo scripts/servidor/instalar.sh.
+[Unit]
+Description=IA do executor de páginas do site (só edita a cópia)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=paginas-ia
+Group=paginas-ia
+Environment=HOME=/home/paginas-ia
+# Modelo padrão do Raí (dono, 03/12: GPT-6.2 Sol, esforço médio).
+Environment=MODELO=gpt-6.2-sol ESFORCO=medium
+WorkingDirectory=/var/lib/cm-pages/trabalho
+ExecStart=/usr/local/lib/cm-pages/ia.sh
+TimeoutStartSec=50min
+Nice=5
+UMask=0027
+KillMode=control-group
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindPaths=/home/paginas-ia
+ReadWritePaths=/var/lib/cm-pages/trabalho
+ReadOnlyPaths=/var/lib/cm-pages/entrada
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+# Rede: internet sim (ChatGPT, PageSpeed, conferir o site no ar); serviços internos do servidor não. O resolvedor de
+# nomes local é a única exceção.
+IPAddressDeny=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10
+IPAddressAllow=127.0.0.53

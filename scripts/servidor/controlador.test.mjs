@@ -1,0 +1,99 @@
+// node --test scripts/servidor/controlador.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { alvosNoAr, lerResultado, listarMudancas, tipoNaCopia, validarImportacao } from './controlador.mjs';
+
+const paginas = new Set(['fsa', 'fsa_aprovacao', 'nova', 'fsa-ate-2026-12']);
+const valida = (mudancas, tipos = {}) => validarImportacao({ mudancas, tipoDe: (p) => tipos[p] ?? 'arquivo', ehPaginaDe: (t) => paginas.has(t) });
+
+test('importação: página e paginas.json entram; código, regra, config e raiz nunca', () => {
+  assert.deepEqual(valida([{ p: 'fsa/index.html' }, { p: 'fsa_aprovacao/assets/a.png', apagado: true }, { p: 'config/raiz/paginas.json' }, { p: 'nova/index.html' }]), []);
+  for (const p of ['scripts/pedidos-rai.mjs', 'publicar.sh', 'AGENTS.md', '.claude/CLAUDE.md', 'docs/PEDIDOS-RAI.md', 'config/otimizadas.json',
+    'config/rai-pedidos.json', '_padroes/base.html', '.gitignore']) {
+    assert.equal(valida([{ p }]).length, 1, p);
+  }
+});
+
+test('importação: link simbólico, versão guardada, regra do Git e caminho estranho são recusados', () => {
+  assert.match(valida([{ p: 'fsa/og.jpg' }], { 'fsa/og.jpg': 'especial' })[0], /link/);
+  assert.match(valida([{ p: 'fsa-ate-2026-12/index.html' }])[0], /guardada/);
+  assert.match(valida([{ p: 'fsa/.gitattributes' }])[0], /Git/);
+  assert.match(valida([{ p: 'fsa/../publicar.sh' }])[0], /inválido/);
+  // Apagar não depende do tipo na cópia (o arquivo não existe mais lá).
+  assert.deepEqual(valida([{ p: 'fsa/velho.css', apagado: true }], { 'fsa/velho.css': 'ausente' }), []);
+});
+
+test('mudanças pelo Git daqui: novo, mudado, apagado, link e ignorado', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ctl-'));
+  const repo = join(dir, 'repo');
+  const copia = join(dir, 'copia');
+  const g = (...a) => execFileSync('git', a, { cwd: repo, stdio: 'pipe' });
+  try {
+    mkdirSync(join(repo, 'fsa'), { recursive: true });
+    mkdirSync(join(repo, 'scripts'));
+    writeFileSync(join(repo, 'fsa', 'index.html'), 'a');
+    writeFileSync(join(repo, 'fsa', 'velho.css'), 'x');
+    writeFileSync(join(repo, 'scripts', 'a.sh'), 'echo');
+    writeFileSync(join(repo, '.gitignore'), '__pycache__/\n.build/\n');
+    g('init', '-q', '-b', 'main');
+    g('add', '-A');
+    g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base');
+    cpSync(repo, copia, { recursive: true, filter: (s) => !s.endsWith('/.git') });
+    writeFileSync(join(copia, 'fsa', 'index.html'), 'b');
+    writeFileSync(join(copia, 'fsa', 'novo.txt'), 'n');
+    rmSync(join(copia, 'fsa', 'velho.css'));
+    writeFileSync(join(copia, 'scripts', 'a.sh'), 'rm -rf /');
+    symlinkSync('../../.env', join(copia, 'fsa', 'senha.txt'));
+    mkdirSync(join(copia, 'fsa', '__pycache__'));
+    writeFileSync(join(copia, 'fsa', '__pycache__', 'x.pyc'), 'c');
+    const m = listarMudancas(copia, repo).sort((a, b) => a.p.localeCompare(b.p));
+    assert.deepEqual(m, [{ p: 'fsa/index.html', apagado: false }, { p: 'fsa/novo.txt', apagado: false }, { p: 'fsa/senha.txt', apagado: false },
+      { p: 'fsa/velho.css', apagado: true }, { p: 'scripts/a.sh', apagado: false }]);
+    const fora = validarImportacao({ mudancas: m, tipoDe: (p) => tipoNaCopia(copia, p), ehPaginaDe: (t) => t === 'fsa' });
+    assert.equal(fora.length, 2);
+    assert.match(fora.join(), /senha\.txt \(link/);
+    assert.match(fora.join(), /scripts\/a\.sh/);
+    // O índice do repositório daqui não foi tocado.
+    assert.equal(execFileSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf8' }), '');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('resultado da IA: só do pedido certo, sem seguir link, inválido vira null', () => {
+  const copia = mkdtempSync(join(tmpdir(), 'res-'));
+  const id = '11111111-2222-3333-4444-555555555555';
+  try {
+    mkdirSync(join(copia, '.build'));
+    writeFileSync(join(copia, '.build', 'pedido.json'), JSON.stringify({ pedido_id: id }));
+    writeFileSync(join(copia, '.build', 'resultado.json'), JSON.stringify({ decisao: 'publicar', detalhe: ' Mudei\no título ', trecho: 'Novo título' }));
+    assert.deepEqual(lerResultado(copia, id), { decisao: 'publicar', detalhe: 'Mudei o título', trecho: 'Novo título' });
+    assert.equal(lerResultado(copia, '99999999-2222-3333-4444-555555555555'), null, 'resultado de outro pedido (rodada velha)');
+    writeFileSync(join(copia, '.build', 'resultado.json'), 'FTP_SENHA=segredo');
+    assert.equal(lerResultado(copia, id), null);
+    writeFileSync(join(copia, '.build', 'resultado.json'), JSON.stringify({ decisao: 'publicar e commitar', detalhe: 'x' }));
+    assert.equal(lerResultado(copia, id), null);
+    rmSync(join(copia, '.build', 'resultado.json'));
+    symlinkSync(join(copia, '.build', 'pedido.json'), join(copia, '.build', 'resultado.json'));
+    assert.equal(lerResultado(copia, id), null, 'link no lugar do resultado');
+    const fora = mkdtempSync(join(tmpdir(), 'fora-'));
+    writeFileSync(join(fora, 'pedido.json'), JSON.stringify({ pedido_id: id }));
+    writeFileSync(join(fora, 'resultado.json'), JSON.stringify({ decisao: 'publicar', detalhe: 'x' }));
+    rmSync(join(copia, '.build'), { recursive: true });
+    symlinkSync(fora, join(copia, '.build'));
+    assert.equal(lerResultado(copia, id), null, 'pasta .build trocada por link');
+    rmSync(fora, { recursive: true });
+  } finally { rmSync(copia, { recursive: true, force: true }); }
+});
+
+test('conferência no ar: o que deve responder 200 e o que deve sair (404)', () => {
+  const d = 'https://contemmagia.com.br';
+  const existe = (s) => s !== 'velha';
+  assert.deepEqual(alvosNoAr({ tipo: 'alterar', pagina: 'fsa' }, ['fsa/index.html'], existe), [[`${d}/fsa/`, 200]]);
+  assert.deepEqual(alvosNoAr({ tipo: 'promover', pagina: 'fsa' }, [], existe), [[`${d}/fsa/`, 200], [`${d}/fsa_aprovacao/`, 404]]);
+  assert.deepEqual(alvosNoAr({ tipo: 'trocar', pagina: 'fsa', origem: 'fsa2' }, [], existe), [[`${d}/fsa/`, 200], [`${d}/fsa2/`, 404]]);
+  assert.deepEqual(alvosNoAr({ tipo: 'mover', pagina: 'fsa', origem: 'velha' }, [], existe), [[`${d}/fsa/`, 200], [`${d}/velha/`, 404]]);
+  assert.deepEqual(alvosNoAr({ tipo: 'arquivar', pagina: 'fsa' }, [], existe), [[`${d}/fsa/`, 404]]);
+});

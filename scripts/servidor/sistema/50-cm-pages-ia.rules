@@ -1,0 +1,8 @@
+// O executor de páginas (usuário paginas) só pode ACORDAR a IA (start de cm-pages-ia.service). Nada mais.
+// Instalada em /etc/polkit-1/rules.d/ pelo scripts/servidor/instalar.sh.
+polkit.addRule(function (action, subject) {
+  if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "paginas" &&
+      action.lookup("unit") == "cm-pages-ia.service" && action.lookup("verb") == "start") {
+    return polkit.Result.YES;
+  }
+});

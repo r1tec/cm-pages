@@ -1,0 +1,36 @@
+# Executor dos pedidos de página (usuário paginas, que tem as chaves). A IA roda à parte, em cm-pages-ia.service.
+# Instalada pelo scripts/servidor/instalar.sh.
+[Unit]
+Description=Pedidos de página do Raí (executor do servidor)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=paginas
+Group=paginas
+WorkingDirectory=/home/paginas/cm-pages
+Environment=HOME=/home/paginas
+ExecStart=/home/paginas/cm-pages/scripts/servidor/executor.sh
+# Um pedido por rodada; a IA tem até 50 min.
+TimeoutStartSec=60min
+Nice=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindPaths=/home/paginas
+ReadWritePaths=/var/lib/cm-pages/entrada
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK

@@ -104,6 +104,11 @@ def pergunta(cfg):
     return cfg.get('tipo') == 'pergunta'
 
 
+def dentro(pasta, rel):
+    base = os.path.realpath(pasta)
+    return os.path.commonpath([base, os.path.realpath(os.path.join(pasta, rel))]) == base
+
+
 def conferir(cfg, html_pagina, pasta_build):
     erros = []
     if cfg.get('tipo') not in (None, 'pergunta'):
@@ -251,6 +256,9 @@ def aplicar(pasta_fonte, pasta_build, slug=None, pagina=None):
         return True
     with open(caminho, encoding='utf-8') as f:
         texto = f.read()
+    # A imagem fica na pasta da página: caminho que sai dela (.., absoluto ou link) nunca vai ao build.
+    if cfg.get('imagem') and not dentro(pasta_fonte, cfg['imagem']):
+        raise ValueError(f'{pagina or slug}/seo.json: imagem {cfg["imagem"]} fora da pasta da página')
     # Exportações empacotadas só levam ao build as imagens que a página usa.
     imagem_fonte = os.path.join(pasta_fonte, cfg.get('imagem') or '')
     imagem_build = os.path.join(pasta_build, cfg.get('imagem') or '')

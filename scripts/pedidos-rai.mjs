@@ -9,6 +9,7 @@
 //   node scripts/pedidos-rai.mjs antes <id>       (trocar) prepara a versão nova ANTES de otimizar, para comparar
 //   node scripts/pedidos-rai.mjs otimizada <id>   (trocar) compara depois de otimizar e registra em config/otimizadas.json
 //   node scripts/pedidos-rai.mjs guardar <id>     (trocar) copia a página antiga para <pagina>-ate-AAAA-MM (fora do ar)
+//   node scripts/pedidos-rai.mjs destino <slug>   o endereço que vira oficial está sem noindex e com canonical/og:url dele?
 //   node scripts/pedidos-rai.mjs publicar <id>    confere e, só se passar, publica pelo publicar.sh
 //   node scripts/pedidos-rai.mjs concluir <id> <publicado|recusado|falhou|aguardando_dono> "<detalhe>" [url]
 // Nível "dono" (dono da plataforma): tudo. Nível "pagina" (traffic.edit na empresa): só a pasta da página (e a
@@ -21,8 +22,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CONF = JSON.parse(readFileSync(join(RAIZ, 'config', 'rai-pedidos.json'), 'utf8'));
+export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
+export const CONF = JSON.parse(readFileSync(join(RAIZ, 'config', 'rai-pedidos.json'), 'utf8'));
 const EMPRESA = CONF.empresa;
 const TIPOS = ['alterar', 'arquivar', 'promover', 'mover', 'trocar', 'restaurar', 'estrutura'];
 // Saída grande: a página empacotada tem quase 3 MB e o padrão do Node (1 MB) estoura com ENOBUFS.
@@ -31,8 +32,8 @@ const ESTADOS = ['publicado', 'recusado', 'falhou', 'aguardando_dono'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,59}$/;
 const ESTADO_DIR = join(RAIZ, '.build', 'pedidos-rai');
-const PAGINAS_JSON = 'config/raiz/paginas.json';
-const OTIMIZADAS = 'config/otimizadas.json';
+export const PAGINAS_JSON = 'config/raiz/paginas.json';
+export const OTIMIZADAS = 'config/otimizadas.json';
 // Versão antiga guardada por uma troca: fica no Git, nunca vai ao ar (o publicar.sh também recusa).
 export const GUARDADA = /-ate-\d{4}-\d{2}(-\d+)?$/;
 const NOINDEX = '<meta name="robots" content="noindex">\n';
@@ -68,7 +69,7 @@ export function api(op, corpo = {}) {
 const etapa = (id, estado, dados) => api('stage', { pedido_id: id, estado, dados }).ok === true;
 
 // ---------------------------------------------------------------- repositório
-const gitEm = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'] });
+export const gitEm = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'] });
 const git = (...a) => gitEm(RAIZ, ...a);
 const mudados = () => git('status', '--porcelain', '--no-renames', '-uall', '-z').split('\0').filter(Boolean).map((l) => l.slice(3));
 // Mudança alheia de antes do pedido: guardada com o conteúdo, para que mexer nela depois também conte.
@@ -82,7 +83,7 @@ const marca = (p) => {
 const fotografia = () => Object.fromEntries(mudados().map((p) => [p, marca(p)]));
 // null só quando o arquivo não existe naquele commit; erro de leitura sobe (nunca vira "não é página").
 export const noHead = (sha, p, cwd = RAIZ) => (gitEm(cwd, 'ls-tree', '--name-only', sha, '--', p).trim() ? gitEm(cwd, 'show', `${sha}:${p}`) : null);
-const base = (slug) => slug.replace(/_aprovacao$/, '');
+export const base = (slug) => slug.replace(/_aprovacao$/, '');
 // O que o envio publica. alterar e restaurar: a pasta que o pedido mudou, a principal ou a `_aprovacao` dela (pedido
 // numa `_aprovacao` publica a `_aprovacao`, nunca a principal); sem pasta mudada, o endereço do pedido. Os outros tipos: a principal.
 export function pastasAPublicar(e, mudou, existe = (s) => existsSync(join(RAIZ, s, 'index.html'))) {
@@ -277,12 +278,12 @@ function pegar() {
   }
 }
 
-const estadoDe = (id) => {
+export const estadoDe = (id) => {
   const f = join(ESTADO_DIR, `${id}.json`);
   if (!UUID.test(id) || !existsSync(f)) throw new Error(`pedido ${id} não foi pego nesta máquina (só o pegar abre um pedido)`);
   return JSON.parse(readFileSync(f, 'utf8'));
 };
-const gravarEstado = (e) => writeFileSync(join(ESTADO_DIR, `${e.pedido_id}.json`), JSON.stringify(e, null, 2));
+export const gravarEstado = (e) => writeFileSync(join(ESTADO_DIR, `${e.pedido_id}.json`), JSON.stringify(e, null, 2));
 
 // Rodada do executor do servidor: pedidos pegos desde `desde` (ms) e, deles, os que ninguém concluiu (a IA estourou o
 // tempo, perdeu a cota ou parou antes do `concluir`). O executor devolve esses como falhou, para não ficarem
@@ -308,9 +309,9 @@ const preparar = (e, fase, extra = []) => {
   catch (x) { if (!(extra.includes('--conferir') && x.status === 2)) throw x; return { saida, avisos: x.stdout.trim().split('\n').slice(-15).join('\n') }; }
   return { saida };
 };
-function antes(id) { return preparar(daTroca(id), 'antes'); }
+export function antes(id) { return preparar(daTroca(id), 'antes'); }
 // Só registra se o build depois da otimização tem o mesmo texto visível e os mesmos links de compra de antes.
-function otimizada(id) {
+export function otimizada(id) {
   const e = daTroca(id);
   const a = join(ESTADO_DIR, `${id}-antes`, 'index.html');
   if (!existsSync(a)) throw new Error('rode `antes <id>` antes de otimizar');
@@ -336,7 +337,7 @@ export function copiarGuardada(raizRepo, pagina, ate) {
   }
   return destino;
 }
-function guardar(id) {
+export function guardar(id) {
   const e = daTroca(id);
   if (git('diff', '--name-only', e.head, '--', e.pagina).trim()) throw new Error(`guarde ANTES de mexer em ${e.pagina}/`);
   copiarGuardada(RAIZ, e.pagina, e.ate);
@@ -354,7 +355,7 @@ function trocaPronta(e) {
 }
 
 // Publica pelo único caminho do site, depois da conferência (quem não é o dono não publica sem ela passar).
-function publicar(id) {
+export function publicar(id) {
   const e = estadoDe(id);
   recusarCancelado(id);
   const c = conferir(id);
@@ -381,8 +382,9 @@ function publicar(id) {
   return { publicado: true, ...c, saida: saida.map((t) => t.trim().split('\n').slice(-3).join(' | ')) };
 }
 
+export const cancelado = (id) => api('canceled', { pedido_id: id }).canceled === true;
 function recusarCancelado(id) {
-  if (api('canceled', { pedido_id: id }).canceled) throw new Error(`pedido ${id} foi cancelado: não publique nem conclua`);
+  if (cancelado(id)) throw new Error(`pedido ${id} foi cancelado: não publique nem conclua`);
 }
 
 const ler = (p) => (existsSync(join(RAIZ, p)) ? readFileSync(join(RAIZ, p), 'utf8') : null);
@@ -424,6 +426,20 @@ export function guardarMudanca(e, opcoes) {
   return patch;
 }
 
+// Fecha o pedido: segurado vira .patch e sai do repositório; publicado só depois do `publicar` (salvo o dono).
+export function concluir(id, estado, detalhe, url) {
+  if (!UUID.test(id ?? '') || !ESTADOS.includes(estado) || !detalhe) throw new Error(`uso: concluir <id> <${ESTADOS.join('|')}> "<detalhe>" [url]`);
+  recusarCancelado(id);
+  const patch = estado === 'aguardando_dono' ? guardarMudanca(estadoDe(id)) : null;
+  if (estado === 'publicado') {
+    const e = estadoDe(id);
+    if (e.nivel !== 'dono' && !e.publicado_em) throw new Error('publicado só depois do `publicar <id>` (que confere antes de enviar)');
+  }
+  if (!etapa(id, estado, { detalhe: detalhe.slice(0, 1000), ...(url ? { url } : {}) })) throw new Error(`pedido ${id} não existe nesta empresa`);
+  if (existsSync(join(ESTADO_DIR, `${id}.json`))) gravarEstado({ ...estadoDe(id), concluido: estado, concluido_em: new Date().toISOString() });
+  return { patch };
+}
+
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 if (isMain) {
   const [cmd, ...a] = process.argv.slice(2);
@@ -452,26 +468,23 @@ if (isMain) {
       process.exit(r.publicado ? 0 : r.fora.length ? 1 : 2);
     } else if (cmd === 'concluir') {
       const [id, estado, detalhe, url] = a;
-      if (!UUID.test(id ?? '') || !ESTADOS.includes(estado) || !detalhe) throw new Error(`uso: concluir <id> <${ESTADOS.join('|')}> "<detalhe>" [url]`);
-      recusarCancelado(id);
-      if (estado === 'aguardando_dono') {
-        const patch = guardarMudanca(estadoDe(id));
-        if (patch) console.log(`mudança guardada em ${patch} (aplicar: git apply --index)`);
-      }
-      if (estado === 'publicado') {
-        const e = estadoDe(id);
-        if (e.nivel !== 'dono' && !e.publicado_em) throw new Error('publicado só depois do `publicar <id>` (que confere antes de enviar)');
-      }
-      if (!etapa(id, estado, { detalhe: detalhe.slice(0, 1000), ...(url ? { url } : {}) })) throw new Error(`pedido ${id} não existe nesta empresa`);
-      if (existsSync(join(ESTADO_DIR, `${id}.json`))) gravarEstado({ ...estadoDe(id), concluido: estado, concluido_em: new Date().toISOString() });
+      const { patch } = concluir(id, estado, detalhe, url);
+      if (patch) console.log(`mudança guardada em ${patch} (aplicar: git apply --index)`);
       console.log(`pedido ${id}: ${estado}`);
+    } else if (cmd === 'destino') {
+      // Endereço que vira oficial (promover, mover, trocar): sem noindex, canonical e og:url dele. A IA do servidor confere aqui.
+      const slug = a[0] ?? '';
+      if (!SLUG.test(slug)) throw new Error('uso: destino <slug>');
+      const problemas = conferirDestino(slug, ler(`${slug}/index.html`), existsSync(join(RAIZ, slug, 'seo.json')));
+      console.log(problemas.length ? problemas.join('\n') : 'ok');
+      process.exit(problemas.length ? 1 : 0);
     } else if (cmd === 'abertos' || cmd === 'pegos') {
       const desde = Number(a[0]);
       if (!Number.isFinite(desde)) throw new Error(`uso: ${cmd} <desde, em ms>`);
       const r = rodadaDesde(estadosLocais(), desde);
       console.log(cmd === 'pegos' ? String(r.pegos.length) : r.abertos.join('\n'));
     } else {
-      console.error('uso: pendentes | pegar | antes <id> | otimizada <id> | guardar <id> | conferir <id> | publicar <id> | concluir <id> <estado> "<detalhe>" [url] | abertos <desde-ms> | pegos <desde-ms>');
+      console.error('uso: pendentes | pegar | antes <id> | otimizada <id> | guardar <id> | conferir <id> | destino <slug> | publicar <id> | concluir <id> <estado> "<detalhe>" [url] | abertos <desde-ms> | pegos <desde-ms>');
       process.exit(64);
     }
   } catch (e) {

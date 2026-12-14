@@ -2,14 +2,22 @@
 
 A equipe pede mudança de página ao Raí no Slack. O Raí da produção (VPS) não tem código: a ação `pedir_pagina`
 da edge `team-agent` confere a permissão de quem pede e grava o pedido na Auditoria. Quem executa é o
-**servidor** (VPS do Raí, usuário Linux `paginas`, isolado do Raí da produção): o relógio `cm-pages-executor.timer`
-roda `scripts/servidor/executor.sh` a cada 2 min, que só acorda a IA (Codex, login próprio do `paginas`) quando
-`scripts/pedidos-rai.mjs pendentes` acha pedido; registro em `/home/paginas/logs`. Não depende do Mac.
+**servidor** (VPS do Raí), em duas partes separadas desde 14/12:
+- **Executor** (usuário Linux `paginas`, com as chaves: `.env` do site, chave do GitHub e a porta do banco). O relógio
+  `cm-pages-executor.timer` roda `scripts/servidor/executor.sh` a cada 2 min, um pedido por rodada: pega o pedido, entrega
+  à IA uma cópia do site e, depois que ela termina, `scripts/servidor/controlador.mjs` importa só a pasta da página e o
+  `paginas.json` (código, regra, config, arquivo da raiz e link simbólico recusam o pedido inteiro, em qualquer nível),
+  confere, publica, confere no ar, faz commit e push e conclui. Registro em `/home/paginas/logs`.
+- **IA** (usuário `paginas-ia`, unidade `cm-pages-ia.service`, Codex com login próprio): só edita a cópia em
+  `/var/lib/cm-pages/trabalho/site`, seguindo `scripts/servidor/prompt-ia.md`. Não vê o `.env`, a chave, o estado do
+  pedido nem a casa dos outros usuários, e não alcança os serviços internos do servidor. O executor só pode acordá-la.
+Estrutura do site (tipo `estrutura`) não roda no servidor: é recusada com o aviso de fazer pelo Mac.
 O script fala com o banco só pela porta `site-pages-executor` (chave da máquina `PAGINAS_EXECUTOR_KEY` no `.env`;
-o servidor guarda só o hash, e a empresa vem da chave). Ligar pela primeira vez: `bash scripts/servidor/ligar.sh`
-no Terminal do Mac (login da IA e chave do GitHub, que só o dono faz); feito e provado em 14/12 (pedido de teste
-publicado pelo servidor, commit de `paginas@raiz1.com.br`), relógio ligado. Reserva: a automação do Orca "Pedidos de
-página do Raí" neste Mac faz o mesmo roteiro; fica desligada enquanto o servidor roda (nunca os dois ligados).
+o servidor guarda só o hash, e a empresa vem da chave). Instalar ou atualizar a parte do sistema (usuário, unidades,
+regra do polkit): `scripts/servidor/instalar.sh`, como root, com os arquivos do Mac; prova da fronteira:
+`scripts/servidor/provar-fronteira.sh`. Login da IA e chave do GitHub (só o dono): `bash scripts/servidor/ligar.sh` no
+Terminal do Mac. Reserva: a automação do Orca "Pedidos de página do Raí" neste Mac faz o roteiro abaixo inteiro, numa
+pessoa só; fica desligada enquanto o servidor roda (nunca os dois ligados).
 
 ## Quem pode o quê (o servidor e o script cobram, não este texto)
 
@@ -86,5 +94,6 @@ o motor durante o pedido: `concluir <id> falhou "<erro>"` e avise o Raphael em 1
 4. `node scripts/pedidos-rai.mjs concluir <pedido_id> publicado "<o que mudou, 1 frase>" <url>` (recusa sem o passo 3).
    Falha de envio: rode o `publicar` mais uma vez (a falha costuma ser passageira e a página pode ter ficado pela
    metade); falhou de novo: `falhou "<erro>"`, sem reverter. Quem pediu vê pelo Raí (`pedido_pagina_status`). No
-   servidor, a sobra vai para um stash no começo da rodada seguinte e o pedido que ficou sem `concluir` volta como falhou.
+   servidor, os passos 1, 3 e 4 são do executor (a IA faz só o 2); a sobra de um envio que falhou vai para um stash no
+   começo da rodada seguinte e o pedido que ficou sem `concluir` volta como falhou.
 5. Sobrou pedido na fila: volte ao passo 1.

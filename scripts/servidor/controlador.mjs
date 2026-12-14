@@ -1,0 +1,240 @@
+#!/usr/bin/env node
+// Controlador do executor de páginas no servidor (usuário `paginas`, que tem as chaves: `.env` do site, chave do GitHub
+// e a porta do banco). A IA roda à parte (usuário `paginas-ia`, unidade cm-pages-ia.service) numa cópia descartável do
+// site, sem chave nenhuma e sem o estado do pedido: só edita. Este script entrega a cópia e, depois que a IA termina,
+// importa só o que cabe no pedido, confere, publica, faz commit e push e conclui. Nunca roda git, node nem python
+// dentro da cópia da IA (a configuração dela rodaria com as chaves): compara pelo Git DESTE repositório.
+//   node scripts/servidor/controlador.mjs entregar <id> <pasta de entrada>
+//   node scripts/servidor/controlador.mjs finalizar <id> <cópia da IA> [código de saída da IA]
+import { execFileSync } from 'node:child_process';
+import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { CONF, GUARDADA, OTIMIZADAS, PAGINAS_JSON, RAIZ, antes, base, cancelado, concluir, ehPagina, estadoDe, gitEm, guardar, otimizada,
+  pastasAPublicar, publicar, textoVisivel } from '../pedidos-rai.mjs';
+
+const MAX = 256 * 1024 * 1024;
+const DECISOES = ['publicar', 'recusado', 'falhou', 'sem_login'];
+const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const git = (...a) => gitEm(RAIZ, ...a);
+const log = (t) => console.log(`${new Date().toISOString()} ${t}`);
+
+// ---------------------------------------------------------------- leitura da cópia da IA (nunca segue link)
+// Cada pedaço do caminho tem de ser pasta de verdade; o último, arquivo comum. Link simbólico em qualquer ponto é
+// 'especial' (um link para o .env publicaria a senha).
+export function tipoNaCopia(copia, rel) {
+  const partes = rel.split('/');
+  let atual = copia;
+  for (let i = 0; i < partes.length; i++) {
+    atual = join(atual, partes[i]);
+    let s;
+    try { s = lstatSync(atual); } catch { return 'ausente'; }
+    if (i < partes.length - 1) { if (!s.isDirectory()) return 'especial'; continue; }
+    return s.isFile() ? 'arquivo' : s.isDirectory() ? 'pasta' : 'especial';
+  }
+  return 'ausente';
+}
+export function lerDaCopia(copia, rel, max = 64 * 1024 * 1024) {
+  if (tipoNaCopia(copia, rel) !== 'arquivo') throw new Error(`${rel} não é arquivo comum na cópia da IA`);
+  const fd = openSync(join(copia, rel), constants.O_RDONLY | constants.O_NOFOLLOW);
+  try {
+    const s = fstatSync(fd);
+    if (!s.isFile() || s.size > max) throw new Error(`${rel}: grande demais ou especial`);
+    return readFileSync(fd);
+  } finally { closeSync(fd); }
+}
+
+// O que a IA decidiu, em .build/resultado.json. Inválido = null; o erro nunca leva o conteúdo (que pode ser qualquer coisa).
+export function lerResultado(copia, id) {
+  try {
+    if (JSON.parse(lerDaCopia(copia, '.build/pedido.json', 1024 * 1024).toString('utf8')).pedido_id !== id) return null;
+    const r = JSON.parse(lerDaCopia(copia, '.build/resultado.json', 64 * 1024).toString('utf8'));
+    if (!DECISOES.includes(r?.decisao) || typeof r.detalhe !== 'string' || !r.detalhe.trim()) return null;
+    const limpo = (t, n) => String(t).replace(/\s+/g, ' ').trim().slice(0, n);
+    return { decisao: r.decisao, detalhe: limpo(r.detalhe, 900), ...(typeof r.trecho === 'string' && r.trecho.trim() ? { trecho: limpo(r.trecho, 200) } : {}) };
+  } catch { return null; }
+}
+
+// ---------------------------------------------------------------- o que mudou e o que pode entrar
+// Diferença entre o HEAD deste repositório e a cópia, pelo Git daqui (índice temporário: o daqui não é tocado).
+export function listarMudancas(copia, repo = RAIZ) {
+  const tmp = mkdtempSync(join(tmpdir(), 'cm-indice-'));
+  const g = (...a) => execFileSync('git', ['--git-dir', join(repo, '.git'), '--work-tree', copia, '-c', 'core.fsmonitor=false',
+    '-c', 'core.untrackedCache=false', '-c', 'core.hooksPath=/dev/null', '-c', 'core.excludesFile=/dev/null', ...a],
+  { cwd: repo, env: { ...process.env, GIT_INDEX_FILE: join(tmp, 'index') }, encoding: 'utf8', maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'] });
+  try {
+    g('read-tree', 'HEAD');
+    return g('status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames', '--ignore-submodules=all')
+      .split('\0').filter(Boolean).map((l) => ({ p: l.slice(3), apagado: l.slice(0, 2).includes('D') }));
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+}
+
+// No servidor a IA só muda páginas (e o paginas.json); código, regras, config e arquivos da raiz nunca vêm dela,
+// em nenhum nível (é o que roda com as chaves ou orienta a próxima rodada). Devolve os motivos de recusa.
+export function validarImportacao({ mudancas, tipoDe, ehPaginaDe }) {
+  const fora = [];
+  for (const { p, apagado } of mudancas) {
+    const partes = p.split('/');
+    if (p.startsWith('/') || partes.some((s) => s === '' || s === '.' || s === '..' || s === '.git')) { fora.push(`${p} (caminho inválido)`); continue; }
+    if (!apagado && tipoDe(p) !== 'arquivo') { fora.push(`${p} (link ou arquivo especial)`); continue; }
+    if (p === PAGINAS_JSON) continue;
+    if (partes.length < 2 || !ehPaginaDe(partes[0])) { fora.push(`${p} (código, regra ou configuração do site)`); continue; }
+    if (GUARDADA.test(partes[0])) { fora.push(`${p} (versão guardada de uma troca: só o executor cria)`); continue; }
+    if (/^\.git/.test(partes.at(-1))) fora.push(`${p} (regra do Git)`);
+  }
+  return fora;
+}
+const ehPaginaDe = (topo) => ehPagina(topo, existsSync(join(RAIZ, topo)), existsSync(join(RAIZ, topo, 'index.html')));
+
+// Copia para cá só arquivos comuns já validados; apagado na cópia é apagado aqui.
+function importar(copia, mudancas) {
+  for (const { p, apagado } of mudancas) {
+    const destino = join(RAIZ, p);
+    let atual = null;
+    try { atual = lstatSync(destino); } catch {}
+    if (apagado || atual?.isSymbolicLink()) rmSync(destino, { force: true });
+    if (apagado) continue;
+    mkdirSync(dirname(destino), { recursive: true });
+    writeFileSync(destino, lerDaCopia(copia, p), { mode: 0o644 });
+  }
+}
+
+// A rodada começa com a árvore limpa (o executor.sh guarda a sobra antes): desfazer é voltar ao HEAD.
+function desfazer() {
+  git('reset', '-q', '--hard', 'HEAD');
+  git('clean', '-fdq');
+}
+function commit(caminhos, mensagem) {
+  const existe = (p) => existsSync(join(RAIZ, p)) || git('ls-tree', '--name-only', 'HEAD', '--', p).trim() !== '';
+  const lista = [...new Set(caminhos)].filter(existe);
+  if (!lista.length) return false;
+  git('add', '-A', '--', ...lista);
+  try { git('diff', '--cached', '--quiet'); return false; } catch {}
+  git('commit', '-q', '-m', mensagem);
+  return true;
+}
+function subir() {
+  try { git('push', '-q', 'origin', 'HEAD:main'); log('push feito'); }
+  catch (x) { log(`push falhou (a próxima rodada sobe): ${String(x.stderr ?? x.message).trim().slice(0, 300)}`); }
+}
+
+// ---------------------------------------------------------------- conferência no ar
+export function alvosNoAr(e, mudou, existe = (s) => existsSync(join(RAIZ, s, 'index.html'))) {
+  const d = CONF.dominio;
+  const raiz = base(e.pagina);
+  if (e.tipo === 'arquivar') return [[`${d}/${raiz}/`, 404]];
+  const alvos = pastasAPublicar(e, mudou, existe).map((s) => [`${d}/${s}/`, 200]);
+  if (e.tipo === 'promover') alvos.push([`${d}/${raiz}_aprovacao/`, 404]);
+  if (e.tipo === 'trocar') alvos.push([`${d}/${e.origem}/`, 404]);
+  if (e.tipo === 'mover' && !existe(e.origem)) alvos.push([`${d}/${e.origem}/`, 404]);
+  return alvos;
+}
+const normal = (t) => textoVisivel(String(t)).replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').toLowerCase();
+async function noAr(alvos, trecho) {
+  let problemas = [];
+  let semTrecho = Boolean(trecho);
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    if (tentativa) await new Promise((r) => setTimeout(r, 15000));
+    problemas = [];
+    for (const [url, esperado] of alvos) {
+      try {
+        const r = await fetch(`${url}?v=${Date.now()}`, { redirect: 'manual', headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) });
+        const corpo = r.status === 200 ? await r.text() : '';
+        if (r.status !== esperado) problemas.push(`${url} respondeu ${r.status} (esperado ${esperado})`);
+        if (trecho && esperado === 200 && url === alvos[0][0] && normal(corpo).includes(normal(trecho))) semTrecho = false;
+      } catch (x) { problemas.push(`${url} não respondeu (${x.name})`); }
+    }
+    if (!problemas.length && !semTrecho) break;
+  }
+  return { problemas, semTrecho };
+}
+
+// ---------------------------------------------------------------- comandos
+function lerEnv(nome) {
+  const f = join(RAIZ, '.env');
+  const linha = existsSync(f) ? readFileSync(f, 'utf8').split('\n').find((l) => l.startsWith(`${nome}=`)) : null;
+  return linha?.slice(nome.length + 1).trim().replace(/^["']|["']$/g, '') || null;
+}
+
+// Prepara a entrada da IA: o pedido (sem a fotografia do repositório), o repositório inteiro num pacote do Git e, para
+// medir desempenho, só a chave do PageSpeed. Na troca com otimização, o build "antes" sai aqui, antes de a IA mexer.
+function entregar(id, dir) {
+  const e = estadoDe(id);
+  if (git('symbolic-ref', '--short', 'HEAD').trim() !== 'main') throw new Error('o executor não está na main');
+  for (const f of ['pedido.json', 'repo.bundle', 'psi.env']) rmSync(join(dir, f), { force: true });
+  if (e.tipo === 'trocar' && e.otimizar) antes(id);
+  git('bundle', 'create', join(dir, 'repo.bundle'), 'main');
+  const { antes: _fotografia, ...pedido } = e;
+  writeFileSync(join(dir, 'pedido.json'), `${JSON.stringify(pedido, null, 2)}\n`, { mode: 0o640 });
+  const psi = lerEnv('PSI_API_KEY');
+  if (psi) writeFileSync(join(dir, 'psi.env'), `PSI_API_KEY="${psi}"\n`, { mode: 0o640 });
+  log(`entrada pronta para ${id} (${e.tipo} ${e.pagina})`);
+}
+
+async function finalizar(id, copia, rcIa) {
+  const e = estadoDe(id);
+  if (cancelado(id)) { log(`pedido ${id} cancelado enquanto a IA trabalhava: nada importado`); return; }
+  const r = lerResultado(copia, id);
+  log(`resultado da IA: ${r ? `${r.decisao}: ${r.detalhe}` : 'nenhum'}`);
+  if (!r) return concluir(id, 'falhou', `A IA do servidor parou antes de terminar este pedido (código ${rcIa}). Peça de novo.`);
+  if (r.decisao === 'sem_login') return concluir(id, 'falhou', 'O executor de páginas do servidor está sem o login da IA. Avise o Raphael: ele roda bash scripts/servidor/ligar.sh no Mac.');
+  if (r.decisao !== 'publicar') return concluir(id, r.decisao, r.detalhe);
+
+  const mudancas = listarMudancas(copia);
+  log(`a IA mudou ${mudancas.length} arquivo(s): ${mudancas.slice(0, 20).map((m) => `${m.apagado ? '-' : ''}${m.p}`).join(' ')}`);
+  const fora = validarImportacao({ mudancas, tipoDe: (p) => tipoNaCopia(copia, p), ehPaginaDe });
+  if (fora.length) {
+    return concluir(id, 'recusado', `No servidor a IA só muda a página e o paginas.json, e mexeu em ${fora.slice(0, 5).join('; ')}. Código e regras do site ficam com o Raphael.`);
+  }
+  const tocados = mudancas.map((m) => m.p);
+  let enviando = false;
+  try {
+    if (e.tipo === 'trocar') {
+      const daOrigem = (m) => m.p.startsWith(`${e.origem}/`);
+      importar(copia, mudancas.filter(daOrigem));
+      if (e.otimizar) {
+        const o = otimizada(id);
+        if (!o.ok) { desfazer(); return concluir(id, 'falhou', `A otimização da versão nova quebrou o texto ou os links: ${o.quebras.slice(0, 3).join('; ')}`); }
+        commit([e.origem, OTIMIZADAS], `Otimiza ${e.origem} para a troca de ${e.pagina} (pedido do Raí ${id.slice(0, 8)})`);
+      }
+      guardar(id);
+      importar(copia, mudancas.filter((m) => !daOrigem(m)));
+      git('rm', '-r', '-q', '--ignore-unmatch', '--', e.origem);
+      tocados.push(e.ate, e.origem);
+    } else importar(copia, mudancas);
+
+    enviando = true;
+    let c;
+    try { c = publicar(id); } catch (x) { log(`envio falhou, tento de novo: ${String(x.stderr ?? x.message).trim().slice(0, 300)}`); c = publicar(id); }
+    if (!c.publicado) {
+      if (c.fora.length) { desfazer(); return concluir(id, 'recusado', `Pediu mexer em ${c.fora.slice(0, 5).join('; ')}, que não cabe neste pedido.`); }
+      return concluir(id, 'aguardando_dono', `Precisa do Raphael: ${c.segura.slice(0, 5).join('; ')}`);
+    }
+    const alvos = alvosNoAr(e, c.mudou);
+    const { problemas, semTrecho } = await noAr(alvos, r.trecho);
+    commit([...tocados, '.htaccess'], `${r.detalhe.slice(0, 120)} (pedido do Raí ${id.slice(0, 8)}: ${e.tipo} ${e.pagina})`);
+    subir();
+    if (problemas.length) return concluir(id, 'falhou', `Enviado, mas ${problemas.join('; ')}. Confira a página.`);
+    const aviso = semTrecho ? ' (o texto novo ainda não aparece no ar; pode ser o cache, confira em alguns minutos)' : '';
+    return concluir(id, 'publicado', `${r.detalhe}${aviso}`, e.tipo === 'arquivar' ? undefined : alvos[0][0]);
+  } catch (x) {
+    const msg = String(x.stderr ?? x.message).trim().replace(/\s+/g, ' ').slice(0, 300);
+    log(`erro: ${msg}`);
+    if (!enviando) desfazer();
+    return concluir(id, 'falhou', `${enviando ? 'O envio falhou duas vezes' : 'O executor não conseguiu aplicar a mudança'}: ${msg}`);
+  }
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain) {
+  const [cmd, id, arg, rc] = process.argv.slice(2);
+  try {
+    if (cmd === 'entregar' && id && arg) entregar(id, arg);
+    else if (cmd === 'finalizar' && id && arg) await finalizar(id, arg, rc ?? '?');
+    else { console.error('uso: entregar <id> <pasta de entrada> | finalizar <id> <cópia da IA> [código da IA]'); process.exit(64); }
+  } catch (x) {
+    console.error(`FALHOU ${cmd}: ${String(x.stderr ?? x.message).trim()}`);
+    process.exit(1);
+  }
+}

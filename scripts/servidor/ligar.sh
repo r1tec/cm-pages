@@ -1,25 +1,28 @@
 #!/usr/bin/env bash
 # Parte do dono no executor de páginas do servidor. Rode UMA vez, no Terminal do Mac, na pasta do cm-pages:
 #   bash scripts/servidor/ligar.sh
-# Faz só o que a trava de segurança deixa para o dono: o login da IA do usuário `paginas` (Codex, conta ChatGPT) e a
-# chave dele no GitHub (escrita só no cm-pages). NÃO liga o relógio do servidor nem desliga o Mac: depois diga à
+# Faz só o que a trava de segurança deixa para o dono: o login da IA (usuário `paginas-ia`, Codex, conta ChatGPT) e a
+# chave do executor (usuário `paginas`) no GitHub (escrita só no cm-pages). Desde 14/12 a IA não tem chave nenhuma. NÃO liga o relógio do servidor nem desliga o Mac: depois diga à
 # sessão "rodei"; ela prova um pedido de teste no servidor e só então troca (desliga o Mac, liga o servidor).
 # Pode rodar de novo sem estrago: cada passo pula o que já está feito.
 set -euo pipefail
 REPO_GH=r1tec/cm-pages
 # `ssh -n`: sem a entrada do Terminal (o `codex exec` lê a entrada até o fim e travava esperando).
+como_ia() {
+  ssh -n ray "systemd-run --uid=paginas-ia --gid=paginas-ia --wait --pipe --quiet -p WorkingDirectory=/tmp -E HOME=/home/paginas-ia bash -lc $(printf '%q' "$1")"
+}
 como_paginas() {
   ssh -n ray "systemd-run --uid=paginas --gid=paginas --wait --pipe --quiet -p WorkingDirectory=/home/paginas -E HOME=/home/paginas bash -lc $(printf '%q' "$1")"
 }
 
 echo "1/3  Login da IA do servidor (Codex, sua conta ChatGPT)."
-if como_paginas 'codex login status' >/dev/null 2>&1; then
+if como_ia 'codex login status' >/dev/null 2>&1; then
   echo "     já está logada."
 else
   echo "     Abra o link que aparecer, entre na sua conta ChatGPT e digite o código."
-  ssh -t ray "systemd-run --uid=paginas --gid=paginas --pty --quiet -E HOME=/home/paginas codex login --device-auth"
+  ssh -t ray "systemd-run --uid=paginas-ia --gid=paginas-ia --pty --quiet -E HOME=/home/paginas-ia codex login --device-auth"
 fi
-resp="$(como_paginas 'f=$(mktemp); cd ~/cm-pages && timeout 300 codex exec --dangerously-bypass-approvals-and-sandbox -o "$f" "Responda só a palavra: ok" </dev/null >/dev/null 2>&1; cat "$f"; rm -f "$f"')"
+resp="$(como_ia 'f=$(mktemp); timeout 300 codex exec --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox -o "$f" "Responda só a palavra: ok" </dev/null >/dev/null 2>&1; cat "$f"; rm -f "$f"')"
 case "$resp" in
   *ok*) echo "     a IA respondeu." ;;
   *) echo "     a IA não respondeu. Rode de novo; se repetir, avise a sessão."; exit 1 ;;
