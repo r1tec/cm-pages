@@ -159,6 +159,8 @@ test('conferência no ar: o que deve responder 200 e o que deve sair (404)', () 
   assert.deepEqual(alvosNoAr({ tipo: 'trocar', pagina: 'fsa', origem: 'fsa2' }, [], existe), [[`${d}/fsa/`, 200], [`${d}/fsa2/`, 404]]);
   assert.deepEqual(alvosNoAr({ tipo: 'mover', pagina: 'fsa', origem: 'velha' }, [], existe), [[`${d}/fsa/`, 200], [`${d}/velha/`, 404]]);
   assert.deepEqual(alvosNoAr({ tipo: 'arquivar', pagina: 'fsa' }, [], existe), [[`${d}/fsa/`, 404]]);
+  // Arquivar a cópia de aprovação confere só a cópia fora do ar; a oficial segue no ar.
+  assert.deepEqual(alvosNoAr({ tipo: 'arquivar', pagina: 'fsa_aprovacao' }, [], existe), [[`${d}/fsa_aprovacao/`, 404]]);
   assert.deepEqual(alvosNoAr({ tipo: 'desfazer', pagina: 'fsa', origem: 'fsa_aprovacao' }, [], existe), [[`${d}/fsa/`, 200], [`${d}/fsa_aprovacao/`, 200]]);
   assert.deepEqual(alvosNoAr({ tipo: 'desfazer', pagina: 'fsa', origem: 'fsa_aprovacao', origemFica: true }, [], existe), [[`${d}/fsa/`, 200]]);
 });

@@ -92,6 +92,7 @@ export function pastasAPublicar(e, mudou, existe = (s) => existsSync(join(RAIZ, 
   // Desfazer: a antiga volta ao endereço oficial e a nova volta para onde estava antes da troca (a origem).
   if (e.tipo === 'desfazer') return [raiz, ...(e.origem && !e.origemFica && existe(e.origem) ? [e.origem] : [])];
   if (e.tipo !== 'alterar' && e.tipo !== 'restaurar') return [raiz];
+  if (e.pagina !== raiz) return [e.pagina];
   const pastas = [raiz, `${raiz}_aprovacao`].filter((s) => mudou.some((p) => p.startsWith(`${s}/`)) && existe(s));
   return pastas.length ? pastas : [e.pagina];
 }
@@ -195,7 +196,11 @@ export function conferirMudancas({ slug, tipo, origem, ate, nivel: n, head, ante
   if (n !== 'dono' && !pagina) return { fora: [`${raiz}/ não é pasta de página do site`], segura, head };
   const validos = new Map();
   const vale = (l) => { if (!validos.has(l)) validos.set(l, ativo(l)); return validos.get(l); };
+  // Pedido na cópia de aprovação só muda a cópia, em qualquer nível (inclusive dono): a oficial só muda por trocar,
+  // promover ou pedido na própria oficial ("direto no ar").
+  const soNaCopia = slug !== raiz && ['alterar', 'restaurar', 'arquivar'].includes(tipo);
   for (const p of depois.filter((x) => !antes.includes(x))) {
+    if (soNaCopia && !p.startsWith(`${slug}/`)) { fora.push(`${p} (pedido na ${slug} só muda arquivos de ${slug}/)`); continue; }
     if (n === 'dono') continue;
     // A cópia guardada se confere inteira em conferirTroca.
     if (tipo === 'trocar' && p.startsWith(`${ate}/`)) continue;
@@ -433,7 +438,8 @@ export function publicar(id) {
   const despublicar = (s) => saida.push(rodar('./publicar.sh', ['--despublicar', '--aplicar', s]));
   if (e.tipo === 'arquivar') {
     raizDoSite();
-    despublicar(raiz);
+    // Arquivar a cópia de aprovação tira do ar só a cópia; a oficial só sai com pedido nela.
+    despublicar(e.pagina);
   } else {
     for (const s of pastasAPublicar(e, c.mudou)) saida.push(rodar('./publicar.sh', [s]));
     raizDoSite();

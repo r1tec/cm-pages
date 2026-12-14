@@ -90,6 +90,9 @@ o motor durante o pedido: `concluir <id> falhou "<erro>"` e avise o Raphael em 1
    - **restaurar:** página arquivada volta ao ar. Pasta apagada se recupera do histórico (`git log -- <slug>`);
      devolva a entrada em `config/raiz/paginas.json` se ela existia. Nunca existiu: recusado.
    - **arquivar:** tire a entrada da página de `config/raiz/paginas.json` (se houver). A pasta fica no Git.
+   - **Pedido na `<pagina>_aprovacao`** (alterar, restaurar, arquivar), em qualquer nível, inclusive dono: só muda e
+     publica arquivos de `<pagina>_aprovacao/`; o resto recusa o pedido inteiro. Arquivar a cópia tira do ar só a cópia.
+     A oficial só muda por trocar, promover ou pedido na própria oficial ("direto no ar").
    - **estrutura** (só chega com nível dono): faça e publique seguindo as regras do projeto; pule o passo 3.
 3. `node scripts/pedidos-rai.mjs publicar <pedido_id>`: confere (em promover, mover e trocar, o `index.html` do destino
    não pode ter `noindex` e, sem `seo.json`, canonical e `og:url` têm de ser o endereço dele) e, só se passar, publica (alterar e restaurar: a

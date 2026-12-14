@@ -143,12 +143,23 @@ test('destino oficial: sem noindex, canonical e og:url do próprio endereço', (
   assert.deepEqual(ver('<head></head>', true), []);
 });
 
+test('pedido na cópia de aprovação só muda a cópia, até no nível dono', () => {
+  const conf = (slug, tipo, nivel, depois) => conferirMudancas({ slug, tipo, nivel, head: 'x', antes: [], depois, ler: () => null, lerAntes: () => null }).fora;
+  const so = (p) => `${p} (pedido na bce_aprovacao só muda arquivos de bce_aprovacao/)`;
+  assert.deepEqual(conf('bce_aprovacao', 'alterar', 'dono', ['bce/index.html', 'bce_aprovacao/index.html', 'config/raiz/paginas.json']), [so('bce/index.html'), so('config/raiz/paginas.json')]);
+  assert.deepEqual(conf('bce_aprovacao', 'arquivar', 'dono', ['config/raiz/paginas.json']), [so('config/raiz/paginas.json')]);
+  assert.deepEqual(conf('bce_aprovacao', 'alterar', 'pagina', ['bce/index.html']), [so('bce/index.html')]);
+  assert.deepEqual(conf('bce_aprovacao', 'alterar', 'dono', ['bce_aprovacao/index.html']), []);
+  assert.deepEqual(conf('bce', 'alterar', 'dono', ['bce/index.html', 'bce_aprovacao/index.html']), []);
+});
+
 test('envio: alterar publica a pasta mudada; pedido na _aprovacao nunca publica a principal', () => {
   const existe = () => true;
   assert.deepEqual(pastasAPublicar({ tipo: 'alterar', pagina: 'x_aprovacao' }, ['x_aprovacao/index.html'], existe), ['x_aprovacao']);
   assert.deepEqual(pastasAPublicar({ tipo: 'alterar', pagina: 'x' }, ['x/index.html'], existe), ['x']);
   assert.deepEqual(pastasAPublicar({ tipo: 'alterar', pagina: 'x' }, ['x_aprovacao/a.css', 'x/index.html'], existe), ['x', 'x_aprovacao']);
   assert.deepEqual(pastasAPublicar({ tipo: 'alterar', pagina: 'x_aprovacao' }, ['x_aprovacao/index.html'], (s) => s !== 'x'), ['x_aprovacao']);
+  assert.deepEqual(pastasAPublicar({ tipo: 'alterar', pagina: 'x_aprovacao' }, ['x/index.html', 'x_aprovacao/index.html'], existe), ['x_aprovacao']);
   assert.deepEqual(pastasAPublicar({ tipo: 'restaurar', pagina: 'x' }, ['config/raiz/paginas.json'], existe), ['x']);
   assert.deepEqual(pastasAPublicar({ tipo: 'promover', pagina: 'x' }, ['x/index.html'], existe), ['x']);
 });

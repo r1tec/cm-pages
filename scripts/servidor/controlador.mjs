@@ -172,7 +172,7 @@ function subir() {
 export function alvosNoAr(e, mudou, existe = (s) => existsSync(join(RAIZ, s, 'index.html'))) {
   const d = CONF.dominio;
   const raiz = base(e.pagina);
-  if (e.tipo === 'arquivar') return [[`${d}/${raiz}/`, 404]];
+  if (e.tipo === 'arquivar') return [[`${d}/${e.pagina}/`, 404]];
   const alvos = pastasAPublicar(e, mudou, existe).map((s) => [`${d}/${s}/`, 200]);
   if (e.tipo === 'promover') alvos.push([`${d}/${raiz}_aprovacao/`, 404]);
   if (e.tipo === 'trocar') alvos.push([`${d}/${e.origem}/`, 404]);
