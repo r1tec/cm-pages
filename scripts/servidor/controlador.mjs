@@ -58,9 +58,10 @@ export function lerResultado(copia, id) {
 
 // ---------------------------------------------------------------- o que mudou e o que pode entrar
 // Diferença entre o HEAD deste repositório e a cópia, pelo Git daqui (índice temporário: o daqui não é tocado).
+// Só o conteúdo conta: a cópia chega sem o bit de executável (o importar mantém o modo do arquivo daqui).
 export function listarMudancas(copia, repo = RAIZ) {
   const tmp = mkdtempSync(join(tmpdir(), 'cm-indice-'));
-  const g = (...a) => execFileSync('git', ['--git-dir', join(repo, '.git'), '--work-tree', copia, '-c', 'core.fsmonitor=false',
+  const g = (...a) => execFileSync('git', ['--git-dir', join(repo, '.git'), '--work-tree', copia, '-c', 'core.fsmonitor=false', '-c', 'core.fileMode=false',
     '-c', 'core.untrackedCache=false', '-c', 'core.hooksPath=/dev/null', '-c', 'core.excludesFile=/dev/null', ...a],
   { cwd: repo, env: { ...process.env, GIT_INDEX_FILE: join(tmp, 'index') }, encoding: 'utf8', maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'] });
   try {

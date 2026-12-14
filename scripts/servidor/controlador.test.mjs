@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { alvosNoAr, lerResultado, listarMudancas, tipoNaCopia, validarImportacao } from './controlador.mjs';
@@ -39,6 +39,7 @@ test('mudanças pelo Git daqui: novo, mudado, apagado, link e ignorado', () => {
     writeFileSync(join(repo, 'fsa', 'velho.css'), 'x');
     writeFileSync(join(repo, 'scripts', 'a.sh'), 'echo');
     writeFileSync(join(repo, '.gitignore'), '__pycache__/\n.build/\n');
+    writeFileSync(join(repo, 'fsa', 'roda.sh'), '#!/bin/sh', { mode: 0o755 });
     g('init', '-q', '-b', 'main');
     g('add', '-A');
     g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base');
@@ -47,6 +48,7 @@ test('mudanças pelo Git daqui: novo, mudado, apagado, link e ignorado', () => {
     writeFileSync(join(copia, 'fsa', 'novo.txt'), 'n');
     rmSync(join(copia, 'fsa', 'velho.css'));
     writeFileSync(join(copia, 'scripts', 'a.sh'), 'rm -rf /');
+    chmodSync(join(copia, 'fsa', 'roda.sh'), 0o644); // a cópia chega sem o bit de executável: não é mudança
     symlinkSync('../../.env', join(copia, 'fsa', 'senha.txt'));
     mkdirSync(join(copia, 'fsa', '__pycache__'));
     writeFileSync(join(copia, 'fsa', '__pycache__', 'x.pyc'), 'c');
