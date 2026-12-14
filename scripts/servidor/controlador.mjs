@@ -175,18 +175,19 @@ function entregar(id, dir) {
 
 async function finalizar(id, copia, rcIa) {
   const e = estadoDe(id);
+  const fechar = (estado, detalhe, url) => { concluir(id, estado, detalhe, url); log(`concluído ${estado}: ${detalhe}`); };
   if (cancelado(id)) { log(`pedido ${id} cancelado enquanto a IA trabalhava: nada importado`); return; }
   const r = lerResultado(copia, id);
   log(`resultado da IA: ${r ? `${r.decisao}: ${r.detalhe}` : 'nenhum'}`);
-  if (!r) return concluir(id, 'falhou', `A IA do servidor parou antes de terminar este pedido (código ${rcIa}). Peça de novo.`);
-  if (r.decisao === 'sem_login') return concluir(id, 'falhou', 'O executor de páginas do servidor está sem o login da IA. Avise o Raphael: ele roda bash scripts/servidor/ligar.sh no Mac.');
-  if (r.decisao !== 'publicar') return concluir(id, r.decisao, r.detalhe);
+  if (!r) return fechar('falhou', `A IA do servidor parou antes de terminar este pedido (código ${rcIa}). Peça de novo.`);
+  if (r.decisao === 'sem_login') return fechar('falhou', 'O executor de páginas do servidor está sem o login da IA. Avise o Raphael: ele roda bash scripts/servidor/ligar.sh no Mac.');
+  if (r.decisao !== 'publicar') return fechar(r.decisao, r.detalhe);
 
   const mudancas = listarMudancas(copia);
   log(`a IA mudou ${mudancas.length} arquivo(s): ${mudancas.slice(0, 20).map((m) => `${m.apagado ? '-' : ''}${m.p}`).join(' ')}`);
   const fora = validarImportacao({ mudancas, tipoDe: (p) => tipoNaCopia(copia, p), ehPaginaDe });
   if (fora.length) {
-    return concluir(id, 'recusado', `No servidor a IA só muda a página e o paginas.json, e mexeu em ${fora.slice(0, 5).join('; ')}. Código e regras do site ficam com o Raphael.`);
+    return fechar('recusado', `No servidor a IA só muda a página e o paginas.json, e mexeu em ${fora.slice(0, 5).join('; ')}. Código e regras do site ficam com o Raphael.`);
   }
   const tocados = mudancas.map((m) => m.p);
   let enviando = false;
@@ -196,7 +197,7 @@ async function finalizar(id, copia, rcIa) {
       importar(copia, mudancas.filter(daOrigem));
       if (e.otimizar) {
         const o = otimizada(id);
-        if (!o.ok) { desfazer(); return concluir(id, 'falhou', `A otimização da versão nova quebrou o texto ou os links: ${o.quebras.slice(0, 3).join('; ')}`); }
+        if (!o.ok) { desfazer(); return fechar('falhou', `A otimização da versão nova quebrou o texto ou os links: ${o.quebras.slice(0, 3).join('; ')}`); }
         commit([e.origem, OTIMIZADAS], `Otimiza ${e.origem} para a troca de ${e.pagina} (pedido do Raí ${id.slice(0, 8)})`);
       }
       guardar(id);
@@ -209,21 +210,21 @@ async function finalizar(id, copia, rcIa) {
     let c;
     try { c = publicar(id); } catch (x) { log(`envio falhou, tento de novo: ${String(x.stderr ?? x.message).trim().slice(0, 300)}`); c = publicar(id); }
     if (!c.publicado) {
-      if (c.fora.length) { desfazer(); return concluir(id, 'recusado', `Pediu mexer em ${c.fora.slice(0, 5).join('; ')}, que não cabe neste pedido.`); }
-      return concluir(id, 'aguardando_dono', `Precisa do Raphael: ${c.segura.slice(0, 5).join('; ')}`);
+      if (c.fora.length) { desfazer(); return fechar('recusado', `Pediu mexer em ${c.fora.slice(0, 5).join('; ')}, que não cabe neste pedido.`); }
+      return fechar('aguardando_dono', `Precisa do Raphael: ${c.segura.slice(0, 5).join('; ')}`);
     }
     const alvos = alvosNoAr(e, c.mudou);
     const { problemas, semTrecho } = await noAr(alvos, r.trecho);
     commit([...tocados, '.htaccess'], `${r.detalhe.slice(0, 120)} (pedido do Raí ${id.slice(0, 8)}: ${e.tipo} ${e.pagina})`);
     subir();
-    if (problemas.length) return concluir(id, 'falhou', `Enviado, mas ${problemas.join('; ')}. Confira a página.`);
+    if (problemas.length) return fechar('falhou', `Enviado, mas ${problemas.join('; ')}. Confira a página.`);
     const aviso = semTrecho ? ' (o texto novo ainda não aparece no ar; pode ser o cache, confira em alguns minutos)' : '';
-    return concluir(id, 'publicado', `${r.detalhe}${aviso}`, e.tipo === 'arquivar' ? undefined : alvos[0][0]);
+    return fechar('publicado', `${r.detalhe}${aviso}`, e.tipo === 'arquivar' ? undefined : alvos[0][0]);
   } catch (x) {
     const msg = String(x.stderr ?? x.message).trim().replace(/\s+/g, ' ').slice(0, 300);
     log(`erro: ${msg}`);
     if (!enviando) desfazer();
-    return concluir(id, 'falhou', `${enviando ? 'O envio falhou duas vezes' : 'O executor não conseguiu aplicar a mudança'}: ${msg}`);
+    return fechar('falhou', `${enviando ? 'O envio falhou duas vezes' : 'O executor não conseguiu aplicar a mudança'}: ${msg}`);
   }
 }
 
