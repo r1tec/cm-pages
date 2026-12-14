@@ -7,7 +7,7 @@
 //   node scripts/servidor/controlador.mjs entregar <id> <pasta de entrada>
 //   node scripts/servidor/controlador.mjs finalizar <id> <cópia da IA> [código de saída da IA]
 import { execFileSync } from 'node:child_process';
-import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -95,9 +95,16 @@ function importar(copia, mudancas) {
     let atual = null;
     try { atual = lstatSync(destino); } catch {}
     if (apagado || atual?.isSymbolicLink()) rmSync(destino, { force: true });
-    if (apagado) continue;
+    if (apagado) { tirarPastasVazias(dirname(destino)); continue; }
     mkdirSync(dirname(destino), { recursive: true });
     writeFileSync(destino, lerDaCopia(copia, p), { mode: 0o644 });
+  }
+}
+
+// Pasta que ficou vazia sai (o Git não guarda pasta; vazia, deixaria de ser página e confundiria o próximo pedido).
+function tirarPastasVazias(pasta) {
+  for (let p = pasta; p.startsWith(`${RAIZ}/`); p = dirname(p)) {
+    try { if (readdirSync(p).length) return; rmdirSync(p); } catch { return; }
   }
 }
 
