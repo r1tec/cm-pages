@@ -27,7 +27,9 @@ pedido. Você não tem o `.env` do site, a chave do GitHub nem a porta do banco,
      canonical e `og:url` do próprio endereço); corrija até responder.
    - O comando que precisar de chave vai falhar: não tente contornar.
 4. Termine gravando `.build/resultado.json`, um JSON só:
-   `{"decisao": "publicar" | "recusado" | "falhou", "detalhe": "<1 frase para quem pediu: o que mudou, ou o motivo>", "trecho": "<opcional: até 120 caracteres de texto novo visível na página, igual ao do index.html>"}`
+   `{"decisao": "publicar" | "recusado" | "falhou", "detalhe": "<1 frase para quem pediu>", "trecho": "<opcional: até 120 caracteres de texto novo visível na página, igual ao do index.html>"}`
+   O `detalhe` de `publicar` diz o que muda na página, como fato ("Troquei o título para X", "A v3 assume o endereço e a
+   antiga fica guardada"): quem pediu lê a frase junto com "publicado", então nunca "está pronta para publicar".
    Pedido ambíguo ou impossível: `recusado`, com o que faltou. Algo quebrou: `falhou`, com o erro.
 - Não instale programa nem escreva fora desta pasta e de /tmp.
 Fim: uma linha (página, decisão, detalhe).
