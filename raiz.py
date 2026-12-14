@@ -341,8 +341,12 @@ def gerar():
 
 
 def ler_env():
+    caminho = os.path.join(RAIZ, '.env')
+    # Servidor: sem .env, as chaves vêm do ambiente da unidade do executor.
+    if not os.path.exists(caminho):
+        return dict(os.environ)
     env = {}
-    for linha in open(os.path.join(RAIZ, '.env'), encoding='utf-8'):
+    for linha in open(caminho, encoding='utf-8'):
         linha = linha.strip()
         if linha and not linha.startswith('#') and '=' in linha:
             k, v = linha.split('=', 1)

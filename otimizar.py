@@ -56,6 +56,10 @@ def reduzir_imagens_por_config(src_dir, assets_dir, hero_path):
         return 0, 0
     reduzidas = economizados = 0
     for uuid, wh in alvos.items():
+        # A chave é o nome da imagem, nunca um caminho (com ../ regravaria imagem de outra página).
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", str(uuid)):
+            print(f"  AVISO: reduzir.json tem chave que não é nome de imagem: {str(uuid)[:40]!r}", file=sys.stderr)
+            continue
         path = os.path.join(assets_dir, f"{uuid}.webp")
         if not os.path.isfile(path):
             print(f"  AVISO: reduzir.json aponta {uuid[:8]} que nao existe.", file=sys.stderr)

@@ -11,6 +11,9 @@ User=paginas
 Group=paginas
 WorkingDirectory=/home/paginas/cm-pages
 Environment=HOME=/home/paginas
+# Chaves do site (FTP, Cloudflare, porta do banco, PageSpeed) num arquivo só do root: entram no ambiente do executor e
+# nunca ficam num arquivo que ele (ou a página que o Chrome dele renderiza) consiga ler.
+EnvironmentFile=/etc/cm-pages/executor.env
 ExecStart=/home/paginas/cm-pages/scripts/servidor/executor.sh
 # Um pedido por rodada; a IA tem até 50 min.
 TimeoutStartSec=60min
@@ -34,3 +37,7 @@ RestrictRealtime=yes
 LockPersonality=yes
 CapabilityBoundingSet=
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+# Rede: internet sim (GitHub, FTP, Cloudflare, a porta do banco, o site); serviços internos do servidor não (o Chrome do
+# executor abre páginas feitas pela IA). O resolvedor de nomes local é a única exceção.
+IPAddressDeny=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10
+IPAddressAllow=127.0.0.53

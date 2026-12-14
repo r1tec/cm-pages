@@ -11,8 +11,8 @@ import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdt
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONF, GUARDADA, OTIMIZADAS, PAGINAS_JSON, RAIZ, antes, base, cancelado, concluir, ehPagina, estadoDe, gitEm, guardar, otimizada,
-  pastasAPublicar, publicar, textoVisivel } from '../pedidos-rai.mjs';
+import { CONF, GUARDADA, OTIMIZADAS, PAGINAS_JSON, RAIZ, antes, base, cancelado, concluir, ehPagina, estadoDe, gitEm, guardar, noHead,
+  otimizada, pastasAPublicar, publicar, textoVisivel } from '../pedidos-rai.mjs';
 
 const MAX = 256 * 1024 * 1024;
 const DECISOES = ['publicar', 'recusado', 'falhou', 'sem_login'];
@@ -71,20 +71,49 @@ export function listarMudancas(copia, repo = RAIZ) {
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 
+// Tipos de arquivo de página (cobrem tudo o que as páginas têm hoje). Código (.py, .pyc, .so, .sh…), arquivo oculto e
+// arquivo sem extensão nunca vêm da IA: o executor roda Python na raiz do repositório, e uma pasta com __init__.pyc
+// viraria código dele.
+const PAGINA_EXT = new Set(['html', 'htm', 'css', 'js', 'json', 'webp', 'jpg', 'jpeg', 'png', 'gif', 'svg', 'avif', 'ico',
+  'woff', 'woff2', 'ttf', 'otf', 'mp4', 'webm', 'pdf', 'md', 'txt']);
 // No servidor a IA só muda páginas (e o paginas.json); código, regras, config e arquivos da raiz nunca vêm dela,
 // em nenhum nível (é o que roda com as chaves ou orienta a próxima rodada). Devolve os motivos de recusa.
-export function validarImportacao({ mudancas, tipoDe, ehPaginaDe }) {
+//   ignorados: caminhos que o Git DO EXECUTOR ignora (um .gitignore da cópia não pode reabrir __pycache__/, .env…);
+//   proibidos: nomes de módulo do Python, recusados como pasta nova; existe: a pasta já existe no executor;
+//   mesmoQue: o .htaccess é cópia exata do da _aprovacao ou da origem (promover, mover, trocar).
+export function validarImportacao({ mudancas, tipoDe, ehPaginaDe, ignorados = new Set(), proibidos = new Set(), existe = () => true, mesmoQue = () => false }) {
   const fora = [];
   for (const { p, apagado } of mudancas) {
     const partes = p.split('/');
+    const nome = partes.at(-1);
     if (p.startsWith('/') || partes.some((s) => s === '' || s === '.' || s === '..' || s === '.git')) { fora.push(`${p} (caminho inválido)`); continue; }
     if (!apagado && tipoDe(p) !== 'arquivo') { fora.push(`${p} (link ou arquivo especial)`); continue; }
     if (p === PAGINAS_JSON) continue;
     if (partes.length < 2 || !ehPaginaDe(partes[0])) { fora.push(`${p} (código, regra ou configuração do site)`); continue; }
     if (GUARDADA.test(partes[0])) { fora.push(`${p} (versão guardada de uma troca: só o executor cria)`); continue; }
-    if (/^\.git/.test(partes.at(-1))) fora.push(`${p} (regra do Git)`);
+    if (/^\.git/.test(nome)) { fora.push(`${p} (regra do Git)`); continue; }
+    if (apagado) continue;
+    if (ignorados.has(p)) { fora.push(`${p} (caminho que o Git do executor ignora)`); continue; }
+    if (!existe(partes[0]) && proibidos.has(partes[0])) { fora.push(`${p} (pasta nova com nome de módulo do Python)`); continue; }
+    if (nome === '.htaccess') { if (!mesmoQue(p)) fora.push(`${p} (.htaccess novo ou mudado: o servidor do site executa; só pelo Mac)`); continue; }
+    const ext = nome.includes('.') ? nome.split('.').pop().toLowerCase() : '';
+    if (nome.startsWith('.') || !PAGINA_EXT.has(ext)) fora.push(`${p} (tipo de arquivo que não é de página)`);
   }
   return fora;
+}
+// Dos caminhos novos da cópia, os que o Git deste repositório ignoraria (rastreado nunca conta como ignorado).
+export function ignoradosNoRepo(caminhos, repo = RAIZ) {
+  if (!caminhos.length) return new Set();
+  try {
+    return new Set(execFileSync('git', ['-C', repo, '-c', 'core.excludesFile=/dev/null', 'check-ignore', '--stdin', '-z'],
+      { input: caminhos.join('\0'), encoding: 'utf8', maxBuffer: MAX, stdio: ['pipe', 'pipe', 'pipe'] }).split('\0').filter(Boolean));
+  } catch (x) { if (x.status === 1) return new Set(); throw x; }
+}
+// Nomes que o Python do executor importaria de uma pasta na raiz: a biblioteca padrão e os scripts .py da raiz.
+function nomesDeModulo() {
+  const nomes = new Set(execFileSync('python3', ['-I', '-c', 'import sys, pkgutil; n = getattr(sys, "stdlib_module_names", None) or {m.name for m in pkgutil.iter_modules()} | set(sys.builtin_module_names); print("\\n".join(n))'], { encoding: 'utf8' }).split('\n').filter(Boolean));
+  for (const f of readdirSync(RAIZ)) if (f.endsWith('.py')) nomes.add(f.slice(0, -3));
+  return nomes;
 }
 const ehPaginaDe = (topo) => ehPagina(topo, existsSync(join(RAIZ, topo)), existsSync(join(RAIZ, topo, 'index.html')));
 
@@ -108,9 +137,10 @@ function tirarPastasVazias(pasta) {
   }
 }
 
-// A rodada começa com a árvore limpa (o executor.sh guarda a sobra antes): desfazer é voltar ao HEAD.
-function desfazer() {
-  git('reset', '-q', '--hard', 'HEAD');
+// A rodada começa com a árvore limpa (o executor.sh guarda a sobra antes): desfazer é voltar ao commit do começo da
+// rodada (na troca, o commit da otimização sai junto se a conferência recusar).
+function desfazer(ref = 'HEAD') {
+  git('reset', '-q', '--hard', ref);
   git('clean', '-fdq');
 }
 // Leva ao commit os caminhos do pedido. Caminho que não está nem na árvore nem no índice (já apagado com `git rm`, ou que
@@ -162,6 +192,7 @@ async function noAr(alvos, trecho) {
 
 // ---------------------------------------------------------------- comandos
 function lerEnv(nome) {
+  if (process.env[nome]) return process.env[nome];
   const f = join(RAIZ, '.env');
   const linha = existsSync(f) ? readFileSync(f, 'utf8').split('\n').find((l) => l.startsWith(`${nome}=`)) : null;
   return linha?.slice(nome.length + 1).trim().replace(/^["']|["']$/g, '') || null;
@@ -192,9 +223,19 @@ async function finalizar(id, copia, rcIa) {
   if (r.decisao === 'sem_login') return fechar('falhou', 'O executor de páginas do servidor está sem o login da IA. Avise o Raphael: ele roda bash scripts/servidor/ligar.sh no Mac.');
   if (r.decisao !== 'publicar') return fechar(r.decisao, r.detalhe);
 
+  const inicio = git('rev-parse', 'HEAD').trim();
   const mudancas = listarMudancas(copia);
   log(`a IA mudou ${mudancas.length} arquivo(s): ${mudancas.slice(0, 20).map((m) => `${m.apagado ? '-' : ''}${m.p}`).join(' ')}`);
-  const fora = validarImportacao({ mudancas, tipoDe: (p) => tipoNaCopia(copia, p), ehPaginaDe });
+  const mesmoQue = (p) => {
+    const [topo, ...resto] = p.split('/');
+    const raiz = base(topo);
+    const candidatos = [...(topo === raiz ? [`${raiz}_aprovacao`] : []), ...(e.origem ? [e.origem] : [])].map((t) => [t, ...resto].join('/'));
+    const atual = lerDaCopia(copia, p).toString('utf8');
+    return candidatos.some((c) => noHead('HEAD', c) === atual);
+  };
+  const fora = validarImportacao({ mudancas, tipoDe: (p) => tipoNaCopia(copia, p), ehPaginaDe,
+    ignorados: ignoradosNoRepo(mudancas.filter((m) => !m.apagado).map((m) => m.p)), proibidos: nomesDeModulo(),
+    existe: (t) => existsSync(join(RAIZ, t)), mesmoQue });
   if (fora.length) {
     return fechar('recusado', `No servidor a IA só muda a página e o paginas.json, e mexeu em ${fora.slice(0, 5).join('; ')}. Código e regras do site ficam com o Raphael.`);
   }
@@ -206,7 +247,7 @@ async function finalizar(id, copia, rcIa) {
       importar(copia, mudancas.filter(daOrigem));
       if (e.otimizar) {
         const o = otimizada(id);
-        if (!o.ok) { desfazer(); return fechar('falhou', `A otimização da versão nova quebrou o texto ou os links: ${o.quebras.slice(0, 3).join('; ')}`); }
+        if (!o.ok) { desfazer(inicio); return fechar('falhou', `A otimização da versão nova quebrou o texto ou os links: ${o.quebras.slice(0, 3).join('; ')}`); }
         commit([e.origem, OTIMIZADAS], `Otimiza ${e.origem} para a troca de ${e.pagina} (pedido do Raí ${id.slice(0, 8)})`);
       }
       guardar(id);
@@ -219,7 +260,7 @@ async function finalizar(id, copia, rcIa) {
     let c;
     try { c = publicar(id); } catch (x) { log(`envio falhou, tento de novo: ${String(x.stderr ?? x.message).trim().slice(0, 300)}`); c = publicar(id); }
     if (!c.publicado) {
-      if (c.fora.length) { desfazer(); return fechar('recusado', `Pediu mexer em ${c.fora.slice(0, 5).join('; ')}, que não cabe neste pedido.`); }
+      if (c.fora.length) { desfazer(inicio); return fechar('recusado', `Pediu mexer em ${c.fora.slice(0, 5).join('; ')}, que não cabe neste pedido.`); }
       return fechar('aguardando_dono', `Precisa do Raphael: ${c.segura.slice(0, 5).join('; ')}`);
     }
     fase = 'enviado';
@@ -233,7 +274,7 @@ async function finalizar(id, copia, rcIa) {
   } catch (x) {
     const msg = String(x.stderr ?? x.message).trim().replace(/\s+/g, ' ').slice(0, 300);
     log(`erro: ${msg}`);
-    if (fase === 'aplicar') desfazer();
+    if (fase === 'aplicar') desfazer(inicio);
     const motivo = { aplicar: 'O executor não conseguiu aplicar a mudança', enviar: 'O envio falhou duas vezes',
       enviado: 'A página foi enviada, mas o registro no Git falhou (avise o Raphael)' }[fase];
     return fechar('falhou', `${motivo}: ${msg}`);

@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 # IA do executor de páginas (usuário Linux `paginas-ia`, unidade cm-pages-ia.service). Só edita uma cópia descartável do
-# site em /var/lib/cm-pages/trabalho/site: não tem o .env do site, a chave do GitHub, a porta do banco nem o estado do
-# pedido. Quem confere, publica, faz commit e push e conclui é o controlador (usuário `paginas`, controlador.mjs).
+# site em /var/lib/cm-pages/trabalho/site: não tem as chaves do site, a chave do GitHub, a porta do banco nem o estado
+# do pedido. Quem confere, publica, faz commit e push e conclui é o controlador (usuário `paginas`, controlador.mjs).
 # Instalado por root em /usr/local/lib/cm-pages/ia.sh pelo instalar.sh (a IA não consegue mudar este arquivo).
 set -uo pipefail
 ENTRADA=/var/lib/cm-pages/entrada
 SITE=/var/lib/cm-pages/trabalho/site
 resultado() { mkdir -p "$SITE/.build" && printf '%s\n' "$1" >"$SITE/.build/resultado.json"; }
 
-rm -rf -- /var/lib/cm-pages/trabalho/site || exit 1
+# Casa e pasta de trabalho limpas a cada pedido: nada que um pedido anterior deixou (memória e histórico do Codex,
+# configuração, ganchos do Git, pacotes do Python) chega a este. Só o login fica.
+cd /home/paginas-ia || exit 1
+find /home/paginas-ia -mindepth 1 -maxdepth 1 ! -name .codex -exec rm -rf -- {} +
+find /home/paginas-ia/.codex -mindepth 1 -maxdepth 1 ! -name auth.json -exec rm -rf -- {} +
+find /var/lib/cm-pages/trabalho -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+
 git clone -q --branch main "$ENTRADA/repo.bundle" "$SITE" || exit 1
 mkdir -p "$SITE/.build"
 cp "$ENTRADA/pedido.json" "$SITE/.build/pedido.json" || exit 1

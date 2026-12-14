@@ -28,5 +28,18 @@ if [ -d /home/paginas/.codex ] && [ ! -e /home/paginas-ia/.codex ]; then
   chown -R paginas-ia:paginas-ia /home/paginas-ia/.codex
   echo "login da IA passado para paginas-ia"
 fi
+# Chaves do site saem do repositório (onde o executor e o Chrome dele leriam) para um arquivo só do root, que a unidade
+# carrega no ambiente. O .env antigo vai para /root (cópia, não apaga).
+install -d -o root -g root -m 700 /etc/cm-pages
+ENV_REPO=/home/paginas/cm-pages/.env
+if [ ! -e /etc/cm-pages/executor.env ]; then
+  [ -f "$ENV_REPO" ] && [ ! -L "$ENV_REPO" ] || { echo "sem $ENV_REPO comum para levar as chaves" >&2; exit 1; }
+  install -o root -g root -m 600 "$ENV_REPO" /etc/cm-pages/executor.env
+fi
+if [ -f "$ENV_REPO" ] && [ ! -L "$ENV_REPO" ]; then
+  mv "$ENV_REPO" "/root/cm-pages-env-antes-$(date +%Y%m%d%H%M%S)"
+  chmod 600 /root/cm-pages-env-antes-*
+  echo "chaves do site agora em /etc/cm-pages/executor.env (cópia do .env antigo em /root)"
+fi
 systemctl daemon-reload
 echo "instalado (relógio: $(systemctl is-enabled cm-pages-executor.timer 2>/dev/null || true))"

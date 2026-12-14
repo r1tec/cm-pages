@@ -84,6 +84,11 @@ echo "$(agora) IA saiu com $rc_ia" >>"$LOG"
 # deixe rodando depois muda o que é conferido.
 rm -rf -- "$HOME/area"
 mkdir -p "$AREA"
+# A pasta da IA tem de ser pasta de verdade (se ela a trocar por um link, o rsync copiaria o que o link aponta).
+if [ ! -d "$TROCA/trabalho/site" ] || [ -L "$TROCA/trabalho/site" ]; then
+  concluir falhou "A IA do servidor deixou a cópia num estado inválido (código $rc_ia). Peça de novo; se repetir, avise o Raphael."
+  exit 0
+fi
 # Sem copiar dono nem permissões especiais (a unidade proíbe o bit setgid das pastas da IA).
 if rsync -rlt --no-D --chmod=D755,F644 --exclude=/.git --exclude=/.env --include=/.build/ --include=/.build/pedido.json \
      --include=/.build/resultado.json --exclude='/.build/*' "$TROCA/trabalho/site/" "$AREA/copia/" >>"$LOG" 2>&1; then

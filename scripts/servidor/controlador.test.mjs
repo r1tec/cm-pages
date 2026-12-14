@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { alvosNoAr, commit, lerResultado, listarMudancas, tipoNaCopia, validarImportacao } from './controlador.mjs';
+import { alvosNoAr, commit, ignoradosNoRepo, lerResultado, listarMudancas, tipoNaCopia, validarImportacao } from './controlador.mjs';
 
 const paginas = new Set(['fsa', 'fsa_aprovacao', 'nova', 'fsa-ate-2026-12']);
 const valida = (mudancas, tipos = {}) => validarImportacao({ mudancas, tipoDe: (p) => tipos[p] ?? 'arquivo', ehPaginaDe: (t) => paginas.has(t) });
@@ -88,6 +88,34 @@ test('resultado da IA: só do pedido certo, sem seguir link, inválido vira null
     assert.equal(lerResultado(copia, id), null, 'pasta .build trocada por link');
     rmSync(fora, { recursive: true });
   } finally { rmSync(copia, { recursive: true, force: true }); }
+});
+
+test('importação: só tipo de arquivo de página; .htaccess só como cópia; nada ignorado; módulo do Python não vira pasta', () => {
+  assert.deepEqual(valida([{ p: 'fsa/assets/a.webp' }, { p: 'fsa/REGRAS.md' }, { p: 'fsa/seo.json' }, { p: 'fsa/assets/f.woff2' }]), []);
+  for (const p of ['fsa/__init__.pyc', 'fsa/__init__.py', 'fsa/x.so', 'fsa/x.pth', 'fsa/x.php', 'fsa/run.sh', 'fsa/LEIAME', 'fsa/.DS_Store']) {
+    assert.match(valida([{ p }])[0] ?? '', /tipo de arquivo/, p);
+  }
+  const v = (m, o) => validarImportacao({ mudancas: m, tipoDe: () => 'arquivo', ehPaginaDe: (t) => paginas.has(t) || t === 'json', ...o });
+  assert.match(v([{ p: 'fsa/.htaccess' }])[0], /htaccess/);
+  assert.deepEqual(v([{ p: 'fsa/.htaccess' }], { mesmoQue: () => true }), []);
+  assert.deepEqual(v([{ p: 'fsa/.htaccess', apagado: true }]), []);
+  assert.match(v([{ p: 'fsa/videos/__pycache__/a.css' }], { ignorados: new Set(['fsa/videos/__pycache__/a.css']) })[0], /ignora/);
+  assert.match(v([{ p: 'json/index.html' }], { proibidos: new Set(['json']), existe: () => false })[0], /módulo do Python/);
+  assert.deepEqual(v([{ p: 'json/index.html' }], { proibidos: new Set(['json']), existe: () => true }), [], 'página que já existe segue');
+});
+
+test('ignorados pelo Git do executor: .gitignore da cópia não reabre __pycache__', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'ign-'));
+  try {
+    mkdirSync(join(repo, 'fsa'));
+    writeFileSync(join(repo, 'fsa', 'index.html'), 'a');
+    writeFileSync(join(repo, '.gitignore'), '__pycache__/\n.env\n');
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: repo });
+    execFileSync('git', ['add', '-A'], { cwd: repo });
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base'], { cwd: repo });
+    assert.deepEqual([...ignoradosNoRepo(['fsa/index.html', 'fsa/videos/__pycache__/.htaccess', 'fsa/novo.css'], repo)], ['fsa/videos/__pycache__/.htaccess']);
+    assert.deepEqual([...ignoradosNoRepo([], repo)], []);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
 });
 
 test('commit da troca: origem já apagada com git rm e .htaccess que não existe não quebram', () => {

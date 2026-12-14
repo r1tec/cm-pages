@@ -102,7 +102,7 @@ function semPaginas(json, slugs) {
 // Pasta que é página: já tem index.html no repositório, ou ainda não existe (página nova) e não é nome do sistema.
 const SISTEMA = new Set(['scripts', 'config', 'docs', 'tests', 'link', 'node_modules']);
 export const ehPagina = (raiz, existe, temIndex) => (existe ? temIndex : !SISTEMA.has(raiz) && !/^[_.]/.test(raiz));
-const EXECUTAVEL = /(^|\/)\.ht|\.(php\d?|phtml|phar|cgi|pl|py|sh|asp|aspx|jsp)$/i;
+const EXECUTAVEL = /(^|\/)\.ht|\.(php\d?|phtml|phar|cgi|pl|py|pyc|pyo|pyd|so|pth|sh|asp|aspx|jsp)$/i;
 const paginaNoRepo = (raiz) => ehPagina(raiz, existsSync(join(RAIZ, raiz)), existsSync(join(RAIZ, raiz, 'index.html')));
 
 const linksDe = (t) => [...new Set(((t ?? '').match(CHECKOUT_URL) ?? []).map((l) => l.replace(/&amp;/g, '&').replace(/[.,;]+$/, '')))];

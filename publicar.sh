@@ -36,15 +36,17 @@ HELP
   exit 0
 fi
 
-# 1) Lê as credenciais do .env
-if [ ! -f .env ]; then
+# 1) Lê as credenciais do .env. No servidor não há .env: a unidade do executor já traz as chaves no ambiente, de um
+#    arquivo só do root (a página que o Chrome do executor renderiza não alcança).
+if [ -f .env ]; then
+  set -a; . ./.env; set +a
+elif [ -z "${FTP_SENHA:-}" ]; then
   echo "Falta o arquivo .env com a senha do FTP." >&2
   echo "Faça uma cópia do modelo e preencha a senha:" >&2
   echo "   cp .env.example .env" >&2
   echo "Depois abra o .env, cole a senha e rode ./publicar.sh de novo." >&2
   exit 1
 fi
-set -a; . ./.env; set +a
 
 # Pasta raiz no servidor (default se o .env não definir)
 : "${FTP_BASE:=/public_html/}"
