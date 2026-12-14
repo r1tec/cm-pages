@@ -24,9 +24,9 @@ pessoa só; fica desligada enquanto o servidor roda (nunca os dois ligados).
 
 - **Dono da plataforma (Raphael):** tudo, inclusive estrutura (servidor, domínio, motor, publicação, raiz do site).
 - **Quem tem `traffic.edit` na empresa (ex.: Benício):** colocar e tirar do ar qualquer página de venda, oferta,
-  funil ou produto: alterar, promover, trocar a versão, mover o conteúdo de um endereço para outro, arquivar e restaurar. Mexe só na
+  funil ou produto: alterar, promover, trocar a versão, desfazer a última troca, mover o conteúdo de um endereço para outro, arquivar e restaurar. Mexe só na
   pasta da página (`<slug>/`, `<slug>_aprovacao/`; no mover e no trocar, apaga a origem; no trocar, cria a
-  `<slug>-ate-AAAA-MM/`) e nas entradas dela em
+  `<slug>-ate-AAAA-MM/`; no desfazer, só devolve igual o que a troca mudou) e nas entradas dela em
   `config/raiz/paginas.json`. Rastreamento da página é livre. Servidor, domínio, motor e código do sistema são só do dono.
 - **Link de compra:** publica sem o dono quando é `https://pay.contemmagia.com.br/c/<slug>` (com `?offer=alt` e
   `utm_*` se houver) e o banco confirma funil e oferta ativos da empresa. Outro link novo, ou página que fica sem
@@ -81,7 +81,12 @@ o motor durante o pedido: `concluir <id> falhou "<erro>"` e avise o Raphael em 1
         antiga ficou.
      5. `git rm -r <origem>` e tire a entrada dela do `paginas.json`, se houver.
      Segurado (`aguardando_dono`): a otimização commitada fica; a troca vira o `.patch`.
-     Voltar à antiga: pedido `restaurar` do `<pagina>`, copiando da pasta `ate` (devolva o `seo.json` do histórico).
+     Voltar à antiga: pedido `desfazer` do `<pagina>`.
+   - **desfazer** («volta como estava»): sem edição nenhuma, `node scripts/servidor/controlador.mjs voltar <id>` faz
+     tudo (no servidor, o executor chama sem acordar a IA): aplica ao contrário o commit da troca (a antiga volta ao
+     endereço oficial com o `seo.json` dela, a nova volta para a origem, a pasta `ate` sai), confere, publica as
+     duas, faz commit e push e conclui. O `pegar` só aceita quando a última mudança da página é a troca do
+     executor e a origem e a `ate` não mudaram depois; senão, recusado com o motivo.
    - **restaurar:** página arquivada volta ao ar. Pasta apagada se recupera do histórico (`git log -- <slug>`);
      devolva a entrada em `config/raiz/paginas.json` se ela existia. Nunca existiu: recusado.
    - **arquivar:** tire a entrada da página de `config/raiz/paginas.json` (se houver). A pasta fica no Git.

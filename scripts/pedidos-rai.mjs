@@ -9,6 +9,7 @@
 //   node scripts/pedidos-rai.mjs antes <id>       (trocar) prepara a versão nova ANTES de otimizar, para comparar
 //   node scripts/pedidos-rai.mjs otimizada <id>   (trocar) compara depois de otimizar e registra em config/otimizadas.json
 //   node scripts/pedidos-rai.mjs guardar <id>     (trocar) copia a página antiga para <pagina>-ate-AAAA-MM (fora do ar)
+//   (desfazer: volta a última troca da página, sem a IA: o controlador do servidor desfaz o commit da troca, confere e publica)
 //   node scripts/pedidos-rai.mjs destino <slug>   o endereço que vira oficial está sem noindex e com canonical/og:url dele?
 //   node scripts/pedidos-rai.mjs publicar <id>    confere e, só se passar, publica pelo publicar.sh
 //   node scripts/pedidos-rai.mjs concluir <id> <publicado|recusado|falhou|aguardando_dono> "<detalhe>" [url]
@@ -25,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const CONF = JSON.parse(readFileSync(join(RAIZ, 'config', 'rai-pedidos.json'), 'utf8'));
 const EMPRESA = CONF.empresa;
-const TIPOS = ['alterar', 'arquivar', 'promover', 'mover', 'trocar', 'restaurar', 'estrutura'];
+const TIPOS = ['alterar', 'arquivar', 'promover', 'mover', 'trocar', 'restaurar', 'estrutura', 'desfazer'];
 // Saída grande: a página empacotada tem quase 3 MB e o padrão do Node (1 MB) estoura com ENOBUFS.
 const MAX = 256 * 1024 * 1024;
 const ESTADOS = ['publicado', 'recusado', 'falhou', 'aguardando_dono'];
@@ -88,6 +89,8 @@ export const base = (slug) => slug.replace(/_aprovacao$/, '');
 // numa `_aprovacao` publica a `_aprovacao`, nunca a principal); sem pasta mudada, o endereço do pedido. Os outros tipos: a principal.
 export function pastasAPublicar(e, mudou, existe = (s) => existsSync(join(RAIZ, s, 'index.html'))) {
   const raiz = base(e.pagina);
+  // Desfazer: a antiga volta ao endereço oficial e a nova volta para onde estava antes da troca (a origem).
+  if (e.tipo === 'desfazer') return [raiz, ...(e.origem && !e.origemFica && existe(e.origem) ? [e.origem] : [])];
   if (e.tipo !== 'alterar' && e.tipo !== 'restaurar') return [raiz];
   const pastas = [raiz, `${raiz}_aprovacao`].filter((s) => mudou.some((p) => p.startsWith(`${s}/`)) && existe(s));
   return pastas.length ? pastas : [e.pagina];
@@ -184,11 +187,11 @@ export function conferirDestino(slug, index, temSeo, dominio = CONF.dominio) {
   return fora;
 }
 
-export function conferirMudancas({ slug, tipo, origem, ate, nivel: n, head, antes, depois, ler, lerAntes, pagina = true, ativo = () => false }) {
+export function conferirMudancas({ slug, tipo, origem, ate, nivel: n, head, antes, depois, ler, lerAntes, lerPai = () => null, pagina = true, ativo = () => false }) {
   const fora = [];
   const segura = [];
   const raiz = base(slug);
-  const deOrigem = tipo === 'mover' || tipo === 'trocar' ? origem : null;
+  const deOrigem = ['mover', 'trocar', 'desfazer'].includes(tipo) ? origem : null;
   if (n !== 'dono' && !pagina) return { fora: [`${raiz}/ não é pasta de página do site`], segura, head };
   const validos = new Map();
   const vale = (l) => { if (!validos.has(l)) validos.set(l, ativo(l)); return validos.get(l); };
@@ -202,6 +205,14 @@ export function conferirMudancas({ slug, tipo, origem, ate, nivel: n, head, ante
       continue;
     }
     const naPasta = p.startsWith(`${raiz}/`) || p.startsWith(`${raiz}_aprovacao/`);
+    // Desfazer só devolve, igual, o que a troca mudou (lerPai: antes da troca): a página, a origem e a cópia guardada.
+    if (tipo === 'desfazer' && p !== PAGINAS_JSON) {
+      const daTroca = [raiz, origem, ate].some((s) => s && p.startsWith(`${s}/`));
+      if (!daTroca || ler(p) !== lerPai(p)) { fora.push(`${p} (desfazer só volta o que a troca mudou, igual a antes dela)`); continue; }
+      if (ler(p) === null) continue;
+      if (/\.(html?|json|js)$/.test(p)) conferirLinks(p, ler(p), lerAntes(p.replace(`${origem}/`, `${raiz}/`)) ?? lerAntes(p));
+      continue;
+    }
     if (p === PAGINAS_JSON) {
       const a = lerAntes(p);
       const d = ler(p);
@@ -226,15 +237,19 @@ export function conferirMudancas({ slug, tipo, origem, ate, nivel: n, head, ante
       if (atual === null) continue;
       // Referência: a versão principal antes do pedido. Página voltando ao ar não tem referência: confere tudo.
       const principal = p.replace(`${raiz}_aprovacao/`, `${raiz}/`);
-      const ref = linksDe(tipo === 'restaurar' ? null : lerAntes(principal) ?? lerAntes(p));
-      const links = linksDe(atual);
-      for (const l of links.filter((x) => !ref.includes(x))) {
-        if (!vale(l)) segura.push(`${p}: link de compra sem funil e oferta ativos da empresa (${l})`);
-      }
-      if (ref.length && !links.length) segura.push(`${p}: a página ficou sem link de compra`);
+      conferirLinks(p, atual, tipo === 'restaurar' ? null : lerAntes(principal) ?? lerAntes(p));
     }
   }
   return { fora, segura, head };
+  // Link de compra que não estava na referência só passa com funil e oferta ativos; página que perdeu todos segura.
+  function conferirLinks(p, atual, referencia) {
+    const ref = linksDe(referencia);
+    const links = linksDe(atual);
+    for (const l of links.filter((x) => !ref.includes(x))) {
+      if (!vale(l)) segura.push(`${p}: link de compra sem funil e oferta ativos da empresa (${l})`);
+    }
+    if (ref.length && !links.length) segura.push(`${p}: a página ficou sem link de compra`);
+  }
 }
 
 // Endereço que ainda não é página do repositório só vira página se estiver livre no site (404). O envio espelha a pasta
@@ -253,6 +268,31 @@ export function destinoOcupado(slugs, temPagina, status, dominio = CONF.dominio)
   return null;
 }
 
+// Desfazer: a última mudança da página tem de ser a troca do executor (commit "… (pedido do Raí <id>: trocar <slug>)"),
+// que só mexe na página, na cópia guardada que ela criou (<slug>-ate-…), na origem que ela apagou e no paginas.json; e a
+// guardada não mudou depois. Origem recriada depois (uma prévia nova da página): a oficial volta e a prévia fica como
+// está (origemFica). Devolve { troca, origem, ate, origemFica? } ou { recusa }.
+export function trocaADesfazer(slug, repo = RAIZ) {
+  const g = (...a) => gitEm(repo, ...a);
+  const ultima = g('log', '-n', '1', '--format=%H%x09%s', '--', `${slug}/`).trim();
+  if (!ultima) return { recusa: `${slug} não tem histórico no site` };
+  const [troca, assunto] = ultima.split('\t');
+  if (!assunto.endsWith(`: trocar ${slug})`)) return { recusa: `a última mudança da ${slug} não foi uma troca de versão (foi: «${assunto.slice(0, 120)}»); diga o que mudar na página` };
+  const mudou = g('show', '--name-status', '--no-renames', '--format=', troca).split('\n').filter(Boolean)
+    .map((l) => { const [st, p] = l.split('\t'); return { st, p, topo: p.split('/')[0] }; });
+  const ates = [...new Set(mudou.filter((m) => m.topo !== slug && GUARDADA.test(m.topo)).map((m) => m.topo))];
+  const origens = [...new Set(mudou.filter((m) => m.p !== PAGINAS_JSON && m.topo !== slug && !GUARDADA.test(m.topo)).map((m) => m.topo))];
+  const [ate] = ates;
+  const [origem] = origens;
+  if (ates.length !== 1 || !ate.startsWith(`${slug}-ate-`) || origens.length !== 1 || !SLUG.test(origem)
+    || mudou.some((m) => (m.topo === ate && m.st !== 'A') || (m.topo === origem && m.st !== 'D'))) {
+    return { recusa: `a troca ${troca.slice(0, 7)} da ${slug} não tem o formato que o executor sabe voltar; peça ao Raphael` };
+  }
+  const depois = (p) => g('log', '-n', '1', '--format=%H', `${troca}..HEAD`, '--', `${p}/`).trim() !== '';
+  if (depois(ate)) return { recusa: `a cópia guardada (${ate}) mudou depois da troca; não dá para voltar sozinho, peça ao Raphael` };
+  return { troca, origem, ate, ...(depois(origem) ? { origemFica: true } : {}) };
+}
+
 // ---------------------------------------------------------------- comandos
 function pegar() {
   for (;;) {
@@ -263,14 +303,17 @@ function pegar() {
     const id = r.pedido_id;
     const slug = String(d.pagina ?? '');
     const n = r.nivel;
-    const origem = d.tipo === 'mover' ? String(d.origem ?? '') : d.tipo === 'trocar' ? String(d.origem || `${slug}_aprovacao`) : undefined;
     const temPagina = (s) => SLUG.test(s) && existsSync(join(RAIZ, s, 'index.html'));
+    const volta = d.tipo === 'desfazer' && SLUG.test(slug) && !GUARDADA.test(slug) && temPagina(slug) ? trocaADesfazer(slug) : null;
+    const origem = d.tipo === 'mover' ? String(d.origem ?? '') : d.tipo === 'trocar' ? String(d.origem || `${slug}_aprovacao`) : volta?.origem;
     let recusa = null;
     if (!SLUG.test(slug)) recusa = 'slug inválida';
     else if (!TIPOS.includes(d.tipo)) recusa = `tipo de pedido desconhecido: ${String(d.tipo).slice(0, 40)}`;
     else if (GUARDADA.test(slug) || GUARDADA.test(origem ?? '')) recusa = 'versão guardada de uma troca não vai ao ar nem é editada';
     else if (d.tipo === 'mover' && (origem === slug || !temPagina(origem))) recusa = 'mover precisa de uma página de origem existente, diferente do destino';
     else if (d.tipo === 'trocar' && (slug.endsWith('_aprovacao') || origem === slug || !temPagina(slug) || !temPagina(origem))) recusa = `trocar precisa do endereço oficial (${slug}) e da versão nova (${origem}) já existentes e diferentes`;
+    else if (d.tipo === 'desfazer' && !volta) recusa = `desfazer precisa da página oficial (${slug}) no site`;
+    else if (volta?.recusa) recusa = volta.recusa;
     else if (!n) recusa = 'quem pediu não tem mais permissão de tráfego nesta empresa';
     else if (d.tipo === 'estrutura' && n !== 'dono') recusa = 'estrutura do site é só com o dono';
     else if (n !== 'dono' && !paginaNoRepo(base(slug))) recusa = `${base(slug)} não é página do site (pasta do sistema)`;
@@ -289,6 +332,7 @@ function pegar() {
       const feita = jaOtimizada(ler(OTIMIZADAS), origem, index);
       Object.assign(estado, { ate, otimizar: !feita, ...(feita ? { otimizada: shaDe(index) } : {}) });
     }
+    if (volta) Object.assign(estado, { troca: volta.troca, ate: volta.ate, ...(volta.origemFica ? { origemFica: true } : {}) });
     if (!etapa(id, 'em_execucao', { nivel: n })) continue; // outra execução já pegou
     mkdirSync(ESTADO_DIR, { recursive: true });
     writeFileSync(join(ESTADO_DIR, `${id}.json`), JSON.stringify(estado, null, 2));
@@ -417,7 +461,7 @@ export function conferirEstado(e, { ativo = linkAtivo } = {}) {
   // Página voltando ao ar sem mudança nenhuma também tem os links conferidos.
   const voltando = e.tipo === 'restaurar' ? git('ls-files', '--', raiz).split('\n').filter(Boolean) : [];
   const r = conferirMudancas({ slug: e.pagina, tipo: e.tipo, origem: e.origem, ate: e.ate, nivel: e.nivel, head: e.head, antes: intactos,
-    depois: [...new Set([...depois, ...voltando])], ler, lerAntes: (p) => noHead(e.head, p), pagina, ativo });
+    depois: [...new Set([...depois, ...voltando])], ler, lerAntes: (p) => noHead(e.head, p), lerPai: (p) => (e.troca ? noHead(`${e.troca}^`, p) : null), pagina, ativo });
   if (e.tipo === 'trocar') r.fora.push(...trocaPronta(e));
   if (['trocar', 'mover', 'promover'].includes(e.tipo)) r.fora.push(...conferirDestino(raiz, ler(`${raiz}/index.html`), existsSync(join(RAIZ, raiz, 'seo.json'))));
   return { ...r, mudou: depois.filter((x) => !intactos.includes(x)), nivel: e.nivel };

@@ -2,10 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { alvosNoAr, commit, ignoradosNoRepo, lerResultado, listarMudancas, tipoNaCopia, validarImportacao } from './controlador.mjs';
+import { alvosNoAr, commit, ignoradosNoRepo, lerResultado, listarMudancas, tipoNaCopia, validarImportacao, voltarArquivos } from './controlador.mjs';
+import { conferirMudancas, noHead, trocaADesfazer } from '../pedidos-rai.mjs';
 
 const paginas = new Set(['fsa', 'fsa_aprovacao', 'nova', 'fsa-ate-2026-12']);
 const valida = (mudancas, tipos = {}) => validarImportacao({ mudancas, tipoDe: (p) => tipos[p] ?? 'arquivo', ehPaginaDe: (t) => paginas.has(t) });
@@ -158,4 +159,40 @@ test('conferência no ar: o que deve responder 200 e o que deve sair (404)', () 
   assert.deepEqual(alvosNoAr({ tipo: 'trocar', pagina: 'fsa', origem: 'fsa2' }, [], existe), [[`${d}/fsa/`, 200], [`${d}/fsa2/`, 404]]);
   assert.deepEqual(alvosNoAr({ tipo: 'mover', pagina: 'fsa', origem: 'velha' }, [], existe), [[`${d}/fsa/`, 200], [`${d}/velha/`, 404]]);
   assert.deepEqual(alvosNoAr({ tipo: 'arquivar', pagina: 'fsa' }, [], existe), [[`${d}/fsa/`, 404]]);
+  assert.deepEqual(alvosNoAr({ tipo: 'desfazer', pagina: 'fsa', origem: 'fsa_aprovacao' }, [], existe), [[`${d}/fsa/`, 200], [`${d}/fsa_aprovacao/`, 200]]);
+  assert.deepEqual(alvosNoAr({ tipo: 'desfazer', pagina: 'fsa', origem: 'fsa_aprovacao', origemFica: true }, [], existe), [[`${d}/fsa/`, 200]]);
+});
+
+test('desfazer: volta igual byte a byte, passa no nível página e deixa a prévia nova como está', () => {
+  const d = mkdtempSync(join(tmpdir(), 'cm-volta-'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d, encoding: 'utf8' });
+  const escrever = (p, c) => { mkdirSync(join(d, p, '..'), { recursive: true }); writeFileSync(join(d, p), c); };
+  const latin1 = Buffer.from([0x6f, 0x6c, 0xe1, 0x0a]); // "olá" em latin-1: não é UTF-8 válido
+  const lerDisco = (p) => { try { return readFileSync(join(d, p), 'utf8'); } catch { return null; } };
+  try {
+    g('init', '-q');
+    escrever('bce/index.html', 'antiga'); escrever('bce/seo.json', '{}'); escrever('bce/velho.txt', latin1); escrever('bce/a.png', Buffer.from([0, 1, 2, 255]));
+    escrever('bce_aprovacao/index.html', 'nova');
+    g('add', '.'); g('commit', '-qm', 'base');
+    escrever('bce-ate-2026-12/index.html', 'antiga'); escrever('bce/index.html', 'nova');
+    g('rm', '-q', 'bce/seo.json', 'bce/velho.txt', 'bce/a.png'); g('rm', '-rq', 'bce_aprovacao'); g('add', '-A');
+    g('commit', '-qm', 'A nova assume (pedido do Raí abcd1234: trocar bce)');
+    const e = { tipo: 'desfazer', pagina: 'bce', ...trocaADesfazer('bce', d) };
+    const r = voltarArquivos(e, d);
+    assert.equal(r.ok, true);
+    assert.deepEqual([...readFileSync(join(d, 'bce/velho.txt'))], [...latin1]);
+    const head = g('rev-parse', 'HEAD').trim();
+    const c = conferirMudancas({ slug: 'bce', tipo: 'desfazer', origem: e.origem, ate: e.ate, nivel: 'pagina', head, antes: [], depois: r.tocados,
+      ler: lerDisco, lerAntes: (p) => noHead(head, p, d), lerPai: (p) => noHead(`${e.troca}^`, p, d) });
+    assert.deepEqual(c, { fora: [], segura: [], head });
+    assert.equal(lerDisco('bce_aprovacao/index.html'), 'nova');
+    g('reset', '-q', '--hard');
+    // Prévia nova depois da troca: a oficial volta, a prévia fica.
+    escrever('bce_aprovacao/index.html', 'outra prévia'); g('add', '-A'); g('commit', '-qm', 'prévia (pedido do Raí ef012345: alterar bce_aprovacao)');
+    const e2 = { tipo: 'desfazer', pagina: 'bce', ...trocaADesfazer('bce', d) };
+    assert.equal(e2.origemFica, true);
+    assert.equal(voltarArquivos(e2, d).ok, true);
+    assert.equal(lerDisco('bce/index.html'), 'antiga');
+    assert.equal(lerDisco('bce_aprovacao/index.html'), 'outra prévia');
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });

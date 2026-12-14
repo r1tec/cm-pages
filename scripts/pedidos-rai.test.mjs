@@ -2,10 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compararBuilds, destinoOcupado, pastasAPublicar, rodadaDesde, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe } from './pedidos-rai.mjs';
+import { compararBuilds, destinoOcupado, pastasAPublicar, rodadaDesde, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe, trocaADesfazer } from './pedidos-rai.mjs';
 
 const paginas = (extra) => JSON.stringify({ grupos: [{ titulo: 'A', paginas: [{ slug: 'drb', nome: 'D' }, ...extra] }] });
 const caso = (nivel, depois, arquivos = {}, antigos = {}) => conferirMudancas({
@@ -177,4 +177,47 @@ test('página nova só sobre endereço livre no site: pasta antiga ou do WordPre
   assert.match(destinoOcupado(['wp-content'], tem, st), /406/);
   assert.match(destinoOcupado(['antiga_aprovacao', 'antiga'], tem, st), /antiga\/ já responde/);
   assert.match(destinoOcupado(['fora'], tem, st), /não pôde ser conferido/);
+});
+
+test('desfazer: só volta, igual a antes da troca, a página, a origem e a cópia guardada', () => {
+  const volta = { tipo: 'desfazer', origem: 'bce_aprovacao', ate: 'bce-ate-2026-12' };
+  const pai = { 'bce/index.html': html('bce'), 'bce_aprovacao/index.html': html('novo'), 'bce/seo.json': '{"t":1}' };
+  const lerPai = (p) => pai[p] ?? null;
+  const antes = { 'bce/index.html': html('novo'), 'bce-ate-2026-12/index.html': html('bce') };
+  const certo = { 'bce/index.html': html('bce'), 'bce/seo.json': '{"t":1}', 'bce_aprovacao/index.html': html('novo'), 'bce-ate-2026-12/index.html': null };
+  assert.deepEqual(compra(certo, antes, { ...volta, lerPai }), { fora: [], segura: [], head: 'x' });
+  // Conteúdo diferente do de antes da troca, ou fora das três pastas: fora.
+  assert.deepEqual(compra({ 'bce/index.html': html('outro'), 'drb/index.html': 'x' }, antes, { ...volta, lerPai }).fora.map((f) => f.split(' ')[0]), ['bce/index.html', 'drb/index.html']);
+  // A versão que volta com link de funil desligado segura (o dono confere).
+  const desligado = { 'bce/index.html': html('desligado') };
+  assert.equal(compra(desligado, antes, { ...volta, lerPai: (p) => desligado[p] ?? null }).segura.length, 1);
+});
+
+test('desfazer: acha a última troca, recusa o que mudou depois e volta igual (binário incluso)', () => {
+  const d = mkdtempSync(join(tmpdir(), 'rai-'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d, encoding: 'utf8' });
+  const escrever = (p, c) => { mkdirSync(join(d, p, '..'), { recursive: true }); writeFileSync(join(d, p), c); };
+  try {
+    g('init', '-q');
+    escrever('bce/index.html', 'antiga'); escrever('bce/seo.json', '{}'); escrever('bce/a.png', Buffer.from([0, 1, 2, 255]));
+    escrever('bce_aprovacao/index.html', 'nova'); escrever('bce_aprovacao/b.png', Buffer.from([9, 0, 9]));
+    g('add', '.'); g('commit', '-qm', 'base');
+    assert.match(trocaADesfazer('bce', d).recusa, /não foi uma troca/);
+    // A troca do executor: a nova assume, a antiga fica guardada, a origem sai.
+    escrever('bce-ate-2026-12/index.html', 'antiga'); escrever('bce-ate-2026-12/a.png', Buffer.from([0, 1, 2, 255]));
+    escrever('bce/index.html', 'nova'); g('rm', '-q', 'bce/seo.json', 'bce/a.png'); escrever('bce/b.png', Buffer.from([9, 0, 9]));
+    g('rm', '-rq', 'bce_aprovacao'); g('add', '-A'); g('commit', '-qm', 'A nova assume (pedido do Raí abcd1234: trocar bce)');
+    const troca = g('rev-parse', 'HEAD').trim();
+    assert.deepEqual(trocaADesfazer('bce', d), { troca, origem: 'bce_aprovacao', ate: 'bce-ate-2026-12' });
+    // Origem recriada depois (prévia nova): a oficial ainda volta, a prévia fica. Página mudada depois: não volta sozinho.
+    escrever('bce_aprovacao/index.html', 'outra prévia'); g('add', '-A'); g('commit', '-qm', 'prévia nova (pedido do Raí ef012345: alterar bce_aprovacao)');
+    assert.deepEqual(trocaADesfazer('bce', d), { troca, origem: 'bce_aprovacao', ate: 'bce-ate-2026-12', origemFica: true });
+    escrever('bce/index.html', 'nova 2'); g('add', '-A'); g('commit', '-qm', 'título (pedido do Raí 99999999: alterar bce)');
+    assert.match(trocaADesfazer('bce', d).recusa, /não foi uma troca/);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('desfazer: publica a oficial e a origem que voltou', () => {
+  const existe = (s) => ['bce', 'bce_aprovacao'].includes(s);
+  assert.deepEqual(pastasAPublicar({ tipo: 'desfazer', pagina: 'bce', origem: 'bce_aprovacao' }, [], existe), ['bce', 'bce_aprovacao']);
 });

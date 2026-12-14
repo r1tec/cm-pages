@@ -69,9 +69,23 @@ id="$(printf '%s' "$pedido" | id_de)"
 [ -n "$id" ] || exit 0  # fila vazia: os que havia eram cancelados ou recusados no pegar
 echo "$(agora) pedido $id" >>"$LOG"
 concluir() { node scripts/pedidos-rai.mjs concluir "$id" "$1" "$2" >>"$LOG" 2>&1; }
+# Pedido pego e não concluído (o controlador quebrou no meio): volta como falhou.
+fechar_abertos() {
+  for aberto in $(node scripts/pedidos-rai.mjs abertos "$inicio" 2>>"$LOGS/erros.log"); do
+    echo "$(agora) pedido $aberto ficou sem concluir: devolvo como falhou" >>"$LOGS/erros.log"
+    node scripts/pedidos-rai.mjs concluir "$aberto" falhou "O executor do servidor parou antes de terminar este pedido ($1). Peça de novo." >>"$LOGS/erros.log" 2>&1
+  done
+}
+tipo="$(printf '%s' "$pedido" | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>process.stdout.write(JSON.parse(s).tipo))')"
 
-if [ "$(printf '%s' "$pedido" | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>process.stdout.write(JSON.parse(s).tipo))')" = estrutura ]; then
+if [ "$tipo" = estrutura ]; then
   concluir recusado "Estrutura do site não muda pelo servidor (a IA daqui só edita páginas). Peça ao Claude no Mac."
+  exit 0
+fi
+# Desfazer a última troca não edita nada: o controlador volta o commit da troca, confere e publica, sem acordar a IA.
+if [ "$tipo" = desfazer ]; then
+  node scripts/servidor/controlador.mjs voltar "$id" >>"$LOG" 2>&1
+  fechar_abertos "ao voltar a versão"
   exit 0
 fi
 if ! node scripts/servidor/controlador.mjs entregar "$id" "$TROCA/entrada" >>"$LOG" 2>&1; then
@@ -96,9 +110,5 @@ if rsync -rlt --no-D --chmod=D755,F644 --exclude=/.git --exclude=/.env --include
 else
   concluir falhou "O executor do servidor não conseguiu ler o que a IA fez (código $rc_ia). Peça de novo; se repetir, avise o Raphael."
 fi
-# Pedido pego e não concluído (o controlador quebrou no meio): volta como falhou.
-for aberto in $(node scripts/pedidos-rai.mjs abertos "$inicio" 2>>"$LOGS/erros.log"); do
-  echo "$(agora) pedido $aberto ficou sem concluir: devolvo como falhou" >>"$LOGS/erros.log"
-  node scripts/pedidos-rai.mjs concluir "$aberto" falhou "O executor do servidor parou antes de terminar este pedido (código $rc_ia). Peça de novo." >>"$LOGS/erros.log" 2>&1
-done
+fechar_abertos "código $rc_ia"
 find "$LOGS" -name '*.log*' -mtime +30 -delete

@@ -6,6 +6,7 @@
 // dentro da cópia da IA (a configuração dela rodaria com as chaves): compara pelo Git DESTE repositório.
 //   node scripts/servidor/controlador.mjs entregar <id> <pasta de entrada>
 //   node scripts/servidor/controlador.mjs finalizar <id> <cópia da IA> [código de saída da IA]
+//   node scripts/servidor/controlador.mjs voltar <id>     (desfazer: sem a IA, desfaz o commit da troca, confere e publica)
 import { execFileSync } from 'node:child_process';
 import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -175,6 +176,7 @@ export function alvosNoAr(e, mudou, existe = (s) => existsSync(join(RAIZ, s, 'in
   const alvos = pastasAPublicar(e, mudou, existe).map((s) => [`${d}/${s}/`, 200]);
   if (e.tipo === 'promover') alvos.push([`${d}/${raiz}_aprovacao/`, 404]);
   if (e.tipo === 'trocar') alvos.push([`${d}/${e.origem}/`, 404]);
+  if (e.tipo === 'desfazer' && !existe(e.origem)) alvos.push([`${d}/${e.origem}/`, 404]);
   if (e.tipo === 'mover' && !existe(e.origem)) alvos.push([`${d}/${e.origem}/`, 404]);
   return alvos;
 }
@@ -289,13 +291,74 @@ async function finalizar(id, copia, rcIa) {
   }
 }
 
+// Aplica ao contrário, no índice e na árvore, o commit da troca: a página e a cópia guardada sempre; a origem só se
+// ninguém a recriou depois (a prévia nova fica como está). Lido como bytes (texto fora de UTF-8 volta igual) e conferido
+// byte a byte com o de antes da troca. { ok, tocados } ou { ok: false, conflito, erro }.
+export function voltarArquivos(e, repo = RAIZ) {
+  const pastas = [`${e.pagina}/`, `${e.ate}/`, ...(e.origemFica ? [] : [`${e.origem}/`])];
+  const patch = execFileSync('git', ['show', '--binary', '--no-renames', '--format=', e.troca, '--', ...pastas, PAGINAS_JSON],
+    { cwd: repo, maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'] });
+  try { execFileSync('git', ['apply', '-R', '--index', '--whitespace=nowarn'], { cwd: repo, input: patch, maxBuffer: MAX, stdio: ['pipe', 'pipe', 'pipe'] }); }
+  catch (x) { return { ok: false, conflito: true, erro: String(x.stderr ?? x.message).trim().slice(0, 300) }; }
+  try { execFileSync('git', ['diff', '--cached', '--quiet', `${e.troca}^`, '--', ...pastas], { cwd: repo, stdio: 'ignore' }); }
+  catch { return { ok: false, conflito: false, erro: 'o que voltou não é igual ao de antes da troca' }; }
+  return { ok: true, tocados: gitEm(repo, 'diff', '--cached', '--name-only', '--no-renames', 'HEAD').split('\n').filter(Boolean) };
+}
+
+// Desfazer a última troca ("volta como estava"): nada a editar, então sem a IA. Aplica ao contrário o commit da troca
+// (a antiga volta ao endereço oficial com o seo.json dela, a nova volta para a origem e a cópia guardada sai), e daí
+// segue como os outros pedidos: conferência pelo nível de quem pediu, envio, conferência no ar, commit e push.
+async function voltar(id) {
+  const e = estadoDe(id);
+  if (e.tipo !== 'desfazer' || !e.troca) throw new Error(`pedido ${id} não é de desfazer`);
+  if (git('symbolic-ref', '--short', 'HEAD').trim() !== 'main') throw new Error('o executor não está na main');
+  const fechar = (estado, detalhe, url) => { concluir(id, estado, detalhe, url); log(`concluído ${estado}: ${detalhe}`); };
+  if (cancelado(id)) { log(`pedido ${id} cancelado antes de voltar: nada feito`); return; }
+  const inicio = git('rev-parse', 'HEAD').trim();
+  let fase = 'aplicar';
+  try {
+    const v = voltarArquivos(e);
+    if (!v.ok) {
+      log(`desfazer ${e.troca.slice(0, 7)} não aplicou: ${v.erro}`);
+      desfazer(inicio);
+      return v.conflito ? fechar('recusado', `A ${e.pagina} mudou depois da troca no mesmo ponto; não dá para voltar sozinho. Diga o que mudar na página.`)
+        : fechar('falhou', `O executor não conseguiu voltar a versão igual à de antes: ${v.erro}. Avise o Raphael.`);
+    }
+    const { tocados } = v;
+    log(`desfazer ${e.troca.slice(0, 7)}: ${tocados.length} arquivo(s) de volta`);
+    fase = 'enviar';
+    let c;
+    try { c = publicar(id); } catch (x) { log(`envio falhou, tento de novo: ${String(x.stderr ?? x.message).trim().slice(0, 300)}`); c = publicar(id); }
+    if (!c.publicado) {
+      if (c.fora.length) { desfazer(inicio); return fechar('recusado', `Voltar a versão mexeria em ${c.fora.slice(0, 5).join('; ')}, que não cabe neste pedido.`); }
+      return fechar('aguardando_dono', `Precisa do Raphael: ${c.segura.slice(0, 5).join('; ')}`);
+    }
+    fase = 'enviado';
+    const alvos = alvosNoAr(e, c.mudou);
+    const { problemas } = await noAr(alvos);
+    commit([...tocados, '.htaccess'], `Volta ${e.pagina} à versão de antes da troca ${e.troca.slice(0, 7)} (pedido do Raí ${id.slice(0, 8)}: desfazer ${e.pagina})`);
+    subir();
+    if (problemas.length) return fechar('falhou', `Enviado, mas ${problemas.join('; ')}. Confira a página.`);
+    const nova = e.origemFica ? ` A prévia ${CONF.dominio}/${e.origem}/ continua como está.` : ` A versão nova voltou para ${CONF.dominio}/${e.origem}/.`;
+    return fechar('publicado', `A ${e.pagina} voltou à versão de antes da troca.${nova}`, alvos[0][0]);
+  } catch (x) {
+    const msg = String(x.stderr ?? x.message).trim().replace(/\s+/g, ' ').slice(0, 300);
+    log(`erro: ${msg}`);
+    if (fase === 'aplicar') desfazer(inicio);
+    const motivo = { aplicar: 'O executor não conseguiu voltar a versão', enviar: 'O envio falhou duas vezes',
+      enviado: 'A página foi enviada, mas o registro no Git falhou (avise o Raphael)' }[fase];
+    return fechar('falhou', `${motivo}: ${msg}`);
+  }
+}
+
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 if (isMain) {
   const [cmd, id, arg, rc] = process.argv.slice(2);
   try {
     if (cmd === 'entregar' && id && arg) entregar(id, arg);
     else if (cmd === 'finalizar' && id && arg) await finalizar(id, arg, rc ?? '?');
-    else { console.error('uso: entregar <id> <pasta de entrada> | finalizar <id> <cópia da IA> [código da IA]'); process.exit(64); }
+    else if (cmd === 'voltar' && id) await voltar(id);
+    else { console.error('uso: entregar <id> <pasta de entrada> | finalizar <id> <cópia da IA> [código da IA] | voltar <id>'); process.exit(64); }
   } catch (x) {
     console.error(`FALHOU ${cmd}: ${String(x.stderr ?? x.message).trim()}`);
     process.exit(1);
