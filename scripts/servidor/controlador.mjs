@@ -76,6 +76,11 @@ export function listarMudancas(copia, repo = RAIZ) {
 // viraria código dele.
 const PAGINA_EXT = new Set(['html', 'htm', 'css', 'js', 'json', 'webp', 'jpg', 'jpeg', 'png', 'gif', 'svg', 'avif', 'ico',
   'woff', 'woff2', 'ttf', 'otf', 'mp4', 'webm', 'pdf', 'md', 'txt']);
+// Nomes que as páginas usam hoje (624 páginas conferidas em 14/12): caminho só com estes caracteres, pasta sem ponto,
+// arquivo com um ponto só.
+const CARACTERES_OK = /^[A-Za-z0-9@_./-]+$/;
+const PASTA_OK = /^[A-Za-z0-9@_-]+$/;
+const NOME_OK = /^[A-Za-z0-9@_-]+\.[A-Za-z0-9]+$/;
 // No servidor a IA só muda páginas (e o paginas.json); código, regras, config e arquivos da raiz nunca vêm dela,
 // em nenhum nível (é o que roda com as chaves ou orienta a próxima rodada). Devolve os motivos de recusa.
 //   ignorados: caminhos que o Git DO EXECUTOR ignora (um .gitignore da cópia não pode reabrir __pycache__/, .env…);
@@ -86,6 +91,8 @@ export function validarImportacao({ mudancas, tipoDe, ehPaginaDe, ignorados = ne
   for (const { p, apagado } of mudancas) {
     const partes = p.split('/');
     const nome = partes.at(-1);
+    // O nome segue até o FTP (lftp), que é protocolo de texto: quebra de linha ou outro caractere viraria comando lá.
+    if (!CARACTERES_OK.test(p)) { fora.push(`${JSON.stringify(p)} (nome com caractere fora de letra sem acento, número, @, _, - e ponto)`); continue; }
     if (p.startsWith('/') || partes.some((s) => s === '' || s === '.' || s === '..' || s === '.git')) { fora.push(`${p} (caminho inválido)`); continue; }
     if (!apagado && tipoDe(p) !== 'arquivo') { fora.push(`${p} (link ou arquivo especial)`); continue; }
     if (p === PAGINAS_JSON) continue;
@@ -95,9 +102,10 @@ export function validarImportacao({ mudancas, tipoDe, ehPaginaDe, ignorados = ne
     if (apagado) continue;
     if (ignorados.has(p)) { fora.push(`${p} (caminho que o Git do executor ignora)`); continue; }
     if (!existe(partes[0]) && proibidos.has(partes[0])) { fora.push(`${p} (pasta nova com nome de módulo do Python)`); continue; }
+    if (!partes.slice(0, -1).every((s) => PASTA_OK.test(s))) { fora.push(`${p} (pasta com ponto no nome)`); continue; }
     if (nome === '.htaccess') { if (!mesmoQue(p)) fora.push(`${p} (.htaccess novo ou mudado: o servidor do site executa; só pelo Mac)`); continue; }
-    const ext = nome.includes('.') ? nome.split('.').pop().toLowerCase() : '';
-    if (nome.startsWith('.') || !PAGINA_EXT.has(ext)) fora.push(`${p} (tipo de arquivo que não é de página)`);
+    // Um ponto só: "x.php.html" rodaria como PHP numa hospedagem com AddHandler.
+    if (!NOME_OK.test(nome) || !PAGINA_EXT.has(nome.split('.').pop().toLowerCase())) fora.push(`${p} (tipo de arquivo que não é de página, oculto ou com mais de um ponto)`);
   }
   return fora;
 }

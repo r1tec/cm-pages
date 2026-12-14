@@ -237,6 +237,22 @@ export function conferirMudancas({ slug, tipo, origem, ate, nivel: n, head, ante
   return { fora, segura, head };
 }
 
+// Endereço que ainda não é página do repositório só vira página se estiver livre no site (404). O envio espelha a pasta
+// com --delete: uma pasta que já existe lá fora do Git (WordPress da raiz, pasta antiga) seria apagada sem volta.
+export function statusNoSite(slug, dominio = CONF.dominio) {
+  try {
+    return execFileSync('curl', ['-s', '-o', '/dev/null', '-w', '%{http_code}', '--max-time', '20', '-A', 'Mozilla/5.0 (cm-pages)',
+      `${dominio}/${slug}/?v=${Date.now()}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch { return null; }
+}
+export function destinoOcupado(slugs, temPagina, status, dominio = CONF.dominio) {
+  for (const s of [...new Set(slugs)].filter((x) => !temPagina(x))) {
+    const st = status(s);
+    if (st !== '404') return `${dominio}/${s}/ ${st && st !== '000' ? `já responde no site (${st})` : 'não pôde ser conferido no site'} e não é página do repositório; publicar ali apagaria o que existe lá. Só pelo Mac, com o Raphael.`;
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------- comandos
 function pegar() {
   for (;;) {
@@ -259,6 +275,8 @@ function pegar() {
     else if (d.tipo === 'estrutura' && n !== 'dono') recusa = 'estrutura do site é só com o dono';
     else if (n !== 'dono' && !paginaNoRepo(base(slug))) recusa = `${base(slug)} não é página do site (pasta do sistema)`;
     else if (n !== 'dono' && d.tipo === 'trocar' && !paginaNoRepo(origem)) recusa = `${origem} não é página do site (pasta do sistema)`;
+    else if (['arquivar', 'restaurar'].includes(d.tipo) && !temPagina(base(slug))) recusa = `${base(slug)} não é página do repositório (arquivar e voltar ao ar só valem para página que está nele)`;
+    else if (['alterar', 'promover', 'mover'].includes(d.tipo)) recusa = destinoOcupado([slug, base(slug)], temPagina, statusNoSite);
     if (recusa) { etapa(id, 'recusado', { detalhe: recusa }); continue; }
     // Fotografia antes de reservar: se ela falhar, o pedido continua na fila em vez de ficar preso "em execução".
     const estado = { pedido_id: id, tipo: d.tipo, pagina: slug, origem, pedido: d.pedido, nivel: n, quem: r.user_email, pedido_em: r.created_at, pego_em: new Date().toISOString(),

@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compararBuilds, pastasAPublicar, rodadaDesde, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe } from './pedidos-rai.mjs';
+import { compararBuilds, destinoOcupado, pastasAPublicar, rodadaDesde, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe } from './pedidos-rai.mjs';
 
 const paginas = (extra) => JSON.stringify({ grupos: [{ titulo: 'A', paginas: [{ slug: 'drb', nome: 'D' }, ...extra] }] });
 const caso = (nivel, depois, arquivos = {}, antigos = {}) => conferirMudancas({
@@ -163,4 +163,18 @@ test('rodada do servidor: pedido pego e não concluído volta como aberto; o de 
   ];
   assert.deepEqual(rodadaDesde(estados, desde), { pegos: ['b', 'c'], abertos: ['c'] });
   assert.deepEqual(rodadaDesde([], desde), { pegos: [], abertos: [] });
+});
+
+test('página nova só sobre endereço livre no site: pasta antiga ou do WordPress não é apagada pelo envio', () => {
+  const repo = new Set(['fsa', 'bce_aprovacao']);
+  const tem = (s) => repo.has(s);
+  const site = { 'wp-admin': '410', 'wp-content': '406', antiga: '200', nova: '404', nova_aprovacao: '404', bce: '404', fora: null };
+  const st = (s) => (s in site ? site[s] : '404');
+  assert.equal(destinoOcupado(['fsa', 'fsa'], tem, () => { throw new Error('página do repo não se consulta'); }), null);
+  assert.equal(destinoOcupado(['nova_aprovacao', 'nova'], tem, st), null);
+  assert.equal(destinoOcupado(['bce_aprovacao', 'bce'], tem, st), null, 'promover para endereço livre segue');
+  assert.match(destinoOcupado(['wp-admin', 'wp-admin'], tem, st, 'https://x'), /^https:\/\/x\/wp-admin\/ já responde no site \(410\)/);
+  assert.match(destinoOcupado(['wp-content'], tem, st), /406/);
+  assert.match(destinoOcupado(['antiga_aprovacao', 'antiga'], tem, st), /antiga\/ já responde/);
+  assert.match(destinoOcupado(['fora'], tem, st), /não pôde ser conferido/);
 });

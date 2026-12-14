@@ -21,6 +21,9 @@ UMask=0027
 KillMode=control-group
 NoNewPrivileges=yes
 PrivateTmp=yes
+# /dev/shm própria e vazia a cada pedido: a do servidor é gravável e sobrevive entre rodadas (a IA guardaria ali
+# configuração para o pedido seguinte).
+TemporaryFileSystem=/dev/shm:mode=1777,nosuid,nodev
 PrivateDevices=yes
 ProtectSystem=strict
 ProtectHome=tmpfs

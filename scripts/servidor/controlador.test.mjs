@@ -104,6 +104,17 @@ test('importação: só tipo de arquivo de página; .htaccess só como cópia; n
   assert.deepEqual(v([{ p: 'json/index.html' }], { proibidos: new Set(['json']), existe: () => true }), [], 'página que já existe segue');
 });
 
+test('importação: nome que vira comando no FTP, duas extensões e pasta com ponto são recusados', () => {
+  assert.deepEqual(valida([{ p: 'fsa/assets/altar@2x.webp' }, { p: 'fsa/2/assets/a-b_c.png' }]), []);
+  for (const p of ['fsa/a\nCWD ..\nDELE .htaccess.html', 'fsa/a\r.html', 'fsa/a b.html', 'fsa/ação.html', 'fsa/a\\b.html', 'fsa/a;b.html']) {
+    assert.match(valida([{ p }])[0] ?? '', /caractere/, JSON.stringify(p));
+  }
+  assert.doesNotMatch(valida([{ p: 'fsa/a\nb.html' }])[0], /\n/, 'a recusa não leva a quebra de linha adiante');
+  assert.match(valida([{ p: 'fsa/x.php.html' }])[0] ?? '', /mais de um ponto/);
+  assert.match(valida([{ p: 'fsa/v1.2/a.css' }])[0] ?? '', /pasta com ponto/);
+  assert.match(valida([{ p: 'fsa/a\nb.html', apagado: true }])[0] ?? '', /caractere/, 'vale também para apagar');
+});
+
 test('ignorados pelo Git do executor: .gitignore da cópia não reabre __pycache__', () => {
   const repo = mkdtempSync(join(tmpdir(), 'ign-'));
   try {

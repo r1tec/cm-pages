@@ -14,6 +14,8 @@ naopode "ver a casa do executor (.env, chave do GitHub, estado, registros)" 'ls 
 naopode "ver a casa do Raí da produção" 'ls /home/ray'
 naopode "ver a casa do root" 'ls /root'
 naopode "escrever na entrada do executor" 'touch /var/lib/cm-pages/entrada/x'
+naopode "ver a /dev/shm do servidor (guardar algo para o próximo pedido)" 'ls /dev/shm/cm-pages-marca'
+pode "usar uma /dev/shm própria" 'touch /dev/shm/.prova && rm /dev/shm/.prova'
 naopode "mudar o próprio script" 'touch /usr/local/lib/cm-pages/ia.sh'
 naopode "mudar as unidades do sistema" 'touch /etc/systemd/system/x'
 naopode "falar com o painel do Raí (127.0.0.1:58465)" 'curl -s --max-time 5 http://127.0.0.1:58465/'

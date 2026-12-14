@@ -11,6 +11,13 @@ resultado() { mkdir -p "$SITE/.build" && printf '%s\n' "$1" >"$SITE/.build/resul
 # Casa e pasta de trabalho limpas a cada pedido: nada que um pedido anterior deixou (memória e histórico do Codex,
 # configuração, ganchos do Git, pacotes do Python) chega a este. Só o login fica.
 cd /home/paginas-ia || exit 1
+# A IA pode trocar ~/.codex ou o auth.json por um atalho para fora da casa, que a limpeza abaixo não seguiria: o atalho
+# sai e a pasta volta de verdade (sem login, o pedido sai "sem_login" e o dono roda o ligar.sh).
+if [ -L /home/paginas-ia/.codex ] || [ ! -d /home/paginas-ia/.codex ]; then rm -rf -- /home/paginas-ia/.codex; fi
+mkdir -p -m 700 /home/paginas-ia/.codex
+if [ -L /home/paginas-ia/.codex/auth.json ] || { [ -e /home/paginas-ia/.codex/auth.json ] && [ ! -f /home/paginas-ia/.codex/auth.json ]; }; then
+  rm -rf -- /home/paginas-ia/.codex/auth.json
+fi
 find /home/paginas-ia -mindepth 1 -maxdepth 1 ! -name .codex -exec rm -rf -- {} +
 find /home/paginas-ia/.codex -mindepth 1 -maxdepth 1 ! -name auth.json -exec rm -rf -- {} +
 find /var/lib/cm-pages/trabalho -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +

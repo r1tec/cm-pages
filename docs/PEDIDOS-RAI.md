@@ -12,6 +12,7 @@ da edge `team-agent` confere a permissão de quem pede e grava o pedido na Audit
   `/var/lib/cm-pages/trabalho/site`, seguindo `scripts/servidor/prompt-ia.md`. Não vê o `.env`, a chave, o estado do
   pedido nem a casa dos outros usuários, e não alcança os serviços internos do servidor. O executor só pode acordá-la.
 Estrutura do site (tipo `estrutura`) não roda no servidor: é recusada com o aviso de fazer pelo Mac.
+Página nova (alterar, promover ou mover para um endereço que não é página do repositório) só entra se o endereço responder 404 no site: o envio espelha a pasta com `--delete` e apagaria o que já existe lá fora do Git (WordPress da raiz, pasta antiga). Arquivar e voltar ao ar só valem para página que está no repositório. Vale no Mac e no servidor, em todos os níveis.
 O script fala com o banco só pela porta `site-pages-executor` (chave da máquina `PAGINAS_EXECUTOR_KEY` no `.env`;
 o servidor guarda só o hash, e a empresa vem da chave). Instalar ou atualizar a parte do sistema (usuário, unidades,
 regra do polkit): `scripts/servidor/instalar.sh`, como root, com os arquivos do Mac; prova da fronteira:
