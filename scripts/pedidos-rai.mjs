@@ -320,6 +320,8 @@ function pegar() {
     else if (n !== 'dono' && d.tipo === 'trocar' && !paginaNoRepo(origem)) recusa = `${origem} não é página do site (pasta do sistema)`;
     else if (['arquivar', 'restaurar'].includes(d.tipo) && !temPagina(base(slug))) recusa = `${base(slug)} não é página do repositório (arquivar e voltar ao ar só valem para página que está nele)`;
     else if (['alterar', 'promover', 'mover'].includes(d.tipo)) recusa = destinoOcupado([slug, base(slug)], temPagina, statusNoSite);
+    // A origem que volta é publicada espelhada (apaga o que não está na pasta): o endereço tem de estar livre no site.
+    else if (d.tipo === 'desfazer' && !volta.origemFica) recusa = destinoOcupado([volta.origem], temPagina, statusNoSite);
     if (recusa) { etapa(id, 'recusado', { detalhe: recusa }); continue; }
     // Fotografia antes de reservar: se ela falhar, o pedido continua na fila em vez de ficar preso "em execução".
     const estado = { pedido_id: id, tipo: d.tipo, pagina: slug, origem, pedido: d.pedido, nivel: n, quem: r.user_email, pedido_em: r.created_at, pego_em: new Date().toISOString(),

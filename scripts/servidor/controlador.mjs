@@ -314,13 +314,19 @@ async function voltar(id) {
   if (git('symbolic-ref', '--short', 'HEAD').trim() !== 'main') throw new Error('o executor não está na main');
   const fechar = (estado, detalhe, url) => { concluir(id, estado, detalhe, url); log(`concluído ${estado}: ${detalhe}`); };
   if (cancelado(id)) { log(`pedido ${id} cancelado antes de voltar: nada feito`); return; }
+  // Árvore rastreada limpa (no servidor sempre; na reserva do Mac pode não estar): voltar ao início só desfaz o que
+  // este pedido pôs no índice, sem o `clean` do repositório inteiro, que apagaria arquivo solto de outro trabalho.
+  if (git('status', '--porcelain', '--untracked-files=no').trim()) {
+    return fechar('falhou', 'O executor tem mudança sem commit no repositório e não volta a versão por cima dela. Avise o Raphael.');
+  }
   const inicio = git('rev-parse', 'HEAD').trim();
+  const aoInicio = () => git('reset', '-q', '--hard', inicio);
   let fase = 'aplicar';
   try {
     const v = voltarArquivos(e);
     if (!v.ok) {
       log(`desfazer ${e.troca.slice(0, 7)} não aplicou: ${v.erro}`);
-      desfazer(inicio);
+      aoInicio();
       return v.conflito ? fechar('recusado', `A ${e.pagina} mudou depois da troca no mesmo ponto; não dá para voltar sozinho. Diga o que mudar na página.`)
         : fechar('falhou', `O executor não conseguiu voltar a versão igual à de antes: ${v.erro}. Avise o Raphael.`);
     }
@@ -330,7 +336,7 @@ async function voltar(id) {
     let c;
     try { c = publicar(id); } catch (x) { log(`envio falhou, tento de novo: ${String(x.stderr ?? x.message).trim().slice(0, 300)}`); c = publicar(id); }
     if (!c.publicado) {
-      if (c.fora.length) { desfazer(inicio); return fechar('recusado', `Voltar a versão mexeria em ${c.fora.slice(0, 5).join('; ')}, que não cabe neste pedido.`); }
+      if (c.fora.length) { aoInicio(); return fechar('recusado', `Voltar a versão mexeria em ${c.fora.slice(0, 5).join('; ')}, que não cabe neste pedido.`); }
       return fechar('aguardando_dono', `Precisa do Raphael: ${c.segura.slice(0, 5).join('; ')}`);
     }
     fase = 'enviado';
@@ -344,7 +350,7 @@ async function voltar(id) {
   } catch (x) {
     const msg = String(x.stderr ?? x.message).trim().replace(/\s+/g, ' ').slice(0, 300);
     log(`erro: ${msg}`);
-    if (fase === 'aplicar') desfazer(inicio);
+    if (fase === 'aplicar') aoInicio();
     const motivo = { aplicar: 'O executor não conseguiu voltar a versão', enviar: 'O envio falhou duas vezes',
       enviado: 'A página foi enviada, mas o registro no Git falhou (avise o Raphael)' }[fase];
     return fechar('falhou', `${motivo}: ${msg}`);
