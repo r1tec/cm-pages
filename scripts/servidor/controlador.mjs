@@ -113,13 +113,15 @@ function desfazer() {
   git('reset', '-q', '--hard', 'HEAD');
   git('clean', '-fdq');
 }
-function commit(caminhos, mensagem) {
-  const existe = (p) => existsSync(join(RAIZ, p)) || git('ls-tree', '--name-only', 'HEAD', '--', p).trim() !== '';
+// Leva ao commit os caminhos do pedido. Caminho que não está nem na árvore nem no índice (já apagado com `git rm`, ou que
+// nunca existiu, como o .htaccess) fica de fora do `add`: a remoção já está no índice.
+export function commit(caminhos, mensagem, repo = RAIZ) {
+  const g = (...a) => gitEm(repo, ...a);
+  const existe = (p) => existsSync(join(repo, p)) || g('ls-files', '--', p).trim() !== '';
   const lista = [...new Set(caminhos)].filter(existe);
-  if (!lista.length) return false;
-  git('add', '-A', '--', ...lista);
-  try { git('diff', '--cached', '--quiet'); return false; } catch {}
-  git('commit', '-q', '-m', mensagem);
+  if (lista.length) g('add', '-A', '--', ...lista);
+  try { g('diff', '--cached', '--quiet'); return false; } catch {}
+  g('commit', '-q', '-m', mensagem);
   return true;
 }
 function subir() {
@@ -197,7 +199,7 @@ async function finalizar(id, copia, rcIa) {
     return fechar('recusado', `No servidor a IA só muda a página e o paginas.json, e mexeu em ${fora.slice(0, 5).join('; ')}. Código e regras do site ficam com o Raphael.`);
   }
   const tocados = mudancas.map((m) => m.p);
-  let enviando = false;
+  let fase = 'aplicar';
   try {
     if (e.tipo === 'trocar') {
       const daOrigem = (m) => m.p.startsWith(`${e.origem}/`);
@@ -213,13 +215,14 @@ async function finalizar(id, copia, rcIa) {
       tocados.push(e.ate, e.origem);
     } else importar(copia, mudancas);
 
-    enviando = true;
+    fase = 'enviar';
     let c;
     try { c = publicar(id); } catch (x) { log(`envio falhou, tento de novo: ${String(x.stderr ?? x.message).trim().slice(0, 300)}`); c = publicar(id); }
     if (!c.publicado) {
       if (c.fora.length) { desfazer(); return fechar('recusado', `Pediu mexer em ${c.fora.slice(0, 5).join('; ')}, que não cabe neste pedido.`); }
       return fechar('aguardando_dono', `Precisa do Raphael: ${c.segura.slice(0, 5).join('; ')}`);
     }
+    fase = 'enviado';
     const alvos = alvosNoAr(e, c.mudou);
     const { problemas, semTrecho } = await noAr(alvos, r.trecho);
     commit([...tocados, '.htaccess'], `${r.detalhe.slice(0, 120)} (pedido do Raí ${id.slice(0, 8)}: ${e.tipo} ${e.pagina})`);
@@ -230,8 +233,10 @@ async function finalizar(id, copia, rcIa) {
   } catch (x) {
     const msg = String(x.stderr ?? x.message).trim().replace(/\s+/g, ' ').slice(0, 300);
     log(`erro: ${msg}`);
-    if (!enviando) desfazer();
-    return fechar('falhou', `${enviando ? 'O envio falhou duas vezes' : 'O executor não conseguiu aplicar a mudança'}: ${msg}`);
+    if (fase === 'aplicar') desfazer();
+    const motivo = { aplicar: 'O executor não conseguiu aplicar a mudança', enviar: 'O envio falhou duas vezes',
+      enviado: 'A página foi enviada, mas o registro no Git falhou (avise o Raphael)' }[fase];
+    return fechar('falhou', `${motivo}: ${msg}`);
   }
 }
 

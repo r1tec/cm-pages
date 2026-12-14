@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { alvosNoAr, lerResultado, listarMudancas, tipoNaCopia, validarImportacao } from './controlador.mjs';
+import { alvosNoAr, commit, lerResultado, listarMudancas, tipoNaCopia, validarImportacao } from './controlador.mjs';
 
 const paginas = new Set(['fsa', 'fsa_aprovacao', 'nova', 'fsa-ate-2026-12']);
 const valida = (mudancas, tipos = {}) => validarImportacao({ mudancas, tipoDe: (p) => tipos[p] ?? 'arquivo', ehPaginaDe: (t) => paginas.has(t) });
@@ -88,6 +88,27 @@ test('resultado da IA: só do pedido certo, sem seguir link, inválido vira null
     assert.equal(lerResultado(copia, id), null, 'pasta .build trocada por link');
     rmSync(fora, { recursive: true });
   } finally { rmSync(copia, { recursive: true, force: true }); }
+});
+
+test('commit da troca: origem já apagada com git rm e .htaccess que não existe não quebram', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'cmt-'));
+  const g = (...a) => execFileSync('git', a, { cwd: repo, encoding: 'utf8', stdio: 'pipe' });
+  try {
+    for (const p of ['fsa', 'fsa2']) { mkdirSync(join(repo, p)); writeFileSync(join(repo, p, 'index.html'), p); }
+    g('init', '-q', '-b', 'main');
+    g('config', 'user.name', 't');
+    g('config', 'user.email', 't@t');
+    g('add', '-A');
+    g('commit', '-q', '-m', 'base');
+    writeFileSync(join(repo, 'fsa', 'index.html'), 'fsa2');
+    mkdirSync(join(repo, 'fsa-ate-2026-12'));
+    writeFileSync(join(repo, 'fsa-ate-2026-12', 'index.html'), 'fsa');
+    g('rm', '-r', '-q', '--', 'fsa2');
+    assert.equal(commit(['fsa/index.html', 'fsa-ate-2026-12', 'fsa2', '.htaccess'], 'troca', repo), true);
+    assert.equal(g('status', '--porcelain'), '');
+    assert.equal(g('show', '--name-status', '--format=', '--no-renames', 'HEAD').trim().split('\n').sort().join(','),
+      'A\tfsa-ate-2026-12/index.html,D\tfsa2/index.html,M\tfsa/index.html');
+  } finally { rmSync(repo, { recursive: true, force: true }); }
 });
 
 test('conferência no ar: o que deve responder 200 e o que deve sair (404)', () => {
