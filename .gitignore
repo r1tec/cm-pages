@@ -4,3 +4,4 @@
 
 # saída gerada pelo publicar (otimizada)
 .build/
+__pycache__/
