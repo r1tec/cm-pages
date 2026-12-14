@@ -198,7 +198,8 @@ for slug in "${SITES[@]}"; do
   # Na original, as filhas (subpastas numéricas) ficam de fora do --delete.
   if eh_filha "$slug"; then filtro=""; else filtro="--exclude '^[0-9]+/'"; fi
   echo "Publicando $slug/ em $FTP_HOST$destino ..."
-  lftp -u "$FTP_USUARIO","$FTP_SENHA" "$FTP_HOST" <<FTP
+  # Senha pelo ambiente (--env-password), nunca na linha de comando: outros usuários do servidor veem a lista de processos.
+  LFTP_PASSWORD="$FTP_SENHA" lftp --env-password -u "$FTP_USUARIO" "$FTP_HOST" <<FTP
 set ftp:ssl-allow true
 set ssl:verify-certificate no
 mirror --reverse --delete $filtro --verbose "$build/" "$destino"
