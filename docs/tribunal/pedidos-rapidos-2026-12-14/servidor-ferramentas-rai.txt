@@ -1,0 +1,24 @@
+--- disabled_toolsets e platform_toolsets
+  personalities: {}
+  disabled_toolsets:
+    - terminal
+    - code_execution
+    - browser
+    - computer_use
+    - delegation
+    - file
+    - cronjob
+
+gateway:
+  multiplex_profiles: true
+platform_toolsets:
+  cli: [hermes-cli]
+  telegram: [hermes-telegram]
+  discord: [hermes-discord]
+  whatsapp: [hermes-whatsapp]
+  slack: [hermes-slack]
+  signal: [hermes-signal]
+  qqbot: [hermes-qqbot]
+
+--- polkit
+50-cm-pages-ia.rules

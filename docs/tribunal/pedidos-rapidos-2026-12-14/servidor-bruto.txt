@@ -1,0 +1,26 @@
+--- toolsets/plataformas (linhas não comentadas)
+1421:  disabled_toolsets:
+1506:platform_toolsets:
+--- secao terminal (não comentada)
+terminal:
+  backend: "local"
+  cwd: "."  # For local backend: "." = current directory. Ignored for remote backends unless a backend documents otherwise.
+  timeout: 180
+  home_mode: "auto"
+  docker_mount_cwd_to_workspace: false  # SECURITY: off by default. Opt in to mount the launch cwd into Docker /workspace.
+  lifetime_seconds: 300
+  process_wait_auto_notify: true
+  client_env_passthrough: [ ORCA_AGENT_PANE, ORCA_AGENT_LAUNCH, ORCA_TAB_ID, ORCA_WORKTREE_ID, ORCA_AGENT_HOOK_ENDPOINT, ORCA_AGENT_HOOK_ENV, ORCA_AGENT_HOOK_VERSION, ORCA_TERMINAL_HANDLE, ORCA_RUNTIME_SOURCE_ID, ORCA_RUNTIME_SOURCE_INCARNATION, ORCA_RUNTIME_SOURCE_PROFILE_PATH, ORCA_STRUCTURED_SESSION, ORCA_CLI_COMMAND, ORCA_CLI_BIN_DIR, ORCA_USER_DATA_PATH, ORCA_WORKSPACE_ID ] # e.g. ["GEM_HOME", "POETRY_HOME"]
+
+--- permissoes
+drwxr-x---  9 paginas    paginas    4096 Dec 14 18:10 /home/paginas
+drwxr-x---  3 paginas-ia paginas-ia 4096 Dec 14 18:10 /home/paginas-ia
+drwxr-xr-x 37 paginas    paginas    4096 Dec 14 16:07 /home/paginas/cm-pages
+drwxr-x--- 16 ray        ray        4096 Dec 14 15:40 /home/ray
+drwxr-xr-x  4 root       root       4096 Dec 14 11:31 /var/lib/cm-pages
+drwxr-s---  2 paginas    paginas-ia 4096 Dec 14 18:10 /var/lib/cm-pages/entrada
+drwxr-s---  3 paginas-ia paginas    4096 Dec 14 18:10 /var/lib/cm-pages/trabalho
+uid=1000(ray) gid=1000(ray) groups=1000(ray),100(users)
+uid=1001(paginas) gid=1001(paginas) groups=1001(paginas)
+uid=1002(paginas-ia) gid=1002(paginas-ia) groups=1002(paginas-ia)
+--- polkit
