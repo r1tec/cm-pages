@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compararBuilds, pastasAPublicar, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe } from './pedidos-rai.mjs';
+import { compararBuilds, pastasAPublicar, rodadaDesde, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe } from './pedidos-rai.mjs';
 
 const paginas = (extra) => JSON.stringify({ grupos: [{ titulo: 'A', paginas: [{ slug: 'drb', nome: 'D' }, ...extra] }] });
 const caso = (nivel, depois, arquivos = {}, antigos = {}) => conferirMudancas({
@@ -151,4 +151,16 @@ test('envio: alterar publica a pasta mudada; pedido na _aprovacao nunca publica 
   assert.deepEqual(pastasAPublicar({ tipo: 'alterar', pagina: 'x_aprovacao' }, ['x_aprovacao/index.html'], (s) => s !== 'x'), ['x_aprovacao']);
   assert.deepEqual(pastasAPublicar({ tipo: 'restaurar', pagina: 'x' }, ['config/raiz/paginas.json'], existe), ['x']);
   assert.deepEqual(pastasAPublicar({ tipo: 'promover', pagina: 'x' }, ['x/index.html'], existe), ['x']);
+});
+
+test('rodada do servidor: pedido pego e não concluído volta como aberto; o de antes da rodada não conta', () => {
+  const desde = Date.parse('2026-12-14T13:00:00Z');
+  const estados = [
+    { pedido_id: 'a', pego_em: '2026-12-14T12:59:59Z' }, // rodada anterior: não é desta
+    { pedido_id: 'b', pego_em: '2026-12-14T13:00:05Z', concluido: 'publicado' },
+    { pedido_id: 'c', pego_em: '2026-12-14T13:01:00Z' }, // a IA parou no meio
+    { pedido_id: 'd' }, // estado antigo, sem pego_em
+  ];
+  assert.deepEqual(rodadaDesde(estados, desde), { pegos: ['b', 'c'], abertos: ['c'] });
+  assert.deepEqual(rodadaDesde([], desde), { pegos: [], abertos: [] });
 });

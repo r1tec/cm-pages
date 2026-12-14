@@ -10,17 +10,34 @@ exec 9>"$LOGS/.executor.lock"
 flock -n 9 || exit 0
 cd "$REPO" || exit 1
 agora() { date '+%Y-%m-%d %H:%M:%S'; }
+# O pedido mais antigo da fila volta como falhou, com o motivo: quem pediu vê pelo Raí, em vez de esperar sem resposta.
+devolver() {
+  echo "$(agora) devolvo o pedido mais antigo como falhou: $1" >>"$LOGS/erros.log"
+  local id
+  id="$(node scripts/pedidos-rai.mjs pegar 2>>"$LOGS/erros.log" | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>{try{process.stdout.write(JSON.parse(s).pedido_id||"")}catch{}})')"
+  [ -n "$id" ] && node scripts/pedidos-rai.mjs concluir "$id" falhou "$1" >>"$LOGS/erros.log" 2>&1
+}
 
-# Atualiza só por avanço rápido; árvore suja ou main divergente fica como está (nada se descarta) e vira aviso.
-if git fetch --quiet origin main 2>>"$LOGS/erros.log"; then
-  if [ -z "$(git status --porcelain --untracked-files=no)" ]; then
-    git merge --ff-only --quiet origin/main 2>/dev/null || echo "$(agora) main local divergiu de origin/main" >>"$LOGS/erros.log"
-  else
-    echo "$(agora) árvore com mudança sem commit: sigo sem atualizar" >>"$LOGS/erros.log"
+# Sobra de uma rodada anterior (IA que parou no meio, envio que falhou): vai inteira para um stash nomeado, nada se
+# perde, e a árvore volta ao Git. Assim o próximo pedido não leva mudança alheia e o servidor segue atualizando.
+parado=""
+if [ -n "$(git status --porcelain)" ]; then
+  git stash push --include-untracked --quiet -m "sobra $(agora)" 2>>"$LOGS/erros.log" \
+    && echo "$(agora) sobra de rodada anterior guardada no stash (git stash list)" >>"$LOGS/erros.log"
+  [ -z "$(git status --porcelain)" ] || parado="O executor de páginas do servidor tem arquivos que não consegue guardar e parou. Avise o Raphael."
+fi
+# Atualiza pela main. Se ela andou durante um pedido (push do Mac), junta sem reescrever nada; conflito desfaz a
+# junção e para, porque publicar de uma cópia velha passaria por cima do que foi publicado depois.
+if [ -z "$parado" ] && git fetch --quiet origin main 2>>"$LOGS/erros.log"; then
+  if ! git merge --ff-only --quiet origin/main 2>/dev/null; then
+    if ! git merge --no-edit --quiet origin/main >>"$LOGS/erros.log" 2>&1; then
+      git merge --abort 2>/dev/null
+      parado="O executor de páginas do servidor tem um conflito no Git com o GitHub e parou. Avise o Raphael."
+    fi
   fi
 fi
-# Commit que ficou só aqui (push falhou numa rodada anterior) sobe agora.
-if [ -n "$(git log --oneline origin/main..HEAD 2>/dev/null)" ]; then
+# Commit que ficou só aqui (push recusado numa rodada anterior) sobe agora.
+if [ -z "$parado" ] && [ -n "$(git log --oneline origin/main..HEAD 2>/dev/null)" ]; then
   git push --quiet origin HEAD:main 2>>"$LOGS/erros.log" || echo "$(agora) push pendente falhou" >>"$LOGS/erros.log"
 fi
 
@@ -30,16 +47,14 @@ if [ "$rc" -ne 0 ]; then
   exit 0
 fi
 
-# IA sem login (nunca feito ou vencido): o pedido mais antigo volta como falhou, com o motivo, em vez de ficar na fila
-# sem ninguém saber. Quem pediu vê pelo Raí; o dono religa com scripts/servidor/ligar.sh.
+[ -z "$parado" ] || { devolver "$parado"; exit 0; }
+# IA sem login (nunca feito ou vencido): o dono religa com scripts/servidor/ligar.sh.
 if ! codex login status >/dev/null 2>&1; then
-  echo "$(agora) IA sem login: devolvo o pedido mais antigo como falhou" >>"$LOGS/erros.log"
-  id="$(node scripts/pedidos-rai.mjs pegar 2>>"$LOGS/erros.log" | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>{try{process.stdout.write(JSON.parse(s).pedido_id||"")}catch{}})')"
-  [ -n "$id" ] && node scripts/pedidos-rai.mjs concluir "$id" falhou \
-    "O executor de páginas do servidor está sem o login da IA. Avise o Raphael: ele roda bash scripts/servidor/ligar.sh no Mac." >>"$LOGS/erros.log" 2>&1
+  devolver "O executor de páginas do servidor está sem o login da IA. Avise o Raphael: ele roda bash scripts/servidor/ligar.sh no Mac."
   exit 0
 fi
 
+inicio="$(date +%s%3N)"
 LOG="$LOGS/$(date +%Y%m%d-%H%M%S).log"
 echo "$(agora) $saida" >"$LOG"
 modelo=()
@@ -47,5 +62,15 @@ modelo=()
 timeout 50m codex exec --cd "$REPO" --dangerously-bypass-approvals-and-sandbox \
   -c model_reasoning_effort="${ESFORCO:-medium}" "${modelo[@]}" \
   -o "$LOG.fim" - <scripts/servidor/prompt.md >>"$LOG" 2>&1
-echo "$(agora) codex saiu com $?" >>"$LOG"
+rc_ia=$?
+echo "$(agora) codex saiu com $rc_ia" >>"$LOG"
+# Pedido pego e não concluído (a IA estourou o tempo, perdeu a cota ou parou antes do concluir): volta como falhou.
+for id in $(node scripts/pedidos-rai.mjs abertos "$inicio" 2>>"$LOGS/erros.log"); do
+  echo "$(agora) pedido $id ficou sem concluir: devolvo como falhou" >>"$LOGS/erros.log"
+  node scripts/pedidos-rai.mjs concluir "$id" falhou \
+    "A IA do servidor parou antes de terminar este pedido (código $rc_ia). Confira a página e peça de novo se faltou algo." >>"$LOGS/erros.log" 2>&1
+done
+# A IA não pegou pedido nenhum (cota da conta ou erro antes de começar): o mais antigo volta como falhou.
+[ "$(node scripts/pedidos-rai.mjs pegos "$inicio" 2>>"$LOGS/erros.log")" = "0" ] &&
+  devolver "A IA do servidor não começou o pedido (código $rc_ia: cota da conta ou erro). Peça de novo mais tarde; se repetir, avise o Raphael."
 find "$LOGS" -name '*.log*' -mtime +30 -delete

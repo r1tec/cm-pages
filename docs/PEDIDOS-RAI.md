@@ -84,5 +84,7 @@ o motor durante o pedido: `concluir <id> falhou "<erro>"` e avise o Raphael em 1
    - saída 0: confira no ar (HTTP 200 e o trecho mudado; arquivada, `_aprovacao` ou origem trocada: 404) e faça commit + push na `main`
      só dos arquivos do pedido (e do `.htaccess` da raiz, se o envio o regravou).
 4. `node scripts/pedidos-rai.mjs concluir <pedido_id> publicado "<o que mudou, 1 frase>" <url>` (recusa sem o passo 3).
-   Falha de envio: `falhou "<erro>"`, sem reverter. Quem pediu vê pelo Raí (`pedido_pagina_status`).
+   Falha de envio: rode o `publicar` mais uma vez (a falha costuma ser passageira e a página pode ter ficado pela
+   metade); falhou de novo: `falhou "<erro>"`, sem reverter. Quem pediu vê pelo Raí (`pedido_pagina_status`). No
+   servidor, a sobra vai para um stash no começo da rodada seguinte e o pedido que ficou sem `concluir` volta como falhou.
 5. Sobrou pedido na fila: volte ao passo 1.

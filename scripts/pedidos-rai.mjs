@@ -16,7 +16,7 @@
 // rastreamento incluído. Link de compra novo só passa se for do checkout da empresa com funil e oferta ativos.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -260,7 +260,7 @@ function pegar() {
     else if (n !== 'dono' && d.tipo === 'trocar' && !paginaNoRepo(origem)) recusa = `${origem} não é página do site (pasta do sistema)`;
     if (recusa) { etapa(id, 'recusado', { detalhe: recusa }); continue; }
     // Fotografia antes de reservar: se ela falhar, o pedido continua na fila em vez de ficar preso "em execução".
-    const estado = { pedido_id: id, tipo: d.tipo, pagina: slug, origem, pedido: d.pedido, nivel: n, quem: r.user_email, pedido_em: r.created_at,
+    const estado = { pedido_id: id, tipo: d.tipo, pagina: slug, origem, pedido: d.pedido, nivel: n, quem: r.user_email, pedido_em: r.created_at, pego_em: new Date().toISOString(),
       head: git('rev-parse', 'HEAD').trim(), antes: fotografia(), dominio: CONF.dominio };
     if (d.tipo === 'trocar') {
       const mes = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date()).slice(0, 7);
@@ -283,6 +283,18 @@ const estadoDe = (id) => {
   return JSON.parse(readFileSync(f, 'utf8'));
 };
 const gravarEstado = (e) => writeFileSync(join(ESTADO_DIR, `${e.pedido_id}.json`), JSON.stringify(e, null, 2));
+
+// Rodada do executor do servidor: pedidos pegos desde `desde` (ms) e, deles, os que ninguém concluiu (a IA estourou o
+// tempo, perdeu a cota ou parou antes do `concluir`). O executor devolve esses como falhou, para não ficarem
+// "em execução" para sempre.
+export function rodadaDesde(estados, desde) {
+  const pegos = estados.filter((e) => Date.parse(e.pego_em ?? '') >= desde);
+  return { pegos: pegos.map((e) => e.pedido_id), abertos: pegos.filter((e) => !e.concluido).map((e) => e.pedido_id) };
+}
+const estadosLocais = () => (existsSync(ESTADO_DIR) ? readdirSync(ESTADO_DIR) : [])
+  .filter((f) => /^[0-9a-f-]{36}\.json$/.test(f))
+  .map((f) => { try { return JSON.parse(readFileSync(join(ESTADO_DIR, f), 'utf8')); } catch { return null; } })
+  .filter(Boolean);
 const rodar = (cmd, args) => execFileSync(cmd, args, { cwd: RAIZ, encoding: 'utf8', maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
 
 const daTroca = (id) => {
@@ -451,9 +463,15 @@ if (isMain) {
         if (e.nivel !== 'dono' && !e.publicado_em) throw new Error('publicado só depois do `publicar <id>` (que confere antes de enviar)');
       }
       if (!etapa(id, estado, { detalhe: detalhe.slice(0, 1000), ...(url ? { url } : {}) })) throw new Error(`pedido ${id} não existe nesta empresa`);
+      if (existsSync(join(ESTADO_DIR, `${id}.json`))) gravarEstado({ ...estadoDe(id), concluido: estado, concluido_em: new Date().toISOString() });
       console.log(`pedido ${id}: ${estado}`);
+    } else if (cmd === 'abertos' || cmd === 'pegos') {
+      const desde = Number(a[0]);
+      if (!Number.isFinite(desde)) throw new Error(`uso: ${cmd} <desde, em ms>`);
+      const r = rodadaDesde(estadosLocais(), desde);
+      console.log(cmd === 'pegos' ? String(r.pegos.length) : r.abertos.join('\n'));
     } else {
-      console.error('uso: pendentes | pegar | antes <id> | otimizada <id> | guardar <id> | conferir <id> | publicar <id> | concluir <id> <estado> "<detalhe>" [url]');
+      console.error('uso: pendentes | pegar | antes <id> | otimizada <id> | guardar <id> | conferir <id> | publicar <id> | concluir <id> <estado> "<detalhe>" [url] | abertos <desde-ms> | pegos <desde-ms>');
       process.exit(64);
     }
   } catch (e) {
