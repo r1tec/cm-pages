@@ -7,8 +7,8 @@ roda `scripts/servidor/executor.sh` a cada 2 min, que só acorda a IA (Codex, lo
 `scripts/pedidos-rai.mjs pendentes` acha pedido; registro em `/home/paginas/logs`. Não depende do Mac.
 O script fala com o banco só pela porta `site-pages-executor` (chave da máquina `PAGINAS_EXECUTOR_KEY` no `.env`;
 o servidor guarda só o hash, e a empresa vem da chave). Ligar pela primeira vez: `bash scripts/servidor/ligar.sh`
-no Terminal do Mac (login da IA e chave do GitHub, que só o dono faz); depois a sessão prova um pedido de teste no
-servidor e só então troca. Até a troca, quem executa é o Mac. Reserva: a automação do Orca "Pedidos de
+no Terminal do Mac (login da IA e chave do GitHub, que só o dono faz); feito e provado em 14/12 (pedido de teste
+publicado pelo servidor, commit de `paginas@raiz1.com.br`), relógio ligado. Reserva: a automação do Orca "Pedidos de
 página do Raí" neste Mac faz o mesmo roteiro; fica desligada enquanto o servidor roda (nunca os dois ligados).
 
 ## Quem pode o quê (o servidor e o script cobram, não este texto)
