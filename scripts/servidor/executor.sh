@@ -41,6 +41,13 @@ if [ -z "$parado" ] && [ -n "$(git log --oneline origin/main..HEAD 2>/dev/null)"
   git push --quiet origin HEAD:main 2>>"$LOGS/erros.log" || echo "$(agora) push pendente falhou" >>"$LOGS/erros.log"
 fi
 
+# Pedido que uma rodada anterior pegou e não fechou (o próprio executor foi interrompido: reinício, serviço parado):
+# volta como falhou. Só conta estado com `pego_em` (gravado desde 14/12) e sem `concluido`.
+for id in $(node scripts/pedidos-rai.mjs abertos 0 2>>"$LOGS/erros.log"); do
+  echo "$(agora) pedido $id de rodada interrompida: devolvo como falhou" >>"$LOGS/erros.log"
+  node scripts/pedidos-rai.mjs concluir "$id" falhou "O executor do servidor parou antes de terminar este pedido. Peça de novo." >>"$LOGS/erros.log" 2>&1
+done
+
 saida="$(node scripts/pedidos-rai.mjs pendentes 2>&1)"; rc=$?
 if [ "$rc" -ne 0 ]; then
   [ "$rc" -eq 1 ] || echo "$(agora) pendentes falhou ($rc): $saida" >>"$LOGS/erros.log"
@@ -68,9 +75,10 @@ echo "$(agora) codex saiu com $rc_ia" >>"$LOG"
 for id in $(node scripts/pedidos-rai.mjs abertos "$inicio" 2>>"$LOGS/erros.log"); do
   echo "$(agora) pedido $id ficou sem concluir: devolvo como falhou" >>"$LOGS/erros.log"
   node scripts/pedidos-rai.mjs concluir "$id" falhou \
-    "A IA do servidor parou antes de terminar este pedido (código $rc_ia). Confira a página e peça de novo se faltou algo." >>"$LOGS/erros.log" 2>&1
+    "A IA do servidor parou antes de terminar este pedido (código $rc_ia). Peça de novo." >>"$LOGS/erros.log" 2>&1
 done
-# A IA não pegou pedido nenhum (cota da conta ou erro antes de começar): o mais antigo volta como falhou.
-[ "$(node scripts/pedidos-rai.mjs pegos "$inicio" 2>>"$LOGS/erros.log")" = "0" ] &&
+# A IA saiu com erro sem pegar pedido nenhum (cota da conta ou erro antes de começar): o mais antigo volta como falhou.
+# Saída 0 sem pedido é fila que esvaziou (pedido cancelado ou recusado no pegar): não devolve nada.
+[ "$rc_ia" -ne 0 ] && [ "$(node scripts/pedidos-rai.mjs pegos "$inicio" 2>>"$LOGS/erros.log")" = "0" ] &&
   devolver "A IA do servidor não começou o pedido (código $rc_ia: cota da conta ou erro). Peça de novo mais tarde; se repetir, avise o Raphael."
 find "$LOGS" -name '*.log*' -mtime +30 -delete
