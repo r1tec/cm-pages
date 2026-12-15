@@ -43,7 +43,8 @@ export const OTIMIZADAS = 'config/otimizadas.json';
 // Versão antiga guardada por uma troca: fica no Git, nunca vai ao ar (o publicar.sh também recusa).
 export const GUARDADA = /-ate-\d{4}-\d{2}(-\d+)?$/;
 const NOINDEX = '<meta name="robots" content="noindex">\n';
-const CHECKOUT_URL = /https?:\/\/pay\.[^\s"'<>)\\]+/g;
+// Como o navegador lê: `\` vale `/`, e `https:\\pay…`, `//pay…` e `https:pay…` também levam ao checkout.
+const CHECKOUT_URL = /(?:https?:[\\/]*|[\\/]{2,})pay\.[^\s"'<>)\\]+/gi;
 if (!UUID.test(EMPRESA)) throw new Error('config/rai-pedidos.json: empresa inválida');
 
 // ---------------------------------------------------------------- banco (porta site-pages-executor, chave da máquina)
@@ -114,7 +115,9 @@ export const ehPagina = (raiz, existe, temIndex) => (existe ? temIndex : !SISTEM
 const EXECUTAVEL = /(^|\/)\.ht|\.(php\d?|phtml|phar|cgi|pl|py|pyc|pyo|pyd|so|pth|sh|asp|aspx|jsp)$/i;
 const paginaNoRepo = (raiz) => ehPagina(raiz, existsSync(join(RAIZ, raiz)), existsSync(join(RAIZ, raiz, 'index.html')));
 
-export const linksDe = (t) => [...new Set(((t ?? '').match(CHECKOUT_URL) ?? []).map((l) => l.replace(/&amp;/g, '&').replace(/[.,;]+$/, '')))];
+export const linksDe = (t) => [...new Set(((t ?? '').match(CHECKOUT_URL) ?? [])
+  .map((l) => l.replace(/^(?:(https?):[\\/]*|[\\/]{2,})/i, (_, esquema) => `${(esquema ?? 'https').toLowerCase()}://`))
+  .map((l) => l.replace(/&amp;/g, '&').replace(/[.,;]+$/, '')))];
 
 // Link de compra no formato do checkout da empresa: { slug, alternativa }; qualquer outra coisa é null.
 export function lerLinkCompra(link, host = CONF.checkout) {

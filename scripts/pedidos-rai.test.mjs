@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compararBuilds, destinoOcupado, pastasAPublicar, rodadaDesde, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe, trocaADesfazer } from './pedidos-rai.mjs';
+import { linksDe, compararBuilds, destinoOcupado, pastasAPublicar, rodadaDesde, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe, trocaADesfazer } from './pedidos-rai.mjs';
 
 const paginas = (extra) => JSON.stringify({ grupos: [{ titulo: 'A', paginas: [{ slug: 'drb', nome: 'D' }, ...extra] }] });
 const caso = (nivel, depois, arquivos = {}, antigos = {}) => conferirMudancas({
@@ -245,4 +245,15 @@ test('desfazer: a publicação da prévia é reconhecida; publicação que mexeu
 test('desfazer: publica a oficial e a origem que voltou', () => {
   const existe = (s) => ['bce', 'bce_aprovacao'].includes(s);
   assert.deepEqual(pastasAPublicar({ tipo: 'desfazer', pagina: 'bce', origem: 'bce_aprovacao' }, [], existe), ['bce', 'bce_aprovacao']);
+});
+
+test('link de compra: lido como o navegador lê (barra invertida, sem barras, // e maiúsculas)', () => {
+  const de = (h) => linksDe(`<a href="${h}">C</a>`);
+  assert.deepEqual(de('https://pay.contemmagia.com.br/c/drb?offer=alt&amp;utm_source=x'), ['https://pay.contemmagia.com.br/c/drb?offer=alt&utm_source=x']);
+  for (const h of ['https:\\\\pay.contemmagia.com.br/c/x', '//pay.contemmagia.com.br/c/x', 'https:pay.contemmagia.com.br/c/x', 'HTTPS://pay.contemmagia.com.br/c/x', '\\\\pay.contemmagia.com.br/c/x']) {
+    assert.deepEqual(de(h), ['https://pay.contemmagia.com.br/c/x'], h);
+  }
+  // Caminho com barra invertida vira o endereço sem caminho: nunca um link de oferta ativa.
+  assert.deepEqual(de('https:\\\\pay.contemmagia.com.br\\c\\x'), ['https://pay.contemmagia.com.br']);
+  assert.deepEqual(de('/drb/'), []);
 });
