@@ -159,9 +159,10 @@ export async function processar(a, arq) {
       Object.assign(item, { fase: 'tarefa', tentativas: 0 });
       salvar(arq, fila);
     }
-    const r = a.api('designer_task', { test_id: testId, path: `/${item.nova}/`, mudou: item.mudou, porque: item.porque });
+    const r = a.api('designer_task', { test_id: testId, path: `/${item.nova}/`, what_changed: item.mudou, why: item.porque });
     if (!r.ok) throw new Error(`a tarefa não foi criada: ${r.motivo}`);
     item.fase = 'pronta';
+    item.tarefa = r.task_id ?? r.id ?? null;
     log(`/${item.nova}/ publicada e com tarefa`);
   } catch (x) {
     item.erro = erro(x);

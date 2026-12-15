@@ -268,7 +268,7 @@ test('desafiante: monta, publica fora do Google, abre a tarefa; recusa não publ
     assert.equal(feito.fase, 'pronta', feito.erro);
     assert.deepEqual(publicadas, ['gdp/3']);
     assert.equal(tarefas[0][0], 'designer_task');
-    assert.equal(tarefas[0][1].path, '/gdp/3/');
+    assert.deepEqual(tarefas[0][1], { test_id: ID, path: '/gdp/3/', what_changed: 'oferta no topo', why: 'ver o preço cedo' });
     const pagina = readFileSync(join(c.repo, 'gdp/3/index.html'), 'utf8');
     assert.match(pagina, /noindex/);
     assert.throws(() => readFileSync(join(c.repo, 'gdp/3/seo.json')), /ENOENT/);
