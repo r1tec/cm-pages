@@ -364,9 +364,10 @@ async function voltar(id) {
 
 // ---------------------------------------------------------------- publicar a prévia do app (sem a IA)
 // A prévia é uma cópia da página do ar (guardada no Raiz1) com trechos "antes → depois" aplicados. Publicar aplica os
-// MESMOS trechos na fonte, monta e só envia se a página montada, comparada com a do ar, não ganhou código que roda nem
-// destino novo, todo link de compra novo é de funil e oferta ativos (para qualquer nível, inclusive o dono) e o texto
-// que a pessoa lê é exatamente o da versão que ela viu. Nada disso depende da IA nem do que o pedido diz.
+// MESMOS trechos na fonte, monta e só envia se a página do ar não mudou desde a cópia, todo link de compra novo é de
+// funil e oferta ativos (regra de sempre, para qualquer nível) e o texto que a pessoa lê é exatamente o da versão que
+// ela viu. Quem decide o conteúdo é quem clica Publicar (dono, 14/12: "se vc ficar dificultando a coisa, vc mais
+// atrapalha do que ajuda"); o que deu errado volta com "Voltar como estava".
 const BODY = /<body\b[^>]*>([\s\S]*)<\/body>/i;
 // Mesma conta da edge (team-agent/previa.ts, marcaDe): o corpo com os espaços juntados.
 export const marcaDe = (html) => createHash('sha256').update((BODY.exec(html)?.[1] ?? html).replace(/\s+/g, ' ').trim()).digest('hex');
@@ -400,18 +401,8 @@ const diferenca = (a, b) => {
   while (i < a.length && a[i] === b[i]) i++;
   return `«${a.slice(Math.max(0, i - 40), i + 40)}» × «${b.slice(Math.max(0, i - 40), i + 40)}»`;
 };
-// Código que roda e destino: só o que a página do ar já tinha (leitor de HTML do Python, não expressão regular).
-function compararCodigo(doAr, montada, id) {
-  const ar = join(tmpdir(), `previa-ar-${id}.html`);
-  writeFileSync(ar, doAr);
-  try {
-    return JSON.parse(execFileSync('python3', [join(RAIZ, 'scripts', 'servidor', 'codigo_ativo.py'), ar, montada, new URL(CONF.dominio).hostname],
-      { encoding: 'utf8', maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'] }));
-  } catch (x) {
-    if (x.status !== 1) throw x;
-    return JSON.parse(x.stdout);
-  } finally { unlinkSync(ar); }
-}
+// O Cloudflare troca o e-mail do ar por "[email protected]": na comparação de texto, e-mail é e-mail dos dois lados.
+export const semEmail = (t) => t.replace(/\[email(?:&#160;|&nbsp;|\u00a0| )protected\]/gi, '‹e-mail›').replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '‹e-mail›');
 // Foto nova da prévia (mesma regra da edge, team-agent/previa.ts): nome = começo do SHA-256 do conteúdo, tipo pelos
 // bytes, até 4 MB. Assim o arquivo publicado é exatamente o que a pessoa viu, e nada que roda entra como "foto".
 const FOTO_NOME = /^foto-([0-9a-f]{12})\.(png|jpg|webp)$/;
@@ -464,7 +455,8 @@ async function publicarPrevia(id) {
       const caminho = `${pagina}/assets/${f?.nome}`;
       const ja = b && existsSync(join(RAIZ, caminho)) ? readFileSync(join(RAIZ, caminho)) : null;
       if (!b || (ja && !ja.equals(b))) { aoInicio(); return fechar('recusado', `Uma foto nova da prévia da ${pagina} não confere com a que foi anexada. Descarte a prévia e mande a foto de novo.`); }
-      if (ja) continue;
+      // Igual e fora do Git: sobra de um envio que falhou; entra como nova (e sai se esta tentativa voltar atrás).
+      if (ja) { if (!git('ls-files', '--', caminho).trim()) novas.push(caminho); continue; }
       mkdirSync(join(RAIZ, pagina, 'assets'), { recursive: true });
       writeFileSync(join(RAIZ, caminho), b);
       novas.push(caminho);
@@ -475,12 +467,6 @@ async function publicarPrevia(id) {
     execFileSync('python3', ['preparar.py', pagina], { cwd: RAIZ, maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
     const caminhoMontada = join(RAIZ, '.build', pagina, 'index.html');
     const montada = readFileSync(caminhoMontada, 'utf8');
-    const cmp = compararCodigo(doAr, caminhoMontada, id);
-    if (cmp.codigo_novo.length || cmp.hosts_novos.length) {
-      aoInicio();
-      const o = [...cmp.codigo_novo.map((c) => `código novo (${c.split(' ')[0]})`), ...cmp.hosts_novos.map((h) => `endereço novo (${h})`)];
-      return fechar('recusado', `A prévia acrescentaria ${o.slice(0, 5).join('; ')} à ${pagina}; isso não vai ao ar pelo botão. Peça ao Raphael.`);
-    }
     // Link de compra novo: funil e oferta ativos desta empresa, em qualquer nível. Página que perde todos não vai.
     const antes = linksDe(doAr);
     const depois = linksDe(montada);
@@ -490,8 +476,8 @@ async function publicarPrevia(id) {
       return fechar('recusado', ruins.length ? `Link de compra sem funil e oferta ativos da empresa: ${ruins.slice(0, 3).join(' ')}. Corrija o link na prévia.` : `A ${pagina} ficaria sem link de compra. Corrija na prévia.`);
     }
     // O que a pessoa lê na página montada é exatamente o da versão que ela viu.
-    const lido = textoVisivel(montada);
-    const visto = textoVisivel(d.html);
+    const lido = semEmail(textoVisivel(montada));
+    const visto = semEmail(textoVisivel(d.html));
     if (lido !== visto) { aoInicio(); return fechar('recusado', `A página montada não ficou igual à prévia: ${diferenca(visto, lido)}. Peça ao Raphael.`); }
 
     fase = 'enviar';

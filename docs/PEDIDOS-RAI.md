@@ -28,9 +28,9 @@ Mudança de conteúdo numa página que já existe não passa mais por aqui: a ed
 privada** (balde `site-page-drafts` do Raiz1, versões imutáveis) com trechos "antes → depois" sobre a cópia da página
 do ar, e a pessoa confere no app. O site só muda pelo botão **Publicar** do app, que vira o pedido `publicar` (só do
 painel, com `traffic.edit`): `scripts/servidor/controlador.mjs publicar <id>` faz tudo sem a IA, aplica os mesmos
-trechos na fonte, grava as fotos novas (nome pelo conteúdo, tipo pelos bytes), monta e só envia se a página montada
-não ganhou código que roda nem endereço novo (`codigo_ativo.py`), os links de compra novos são de oferta ativa e o
-texto visível é exatamente o da versão que a pessoa viu. Trecho que não está uma vez só na fonte: recusado, com o
+trechos na fonte, grava as fotos novas (nome pelo conteúdo, tipo pelos bytes), monta e só envia se a página do ar
+não mudou desde a cópia, os links de compra novos são de oferta ativa e o texto visível é exatamente o da versão que
+a pessoa viu (e-mail escondido pelo Cloudflare compara como e-mail). O conteúdo é decisão de quem clica (dono, 14/12). Trecho que não está uma vez só na fonte: recusado, com o
 aviso de pedir ao Raphael. `trocar` e `mover` também só chegam do painel; `promover` e `_aprovacao` nova não existem
 mais. "Volta como estava" desfaz também a última publicação da prévia.
 

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { alvosNoAr, aplicarNaFonte, commit, fotoValida, ignoradosNoRepo, lerResultado, listarMudancas, marcaDe, tipoNaCopia, validarImportacao, voltarArquivos } from './controlador.mjs';
+import { alvosNoAr, aplicarNaFonte, commit, fotoValida, ignoradosNoRepo, semEmail, lerResultado, listarMudancas, marcaDe, tipoNaCopia, validarImportacao, voltarArquivos } from './controlador.mjs';
 import { conferirMudancas, noHead, trocaADesfazer } from '../pedidos-rai.mjs';
 
 const paginas = new Set(['fsa', 'fsa_aprovacao', 'nova', 'fsa-ate-2026-12']);
@@ -213,38 +213,9 @@ test('publicar a prévia: trecho uma vez só na fonte, também na página empaco
   assert.notEqual(marcaDe('<body><p>a b</p></body>'), marcaDe('<body><p>a c</p></body>'));
 });
 
-test('publicar a prévia: o leitor de HTML pega código e destino novos que a expressão regular deixaria passar', () => {
-  const d = mkdtempSync(join(tmpdir(), 'cod-'));
-  const ar = join(d, 'ar.html');
-  const nova = join(d, 'nova.html');
-  const base = '<html><body><h1>Oi</h1><script>var a=1</script><a href="https://pay.contemmagia.com.br/c/x">C</a></body></html>';
-  writeFileSync(ar, base);
-  const comparar = (html) => {
-    writeFileSync(nova, html);
-    try { return JSON.parse(execFileSync('python3', ['scripts/servidor/codigo_ativo.py', ar, nova, 'contemmagia.com.br'], { encoding: 'utf8' })); }
-    catch (x) { assert.equal(x.status, 1); return JSON.parse(x.stdout); }
-  };
-  const com = (corpo) => comparar(base.replace('<h1>Oi</h1>', corpo));
-  try {
-    assert.deepEqual(com('<h1 style="text-transform:none">Olá</h1><a href="/drb2/">x</a><a href="https://contemmagia.com.br/y">y</a>'), { codigo_novo: [], hosts_novos: [] });
-    for (const corpo of ['<p title=">" onclick=alert(1)>x</p>', '<a href="&#106;avascript:alert(1)">x</a>', '<svg><a xlink:href="javascript:x()">y</a></svg>',
-      '<meta http-equiv="refresh" content="0;url=https://e.com">', '<iframe src="/x"></iframe>', '<form action="/x"></form>',
-      // O navegador lê como tag o que o leitor do Python lê como texto (svg/style, noscript, xmp, noembed) e o `>` entre aspas.
-      '<svg><style><img alt=">" src=x onerror=alert(1)></style></svg>', '<noscript><p title="</noscript><img src=x onerror=alert(1)>"></p></noscript>',
-      '<xmp><img src=x onerror=alert(1)></xmp>', '<noembed><img src=x onerror=alert(1)></noembed>', '<img alt=">" src=x onerror=alert(1)>',
-      '<a href="jav&#x61;script:alert(1)">x</a>', '<a href="java\tscript:alert(1)">x</a>']) {
-      assert.ok(com(corpo).codigo_novo.length >= 1, corpo);
-    }
-    // Endereço que o navegador leva a outro site, com barra invertida ou sem barras.
-    for (const href of ['https:\\\\evil.example/x', '/\\evil.example/x', '\\\\evil.example/x', 'https:/\\evil.example/x', 'http:evil.example/x', '//evil.example']) {
-      assert.deepEqual(com(`<a href="${href}">Comprar</a>`).hosts_novos, ['evil.example'], href);
-    }
-    // Caminho relativo e o próprio site continuam livres.
-    assert.deepEqual(com('<a href="/c/x">a</a><a href="#oferta">b</a><a href="mailto:a@b.c">c</a><img src="assets/foto-0123456789ab.png">'), { codigo_novo: [], hosts_novos: [] });
-    // Mudar o que um script já existente faz também conta.
-    assert.equal(comparar(base.replace('var a=1', 'var a=2')).codigo_novo.length, 1);
-    assert.deepEqual(com('<a href="https://evil.example/x">x</a><div style="background:url(//t.evil.example/p.gif)"></div>').hosts_novos, ['evil.example', 't.evil.example']);
-  } finally { rmSync(d, { recursive: true, force: true }); }
+test('publicar a prévia: e-mail escondido pelo Cloudflare compara igual ao e-mail da fonte', () => {
+  assert.equal(semEmail('Suporte: [email&#160;protected] · 11'), semEmail('Suporte: contato@contemmagia.com.br · 11'));
+  assert.notEqual(semEmail('Preço R$ 47'), semEmail('Preço R$ 37'));
 });
 
 test('desfazer a publicação da prévia: volta só a página, igual a antes', () => {
