@@ -146,7 +146,8 @@ def conferir(cfg, html_pagina, pasta_build):
 
 
 def bloco(cfg, slug, pagina=None):
-    url = f'{SITE}/{slug}/'
+    # "home": a página é a da raiz; o endereço que vale para o Google é "/".
+    url = f'{SITE}/' if cfg.get('home') else f'{SITE}/{slug}/'
     imagem = f'{SITE}/{pagina or slug}/' + cfg['imagem']
     a = lambda v: html.escape(v, quote=True)
     linhas = [

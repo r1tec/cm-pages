@@ -109,23 +109,25 @@ def dados_estruturados():
 
 
 def inicio(grupos):
-    secoes = []
-    for grupo in grupos:
-        itens = ''.join(f'<li><a href="/{p["slug"]}/">{html.escape(p["nome"])}'
-                        f'<span>{html.escape(p.get("resumo", ""))}</span></a></li>'
-                        for p in grupo['paginas'])
-        secoes.append(f'<section><h2>{html.escape(grupo["titulo"])}</h2><ul>{itens}</ul></section>')
-    ld = json.dumps(dados_estruturados(), ensure_ascii=False).replace('</', '<\\/')
+    """Home: a página central/ (build do preparar.py) com o cabeçalho de SEO da raiz."""
+    pasta = os.path.join(RAIZ, '.build', 'central-home')
+    shutil.rmtree(pasta, ignore_errors=True)
+    subprocess.run([sys.executable, os.path.join(RAIZ, 'preparar.py'), 'central', '--saida', pasta],
+                   cwd=RAIZ, check=True)
+    with open(os.path.join(pasta, 'index.html'), encoding='utf-8') as f:
+        return montar_inicio(f.read(), grupos)
+
+
+def montar_inicio(pagina, grupos):
     titulo = 'Escola Contém Magia, de Edu Parmeggiani: Benzimento e Rezas'
     descricao = ('Guias, cursos e formações de Edu Parmeggiani sobre benzimento, rezas de benzedeira, ervas, '
                  'pemba, Exu, Pombogira e espiritualidade ancestral. Comece por aqui.')
-    e = EMPRESA
-    return f"""<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{titulo}</title>
+    cabeca, corpo = pagina.split('</head>', 1)
+    for padrao in (r'<title>.*?</title>', r'<link\b[^>]*\brel=["\']?(?:canonical|icon|apple-touch-icon)\b[^>]*>',
+                   r'<meta\b[^>]*\b(?:name|property)=["\']?(?:description|robots|og:[\w:]+|twitter:\w+)\b[^>]*>'):
+        cabeca = re.sub(padrao + r'\s*', '', cabeca, flags=re.I | re.S)
+    ld = json.dumps(dados_estruturados(), ensure_ascii=False).replace('</', '<\\/')
+    cabeca += f"""<title>{titulo}</title>
 <meta name="description" content="{descricao}">
 <link rel="canonical" href="{SITE}/">
 <meta name="robots" content="max-image-preview:large">
@@ -144,46 +146,41 @@ def inicio(grupos):
 <meta property="og:image:alt" content="Escola Contém Magia">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{ld}</script>
-<style>
-:root{{--fundo:#fbf7f2;--texto:#2b211b;--suave:#6b5a4e;--marca:rgb(200,50,0);--linha:#e8ddd2}}
-*{{box-sizing:border-box}}
-body{{margin:0;background:var(--fundo);color:var(--texto);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}}
-main{{max-width:720px;margin:0 auto;padding:56px 16px 40px}}
-h1{{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:clamp(30px,6vw,42px);line-height:1.15;margin:0 0 12px}}
-h1::after{{content:"";display:block;width:56px;height:3px;background:rgb(255,67,0);margin-top:18px}}
-.sub{{color:var(--suave);margin:0 0 36px}}
-h2{{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--suave);margin:32px 0 8px}}
-ul{{list-style:none;margin:0;padding:0;border-top:1px solid var(--linha)}}
-li{{border-bottom:1px solid var(--linha)}}
-li a{{display:block;padding:14px 28px 14px 0;color:var(--texto);text-decoration:none;font-weight:600;position:relative}}
-li a::after{{content:"→";position:absolute;right:0;top:14px;color:var(--marca)}}
-li a span{{display:block;font-weight:400;font-size:15px;color:var(--suave)}}
-li a:hover,li a:focus-visible{{color:var(--marca)}}
-footer{{color:var(--suave);font-size:14px;margin-top:48px;border-top:1px solid var(--linha);padding-top:20px}}
-footer p{{margin:0 0 4px}}
-footer a{{color:var(--texto)}}
-.mais{{display:inline-block;margin-top:10px;color:var(--marca);font-weight:600;text-decoration:none}}
-.mais::after{{content:" →"}}
-</style>
-</head>
-<body>
-<main>
-<h1>Escola Contém Magia</h1>
-<p class="sub">Fundada por Edu Parmeggiani, sacerdote, cientista da religião e escritor, autor do livro
-Magia com Plantas (Editora Planeta). Aqui estão os guias em PDF, cursos e formações da escola sobre
-benzimento, rezas de benzedeira, ervas, pemba, Exu, Pombogira e espiritualidade ancestral.
-<a class="mais" href="/sobre/">Quem é Edu Parmeggiani</a></p>
-{''.join(secoes)}
-<footer>
-<p>{e["razao"]} · CNPJ {e["cnpj"]}</p>
-<p>Suporte: <a href="mailto:{e["email"]}">{e["email"]}</a> · {e["telefone"]}</p>
-<p><a href="{REDES["instagram"]}">Instagram do Edu</a> · <a href="{REDES["youtube"]}">YouTube Contém Magia</a></p>
-<p>© Escola Contém Magia</p>
-</footer>
-</main>
-</body>
-</html>
+<style>.so-leitor{{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}</style>
 """
+    # Os arquivos continuam em /central/assets/.
+    pagina = re.sub(r'(?<![\w/.-])(?:\./)?assets/', '/central/assets/', cabeca + '</head>' + corpo)
+    # O nome da escola segue no título principal, sem mudar o visual.
+    pagina, n = re.subn(r'<h1>', '<h1><span class="so-leitor">Escola Contém Magia: </span>', pagina, count=1)
+    if n != 1:
+        raise SystemExit('central/index.html sem <h1>: home não gerada')
+    # Toda página do paginas.json continua com link na home.
+    extras = ''
+    for i, grupo in enumerate(grupos):
+        faltam = [p for p in grupo['paginas']
+                  if not re.search(rf'href=["\']?/{p["slug"]}/["\'\s>]', pagina)]
+        if not faltam:
+            continue
+        nome = 'Mais sobre ' + grupo['titulo'].lower() if grupo['titulo'] == 'Benzimento' else grupo['titulo']
+        itens = ''.join(f'<li><a class="item" href="/{p["slug"]}/"><span class="txt"><span class="nome">'
+                        f'{html.escape(p["nome"])}</span><span class="linha">{html.escape(p.get("resumo", ""))}'
+                        f'</span></span></a></li>' for p in faltam)
+        extras += (f'<section class="cat" id="mais-{i}"><div class="cab"><h2>{html.escape(nome)}</h2></div>'
+                   f'<ul class="lista">{itens}</ul></section>')
+    fim_catalogo = re.search(r'</div>\s*</main>', pagina)
+    if not fim_catalogo:
+        raise SystemExit('central/index.html sem o fim do catálogo: home não gerada')
+    pagina = pagina[:fim_catalogo.start()] + extras + pagina[fim_catalogo.start():]
+    frase = 'Magia com Plantas (Editora Planeta).'
+    if frase not in pagina:
+        raise SystemExit('central/index.html sem a frase sobre o Edu: home não gerada')
+    pagina = pagina.replace(frase, frase + ' Fundou a Escola Contém Magia, com guias em PDF, cursos e formações.', 1)
+    e = EMPRESA
+    pagina, n = re.subn(r'(CNPJ ' + re.escape(e['cnpj']) + r')', rf'\1<br>Suporte: {e["email"]} · {e["telefone"]}',
+                        pagina, count=1)
+    if n != 1:
+        raise SystemExit('central/index.html sem o CNPJ no rodapé: home não gerada')
+    return pagina
 
 
 def sobre(grupos):
