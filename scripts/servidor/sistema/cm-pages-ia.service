@@ -14,8 +14,14 @@ Environment=HOME=/home/paginas-ia
 # Modelo padrão do Raí (dono, 03/12: GPT-6.2 Sol, esforço médio).
 Environment=MODELO=gpt-6.2-sol ESFORCO=medium
 WorkingDirectory=/var/lib/cm-pages/trabalho
+# O login da IA não sai (dono, 15/12/2026): o root guarda os valores antes e, com todos os processos da IA já mortos,
+# procura o login em tudo que ela deixou; achou, apaga e grava o veredito "login". Quem lê a saída exige "limpo".
+# "+" = roda como root, fora das travas desta unidade (a IA não alcança o script, a guarda nem o veredito).
+ExecStartPre=+/usr/bin/node /usr/local/lib/cm-pages/sem-login.mjs antes
 ExecStart=/usr/local/lib/cm-pages/ia.sh
+ExecStopPost=+/usr/bin/node /usr/local/lib/cm-pages/sem-login.mjs depois
 TimeoutStartSec=50min
+TimeoutStopSec=5min
 Nice=5
 UMask=0027
 KillMode=control-group

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Instala no servidor a separação entre a IA e as chaves (roda como root, com os arquivos vindos do Mac, nunca da cópia
 # do repositório no servidor, que o usuário paginas pode mudar):
-#   tar -C scripts/servidor -cf - instalar.sh ia.sh provar-fronteira.sh sistema | ssh ray 'd=$(mktemp -d) && tar -C "$d" -xf - && bash "$d/instalar.sh"'
+#   tar -C scripts/servidor -cf - instalar.sh ia.sh provar-fronteira.sh sem-login.mjs sistema | ssh ray 'd=$(mktemp -d) && tar -C "$d" -xf - && bash "$d/instalar.sh"'
 # Cria o usuário paginas-ia (a IA, sem chave nenhuma), as pastas de troca, a unidade da IA, a regra que deixa o executor
 # só ACORDAR a IA, e passa o login do ChatGPT do paginas para o paginas-ia (move, nunca copia: duas cópias se invalidam).
 # Pode rodar de novo: cada passo pula o que já está feito. Não liga o relógio.
@@ -17,6 +17,9 @@ install -d -o root -g root -m 755 /var/lib/cm-pages /usr/local/lib/cm-pages
 install -d -o paginas -g paginas-ia -m 2750 /var/lib/cm-pages/entrada
 install -d -o paginas-ia -g paginas -m 2750 /var/lib/cm-pages/trabalho
 install -o root -g root -m 755 "$ORIGEM/ia.sh" "$ORIGEM/provar-fronteira.sh" /usr/local/lib/cm-pages/
+# Conferência do login da IA (roda como root na unidade) e a pasta do veredito: o executor lê, a IA não alcança.
+install -o root -g root -m 644 "$ORIGEM/sem-login.mjs" /usr/local/lib/cm-pages/
+install -d -o root -g paginas -m 750 /var/lib/cm-pages/conferencia
 install -o root -g root -m 644 "$ORIGEM/sistema/cm-pages-executor.service" "$ORIGEM/sistema/cm-pages-executor.timer" \
   "$ORIGEM/sistema/cm-pages-ia.service" "$ORIGEM/sistema/cm-pages-ouvinte.service" /etc/systemd/system/
 install -d -m 755 /etc/polkit-1/rules.d

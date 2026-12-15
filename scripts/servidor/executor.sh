@@ -118,6 +118,13 @@ if ! node scripts/servidor/controlador.mjs entregar "$id" "$TROCA/entrada" >>"$L
 fi
 systemctl start cm-pages-ia.service >>"$LOG" 2>&1; rc_ia=$?
 echo "$(agora) IA saiu com $rc_ia" >>"$LOG"
+# O login da IA não sai: o root conferiu tudo que ela deixou (sem-login.mjs, na unidade dela) e só "limpo" segue.
+msg_login="$(node scripts/servidor/sem-login.mjs conferir 2>>"$LOG")"; rc_login=$?
+if [ "$rc_login" -ne 0 ]; then
+  echo "$(agora) conferência do login: $rc_login" >>"$LOG"
+  if [ "$rc_login" -eq 3 ]; then concluir recusado "$msg_login"; else concluir falhou "${msg_login:-A conferência do login da IA não rodou, então nada foi publicado. Peça de novo; se repetir, avise o Raphael.}"; fi
+  fim
+fi
 # Cópia do que a IA deixou, numa pasta só deste usuário: links continuam links (o controlador recusa) e nada que a IA
 # deixe rodando depois muda o que é conferido.
 rm -rf -- "$HOME/area"

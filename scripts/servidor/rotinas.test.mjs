@@ -193,8 +193,10 @@ test('painel na IA: grava os pedidos, lê as respostas, recusa ação inventada 
       writeFileSync(join(dir, 'trabalho', 'painel', 'test_id.json'), ID);
     };
     const bom = '{"action":"hold","reasoning":"r","reverse_if":"x","next_date":"2026-12-29"}';
-    assert.equal(painelNaIa(ID, { numbers: 'p' }, dir, responder(bom)).judge.action, 'hold');
-    assert.throws(() => painelNaIa(ID, { numbers: 'p' }, dir, responder(bom.replace('hold', 'apagar'))), /fora da lista/);
+    const limpo = () => null;
+    assert.equal(painelNaIa(ID, { numbers: 'p' }, dir, responder(bom), limpo).judge.action, 'hold');
+    assert.throws(() => painelNaIa(ID, { numbers: 'p' }, dir, responder(bom.replace('hold', 'apagar')), limpo), /fora da lista/);
+    assert.throws(() => painelNaIa(ID, { numbers: 'p' }, dir, responder(bom), () => 'A IA tentou pôr o login dela'), /login/, 'sem "limpo" do root, a resposta da IA não é lida');
     assert.throws(() => readFileSync(join(dir, 'entrada', 'painel.json')), /ENOENT/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

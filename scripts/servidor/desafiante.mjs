@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { api, CONF, RAIZ } from '../pedidos-rai.mjs';
 import { commit, lerDaCopia } from './controlador.mjs';
+import { conferir as conferirLogin } from './sem-login.mjs';
 
 const TROCA = process.env.TROCA || '/var/lib/cm-pages';
 const CONFERIR = fileURLToPath(new URL('./conferir_desafiante.py', import.meta.url));
@@ -80,6 +81,8 @@ export function iaReal(item, recusa, troca = TROCA, repo = RAIZ) {
     writeFileSync(join(entrada, 'desafiante.md'), pedidoIa(item, recusa), { mode: 0o640 });
     writeFileSync(join(entrada, 'desafiante.json'), JSON.stringify({ campea: item.campea, nova: item.nova }), { mode: 0o640 });
     execFileSync('systemctl', ['start', 'cm-pages-ia.service'], { stdio: 'pipe', timeout: 22 * 60000 });
+    const semLogin = conferirLogin(); // o root conferiu o que a IA deixou; só "limpo" segue
+    if (semLogin) throw new Error(semLogin);
     const copia = join(troca, 'trabalho', 'site');
     const html = lerDaCopia(copia, `${item.nova}/index.html`, 4 * 1024 * 1024).toString('utf8');
     const j = JSON.parse(lerDaCopia(copia, '.build/porque.json', 64 * 1024).toString('utf8'));

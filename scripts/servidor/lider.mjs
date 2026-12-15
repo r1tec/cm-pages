@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { api } from '../pedidos-rai.mjs';
 import * as desafiante from './desafiante.mjs';
 import { lerDaCopia } from './controlador.mjs';
+import { conferir as conferirLogin } from './sem-login.mjs';
 
 const TROCA = process.env.TROCA || '/var/lib/cm-pages';
 const DOUTRINA = fileURLToPath(new URL('./painel-doutrina.md', import.meta.url));
@@ -153,13 +154,15 @@ export function lerResposta(txt, campos) {
 }
 
 const limparEntrada = (dir) => { for (const f of readdirSync(dir)) if (/^(painel|desafiante)|^pedido\.json$|^repo\.bundle$|^psi\.env$/.test(f)) rmSync(join(dir, f), { force: true }); };
-export function painelNaIa(testId, pedidos, troca = TROCA, acordar = () => execFileSync('systemctl', ['start', 'cm-pages-ia.service'], { stdio: 'pipe', timeout: 42 * 60000 })) {
+export function painelNaIa(testId, pedidos, troca = TROCA, acordar = () => execFileSync('systemctl', ['start', 'cm-pages-ia.service'], { stdio: 'pipe', timeout: 42 * 60000 }), semLogin = conferirLogin) {
   const entrada = join(troca, 'entrada');
   limparEntrada(entrada);
   try {
     for (const [nome, texto] of Object.entries(pedidos)) writeFileSync(join(entrada, `painel-${nome}.md`), texto, { mode: 0o640 });
     writeFileSync(join(entrada, 'painel.json'), JSON.stringify({ test_id: testId }), { mode: 0o640 });
     acordar();
+    const recusa = semLogin(); // o root conferiu o que a IA deixou; só "limpo" segue
+    if (recusa) throw new Error(recusa);
     const ler = (nome) => lerDaCopia(join(troca, 'trabalho'), `painel/${nome}.json`, 256 * 1024).toString('utf8');
     if (ler('test_id').trim() !== testId) throw new Error('a resposta da IA é de outro teste');
     const panel = ANGULOS.map((angle) => ({ angle, model: MODELO, ...lerResposta(ler(angle), ['action', 'reasoning']) }));
