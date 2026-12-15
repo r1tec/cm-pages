@@ -412,6 +412,20 @@ function compararCodigo(doAr, montada, id) {
     return JSON.parse(x.stdout);
   } finally { unlinkSync(ar); }
 }
+// Foto nova da prévia (mesma regra da edge, team-agent/previa.ts): nome = começo do SHA-256 do conteúdo, tipo pelos
+// bytes, até 4 MB. Assim o arquivo publicado é exatamente o que a pessoa viu, e nada que roda entra como "foto".
+const FOTO_NOME = /^foto-([0-9a-f]{12})\.(png|jpg|webp)$/;
+export function fotoValida(f) {
+  const m = typeof f?.nome === 'string' && typeof f?.base64 === 'string' ? FOTO_NOME.exec(f.nome) : null;
+  if (!m) return null;
+  const b = Buffer.from(f.base64, 'base64');
+  if (!b.length || b.length > 4 * 1024 * 1024) return null;
+  const tipo = b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG' ? 'png'
+    : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'jpg'
+    : b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' ? 'webp' : null;
+  if (tipo !== m[2] || createHash('sha256').update(b).digest('hex').slice(0, 12) !== m[1]) return null;
+  return b;
+}
 
 async function publicarPrevia(id) {
   const e = estadoDe(id);
@@ -432,17 +446,32 @@ async function publicarPrevia(id) {
   if (marcaDe(doAr) !== d.origem.marca) {
     return fechar('recusado', `A ${pagina} no ar mudou depois que a prévia foi copiada; publicar agora apagaria essa mudança. Descarte a prévia e peça o ajuste de novo.`);
   }
-  // Só o index.html da página muda (conferido abaixo): voltar ao início é o reset do arquivo rastreado.
+  // Só o index.html da página e as fotos novas dela mudam (conferido abaixo): voltar ao início é apagar as fotos
+  // criadas aqui e o reset do arquivo rastreado.
   const inicio = git('rev-parse', 'HEAD').trim();
-  const aoInicio = () => git('reset', '-q', '--hard', inicio);
+  const novas = [];
+  const aoInicio = () => {
+    for (const c of novas) if (existsSync(join(RAIZ, c))) unlinkSync(join(RAIZ, c));
+    git('reset', '-q', '--hard', inicio);
+  };
   let fase = 'aplicar';
   try {
     const arquivo = `${pagina}/index.html`;
     const a = aplicarNaFonte(readFileSync(join(RAIZ, arquivo), 'utf8'), d.trechos);
     if (!a.ok) return fechar('recusado', `O ajuste ${a.indice + 1} da prévia não está uma vez só na fonte da ${pagina}; esta página precisa do Raphael para publicar.`);
+    for (const f of d.fotos ?? []) {
+      const b = fotoValida(f);
+      const caminho = `${pagina}/assets/${f?.nome}`;
+      const ja = b && existsSync(join(RAIZ, caminho)) ? readFileSync(join(RAIZ, caminho)) : null;
+      if (!b || (ja && !ja.equals(b))) { aoInicio(); return fechar('recusado', `Uma foto nova da prévia da ${pagina} não confere com a que foi anexada. Descarte a prévia e mande a foto de novo.`); }
+      if (ja) continue;
+      mkdirSync(join(RAIZ, pagina, 'assets'), { recursive: true });
+      writeFileSync(join(RAIZ, caminho), b);
+      novas.push(caminho);
+    }
     writeFileSync(join(RAIZ, arquivo), a.texto);
-    const mudou = git('status', '--porcelain', '--no-renames', '-uall').split('\n').filter(Boolean).map((l) => l.slice(3));
-    if (mudou.length !== 1 || mudou[0] !== arquivo) { aoInicio(); return fechar('falhou', `Publicar mudaria mais que a página (${mudou.slice(0, 5).join(', ')}). Avise o Raphael.`); }
+    const mudou = git('status', '--porcelain', '--no-renames', '-uall').split('\n').filter(Boolean).map((l) => l.slice(3)).sort();
+    if (mudou.join('\n') !== [arquivo, ...novas].sort().join('\n')) { aoInicio(); return fechar('falhou', `Publicar mudaria mais que a página (${mudou.slice(0, 5).join(', ')}). Avise o Raphael.`); }
     execFileSync('python3', ['preparar.py', pagina], { cwd: RAIZ, maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
     const caminhoMontada = join(RAIZ, '.build', pagina, 'index.html');
     const montada = readFileSync(caminhoMontada, 'utf8');
@@ -476,7 +505,7 @@ async function publicarPrevia(id) {
     const alvos = alvosNoAr(e, c.mudou);
     const trecho = d.trechos.map((t) => textoVisivel(t.depois)).sort((x, y) => y.length - x.length)[0] || undefined;
     const { problemas, semTrecho } = await noAr(alvos, trecho);
-    commit([arquivo, '.htaccess'], `Publica a prévia (versão ${e.versao}) da ${pagina} (pedido do Raí ${id.slice(0, 8)}: publicar ${pagina})`);
+    commit([arquivo, ...novas, '.htaccess'], `Publica a prévia (versão ${e.versao}) da ${pagina} (pedido do Raí ${id.slice(0, 8)}: publicar ${pagina})`);
     subir();
     apagarPrevia(pagina);
     if (problemas.length) return fechar('falhou', `Enviado, mas ${problemas.join('; ')}. Confira a página.`);

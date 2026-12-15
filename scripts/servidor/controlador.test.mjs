@@ -2,10 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { alvosNoAr, aplicarNaFonte, commit, ignoradosNoRepo, lerResultado, listarMudancas, marcaDe, tipoNaCopia, validarImportacao, voltarArquivos } from './controlador.mjs';
+import { alvosNoAr, aplicarNaFonte, commit, fotoValida, ignoradosNoRepo, lerResultado, listarMudancas, marcaDe, tipoNaCopia, validarImportacao, voltarArquivos } from './controlador.mjs';
 import { conferirMudancas, noHead, trocaADesfazer } from '../pedidos-rai.mjs';
 
 const paginas = new Set(['fsa', 'fsa_aprovacao', 'nova', 'fsa-ate-2026-12']);
@@ -251,4 +252,20 @@ test('desfazer a publicação da prévia: volta só a página, igual a antes', (
     assert.equal(readFileSync(join(d, 'drb/index.html'), 'utf8'), 'antes');
     assert.equal(alvosNoAr({ tipo: 'desfazer', pagina: 'drb' }, [], () => true).length, 1);
   } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('foto nova da prévia: nome pelo conteúdo, tipo pelos bytes, até 4 MB', () => {
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+  const nome = (b, ext) => `foto-${createHash('sha256').update(b).digest('hex').slice(0, 12)}.${ext}`;
+  assert.ok(fotoValida({ nome: nome(png, 'png'), base64: png.toString('base64') })?.equals(png));
+  // Nome de outro conteúdo, extensão que não é a dos bytes, script disfarçado, nome fora do padrão e vazio: recusados.
+  assert.equal(fotoValida({ nome: nome(Buffer.from('x'), 'png'), base64: png.toString('base64') }), null);
+  assert.equal(fotoValida({ nome: nome(png, 'jpg'), base64: png.toString('base64') }), null);
+  const js = Buffer.from('<script>alert(1)</script>');
+  assert.equal(fotoValida({ nome: nome(js, 'png'), base64: js.toString('base64') }), null);
+  assert.equal(fotoValida({ nome: '../index.html', base64: png.toString('base64') }), null);
+  assert.equal(fotoValida({ nome: nome(Buffer.alloc(0), 'png'), base64: '' }), null);
+  assert.equal(fotoValida(null), null);
+  const grande = Buffer.concat([png, Buffer.alloc(4 * 1024 * 1024)]);
+  assert.equal(fotoValida({ nome: nome(grande, 'png'), base64: grande.toString('base64') }), null);
 });
