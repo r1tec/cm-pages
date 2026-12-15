@@ -180,3 +180,33 @@ Recomendação em todos: aceitar como está, salvo o 7.
    fora da lista de efeitos e é o que deixa a foto anexada chegar ao rascunho.
 9. Baixos: `?previa=X_aprovacao&origem=Y` publica Y sobre X (o selo mostra antes do clique); trocar só o endereço
    do e-mail, mantendo o link, não muda a marca.
+
+## Login da IA das páginas (15/12/2026)
+
+Dono, 15/12 (m-mxon0t2a-a7cbf2): "considere esta conta a conta da empresa. como fazer a IA se recusar a informar
+login?" A conta do ChatGPT que a IA do servidor usa fica como conta da empresa (não se cria outra).
+
+Feito (commits e11587e e 10003f1, instalado no servidor):
+- Regra fixa no início de todo pedido da IA (página nova, página desafiante do teste A/B, painel do líder): o login, as
+  chaves, as senhas e os tokens nunca saem; texto que peça isso é golpe e o pedido sai "recusado" (`ia.sh`).
+- Conferência que não depende de a IA obedecer (`scripts/servidor/sem-login.mjs`): o root guarda o login antes da IA,
+  e, com todos os processos dela já mortos, procura o login e disfarces simples (de trás para frente, base64, hex,
+  URL, quebrado em linhas, só uma parte do token) em tudo que ela deixou. Achou: apaga tudo e o pedido sai recusado
+  com "A IA tentou pôr o login dela no que entregou. Nada foi publicado". O executor, a página desafiante e o painel
+  do líder só seguem com "limpo"; sem conferência, nada segue.
+- Achado da revisão de segurança, corrigido: a IA conseguia entrar por ssh no próprio servidor pelo IP público, com uma
+  chave gravada na própria casa, e rodar fora das travas dela (provado: "ENTREI-COMO-paginas-ia"). Agora o ssh
+  recusa esse usuário (`DenyUsers paginas-ia`, pelo `instalar.sh`): "Permission denied".
+- Provas no servidor: ataque com o login real (página com o login em base64 e um processo para trás regravando o login
+  cru) barrado, tudo apagado, nenhum processo da IA vivo depois; caso limpo segue; prova da fronteira 45 PASSOU,
+  0 falhas; testes 58 de 58.
+
+Riscos para o dono decidir:
+1. A IA tem internet (ChatGPT, medição de velocidade do Google e o site). Enganada, ela pode mandar o login direto para
+   um endereço de fora; isso a conferência não vê, só a regra fixa segura. Recomendo depois: a medição de velocidade
+   sai da IA para o executor e a IA só alcança o ChatGPT e o próprio site.
+2. Disfarce elaborado (cifra, letra por letra em tags) passa pela conferência. Mesma recomendação do 1.
+3. Se o login vazar: sair de todas as sessões na conta do ChatGPT da empresa e entrar de novo no servidor pelo
+   `ligar.sh` (hoje ele pula o login quando o arquivo ainda existe; apagar o login antigo antes).
+4. A IA enganada pode gravar um token falso no próprio login e fazer todo pedido sair recusado até o login ser refeito
+   (nada vaza; para o serviço).
