@@ -28,6 +28,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "r1tec/cm-pages"
@@ -88,9 +90,18 @@ def arquivos(rev, pasta):
 # ---------------------------------------------------------------- alvo
 
 def alvo_pr(numero):
-    campos = "number,title,url,author,headRefName,headRefOid,isCrossRepository,baseRefName,state"
-    r = run(["gh", "pr", "view", str(numero), "--repo", REPO, "--json", campos])
-    info = json.loads(r.stdout)
+    # API pública (o repositório é público): funciona no servidor, sem gh nem token.
+    req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/pulls/{numero}",
+                                 headers={"Accept": "application/vnd.github+json", "User-Agent": "cm-pages-revisar"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            d = json.load(r)
+    except (urllib.error.URLError, ValueError) as e:
+        raise Erro(f"não li o PR #{numero} no GitHub: {e}")
+    info = {"title": d["title"], "url": d["html_url"], "author": {"login": d["user"]["login"]},
+            "headRefName": d["head"]["ref"], "headRefOid": d["head"]["sha"], "baseRefName": d["base"]["ref"],
+            "isCrossRepository": (d["head"].get("repo") or {}).get("full_name") != REPO,
+            "state": "MERGED" if d.get("merged_at") else d["state"].upper()}
     git("fetch", "--quiet", "origin", "main")
     git("fetch", "--quiet", "origin", f"pull/{numero}/head")
     sha = git("rev-parse", "FETCH_HEAD^{commit}").stdout.strip()
@@ -410,6 +421,19 @@ def relatorio(t, esc, arvore, conflitos, previas, logs):
     return "\n".join(L) + "\n", ok
 
 
+def resumo(t, esc, arvore, ok):
+    """O que o aviso ao dono precisa, sem reler o relatório."""
+    paginas = []
+    for slug in esc["slugs"] if arvore else []:
+        ea, ed = extrair(arquivos(BASE, slug)), extrair(arquivos(arvore, slug))
+        paginas.append({"slug": slug, "precos": [sorted(ea["precos"]), sorted(ed["precos"])],
+                        "compras": [sorted(ea["compras"]), sorted(ed["compras"])]})
+    problemas = esc["problemas"] + (["conflito com a main"] if arvore is None else [])
+    return {"ok": ok, "sha": t["sha"], "titulo": t["titulo"], "url": t["url"], "arvore": arvore,
+            "slugs": esc["slugs"], "novas": esc["novas"], "paginas": paginas, "problemas": problemas,
+            "arquivos": [p for _, p, _ in esc["mudancas"]]}
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -418,6 +442,8 @@ def main():
     ap.add_argument("--local", metavar="BRANCH", help="revisa uma branch local (teste), sem GitHub")
     ap.add_argument("--so-escopo", action="store_true", help="só confere escopo e conflito, sem prévia")
     ap.add_argument("--sha", help="exige que o topo seja este SHA")
+    ap.add_argument("--sem-previa", action="store_true", help="não monta a prévia (nada do PR é renderizado)")
+    ap.add_argument("--resumo", metavar="ARQUIVO", help="grava o resumo da revisão em JSON")
     a = ap.parse_args()
     if bool(a.numero) == bool(a.local):
         ap.error("informe o número do PR ou --local <branch>")
@@ -436,11 +462,13 @@ def main():
             return 2 if problemas else 0
         pasta = Path(tempfile.mkdtemp(prefix=f"cm-revisar-{re.sub(r'[^a-z0-9]+', '-', t['rotulo'].lower())}-{t['sha'][:7]}-"))
         previas, logs = {}, {}
-        if not esc["problemas"] and arvore is not None:
+        if not a.sem_previa and not esc["problemas"] and arvore is not None:
             previas, logs = montar_previa(arvore, esc["slugs"], pasta)
         texto, ok = relatorio(t, esc, arvore, conflitos, previas, logs)
         rel = pasta / "RELATORIO.md"
         rel.write_text(texto, encoding="utf-8")
+        if a.resumo:
+            Path(a.resumo).write_text(json.dumps(resumo(t, esc, arvore, ok), ensure_ascii=False), encoding="utf-8")
     except Erro as e:
         print(f"Erro: {e}", file=sys.stderr)
         return 1
