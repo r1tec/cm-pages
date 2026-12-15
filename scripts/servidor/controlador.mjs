@@ -488,6 +488,9 @@ async function publicarPrevia(id) {
     const lido = semEmail(textoVisivel(montada));
     const visto = semEmail(textoVisivel(d.html));
     if (lido !== visto) { aoInicio(); return fechar('recusado', `A página montada não ficou igual à prévia: ${diferenca(visto, lido)}. Peça ao Raphael.`); }
+    // A central monta a página inicial: o raiz.py monta e confere a inicial ainda aqui, antes do envio. Se ele barrar
+    // (sem título, catálogo ou CNPJ), o repositório volta ao início e nada fica sem commit travando o próximo pedido.
+    if (mudaAInicial([pagina], [])) execFileSync('python3', ['raiz.py'], { cwd: RAIZ, maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
 
     fase = 'enviar';
     let c;
