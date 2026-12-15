@@ -222,6 +222,13 @@ function problemas(nova) {
 
 test('desafiante: mudar a ordem passa; qualquer diferença recusa a página inteira', () => {
   assert.equal(problemas(HTML(MOVIDA)), '');
+  // Um link solto dentro do bloco principal não transforma a página inteira num bloco só (página real, 15/12).
+  const solta = (b) => ['<main><a class="volta" href="/">Voltar</a>', ...b, '</main>'];
+  const dir = tmp('conf-');
+  writeFileSync(join(dir, 'c.html'), HTML(solta(BLOCOS)));
+  writeFileSync(join(dir, 'n.html'), HTML(solta([`<div class="abertura">${BLOCOS[2]}</div>`, BLOCOS[0], BLOCOS[1], BLOCOS[3]])));
+  assert.deepEqual(conferir(join(dir, 'c.html'), join(dir, 'n.html')).problemas, []);
+  rmSync(dir, { recursive: true, force: true });
   const troca = (a, b) => problemas(HTML(MOVIDA).replace(a, b));
   assert.match(troca('/c/gdp', '/c/outro'), /link/);
   assert.match(troca('R$ 47', 'R$ 37'), /preço/);

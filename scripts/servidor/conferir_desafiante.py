@@ -70,17 +70,32 @@ def serial(no):
     return f"<{no.tag}{marca}>" + "".join(serial(f) for f in no.filhos) + f"</{no.tag}>"
 
 
+def em_linha(x):
+    return isinstance(x, str) or x.tag in NA_LINHA
+
+
 def unidades(no, saida):
-    """Unidade = o menor elemento que tem texto direto ou em filho de linha: um parágrafo, um botão, a dupla de preços."""
+    """Unidade = um parágrafo, um título, um botão. Irmãos de linha seguidos (a dupla de preços) ficam juntos."""
+    juntos = []
+
+    def fechar():
+        if any(texto(x).strip() for x in juntos):
+            saida.append("".join(serial(x) for x in juntos).strip())
+        juntos.clear()
+
     for f in no.filhos:
-        if not isinstance(f, No) or f.tag in FORA:
+        if em_linha(f):
+            juntos.append(f)
+            continue
+        fechar()
+        if f.tag in FORA:
             continue
         direto = any(isinstance(x, str) and x.strip() for x in f.filhos)
-        em_linha = any(isinstance(x, No) and x.tag in NA_LINHA and texto(x).strip() for x in f.filhos)
-        if direto or em_linha:
+        if direto or (all(em_linha(x) for x in f.filhos) and texto(f).strip()):
             saida.append(serial(f).strip())
         else:
             unidades(f, saida)
+    fechar()
     return saida
 
 
