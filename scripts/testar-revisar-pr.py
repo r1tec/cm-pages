@@ -66,9 +66,14 @@ def main():
         assert codigo == 0 and "SLUGS: fsa" in saida, saida
         codigo, saida = rodar("7")
         assert codigo == 0 and "Veredito: pode ir para aprovação" in saida and "Prévia fsa:" in saida and sha in saida, saida
+        # O relatório não transcreve o texto da página: lista arquivos, preços, links, domínios e scripts.
         relatorio = Path(saida.split("Relatório: ")[1].splitlines()[0])
-        assert "Depois" in relatorio.read_text(encoding="utf-8")
-        shutil.rmtree(relatorio.parent)
+        try:
+            texto = relatorio.read_text(encoding="utf-8")
+            for trecho in ("PODE IR PARA APROVAÇÃO", "`M` fsa/index.html", "## fsa: antes (main) → depois (resultado do merge)", sha):
+                assert trecho in texto, f"o relatório não tem {trecho!r}:\n{texto}"
+        finally:
+            shutil.rmtree(relatorio.parent)
     print("OK: modo antigo (número e --so-escopo) com PR simulado")
 
 
