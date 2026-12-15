@@ -12,6 +12,7 @@ com o conteúdo, então mudar o que já existia também conta. Destino: todo hos
 no CSS.
 """
 import hashlib
+import html
 import json
 import re
 import sys
@@ -33,16 +34,37 @@ def resumo(*partes):
 
 
 def host_de(url):
-    u = CONTROLE.sub("", url or "")
-    if u.startswith("//"):
-        u = "https:" + u
-    if not re.match(r"^https?://", u, re.I):
+    # Como o navegador lê endereço de página http(s): `\` vale `/`, `//x` e `http:x`/`https:\\x` levam ao host x. Na
+    # dúvida (`https:x`, que pode ser caminho relativo), conta como host: a falha é recusar, nunca deixar passar.
+    u = CONTROLE.sub("", url or "").replace("\\", "/")
+    m = re.match(r"^(?:https?:/*|/{2,})(.*)$", u, re.I | re.S)
+    if not m:
         return None
     try:
-        h = urlsplit(u).hostname
+        h = urlsplit("https://" + m.group(1)).hostname
     except ValueError:
         return "(endereço inválido)"
-    return h.lower() if h else None
+    return h.lower() if h else "(endereço inválido)"
+
+
+# Segunda leitura, desconfiada: o leitor do Python não lê <svg>/<math>/<noscript> como o navegador (um <img onerror>
+# dentro de <svg><style> é texto para ele e tag para o navegador). Então, no documento inteiro já decodificado (uma
+# vez, como o navegador decodifica atributo) e sem TAB/quebra de linha (que o navegador ignora em endereço), conta-se
+# todo sinal de código — atributo de evento com o valor, esquema que roda, tag que executa — e toda tag que muda o
+# jeito de ler o HTML. Comparado com a página do ar, qualquer um a mais é código novo.
+SUSPEITOS = re.compile(
+    r"""(?<![a-z0-9_.-])on[a-z]+\s*=\s*(?:"[^"]{0,300}|'[^']{0,300}|[^\s>]{0,300})"""
+    r"""|(?:javascript|vbscript)\s*:[^"'\s<>]{0,120}|data\s*:\s*text/html[^"'\s<>]{0,120}"""
+    r"""|<\s*(?:script|iframe|frame|frameset|object|embed|applet|form|base|portal|meta[^>]{0,200}http-equiv)\b[^>]{0,300}"""
+    r"""|(?:srcdoc|formaction)\s*=\s*(?:"[^"]{0,300}|'[^']{0,300}|[^\s>]{0,300})"""
+    r"""|<\s*(?:svg|math|noscript|xmp|noembed|noframes|plaintext|template)\b""",
+    re.I,
+)
+
+
+def suspeitos(texto):
+    plano = re.sub(r"[\t\n\r]", "", html.unescape(texto))
+    return Counter(f"~{resumo(m.group(0).lower())}:{m.group(0)[:24]}" for m in SUSPEITOS.finditer(plano))
 
 
 class Leitor(HTMLParser):
@@ -127,8 +149,10 @@ class Leitor(HTMLParser):
 def ler(caminho):
     leitor = Leitor()
     with open(caminho, encoding="utf-8", errors="surrogateescape") as f:
-        leitor.feed(f.read())
+        texto = f.read()
+    leitor.feed(texto)
     leitor.close()
+    leitor.ativos += suspeitos(texto)
     return leitor
 
 
