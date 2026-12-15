@@ -9,7 +9,7 @@
 //   conferir                 (executor.sh, desafiante.mjs, lider.mjs) só segue com "limpo"; sem veredito, não segue.
 // Nunca imprime o login, o trecho achado nem nomes de arquivo (a IA escolhe os nomes): só quantos arquivos.
 // A regra fixa que manda a IA recusar está no ia.sh; esta conferência vale mesmo quando a IA é enganada.
-import { chownSync, closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync,
+import { chownSync, closeSync, constants, copyFileSync, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync,
   renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
@@ -36,8 +36,9 @@ const TOKEN = /^[A-Za-z0-9._~+/=-]{20,}$/;
 const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 export function segredosDe(json) {
   const t = json && typeof json === 'object' && json.tokens && typeof json.tokens === 'object' ? json.tokens : {};
-  const candidatos = [[t.id_token, JWT], [t.access_token, JWT], [t.refresh_token, TOKEN], [json?.OPENAI_API_KEY, TOKEN]];
-  return [...new Set(candidatos.filter(([v, forma]) => typeof v === 'string' && v.length >= 20 && forma.test(v)).map(([v]) => v))];
+  const candidatos = [[t.id_token, JWT], [t.access_token, JWT], [t.refresh_token, TOKEN], [json?.OPENAI_API_KEY, TOKEN]]
+    .map(([v, forma]) => [typeof v === 'string' ? v.trim() : '', forma]); // espaço posto pela IA não tira o token da busca
+  return [...new Set(candidatos.filter(([v, forma]) => v.length >= 20 && forma.test(v)).map(([v]) => v))];
 }
 
 const aoContrario = (s) => [...s].reverse().join('');
@@ -102,14 +103,17 @@ export function procurar(raiz, segredosOuPadroes, { pular = [], jaSaoPadroes = f
   return achados;
 }
 
-// Qualquer falha ao ler (sem arquivo, link, pasta trocada por arquivo, socket, texto que não é JSON) = nada a procurar com
-// este valor: o antes nunca derruba a unidade por causa do login (o ia.sh conserta a pasta e o pedido sai "sem_login").
-function lerSegredos(arquivo) {
-  try {
-    const buf = lerSemSeguir(arquivo, 16 * 1024 * 1024);
-    return buf && buf !== 'grande' ? segredosDe(JSON.parse(buf.toString('utf8'))) : [];
-  } catch { return []; }
+// O login como está no disco: se é um arquivo comum e quais segredos dele a conferência reconhece. Falha ao abrir (sem
+// arquivo, link, pasta trocada por arquivo, socket) = não há login: o antes nunca derruba a unidade (o ia.sh conserta a
+// pasta e o pedido sai "sem_login").
+function lerLogin(arquivo) {
+  let buf;
+  try { buf = lerSemSeguir(arquivo, GRANDE); } catch { return { arquivo: false, segredos: [] }; }
+  if (buf === null) return { arquivo: false, segredos: [] };
+  if (buf === 'grande') return { arquivo: true, segredos: [] };
+  try { return { arquivo: true, segredos: segredosDe(JSON.parse(buf.toString('utf8'))) }; } catch { return { arquivo: true, segredos: [] }; }
 }
+const lerSegredos = (arquivo) => lerLogin(arquivo).segredos;
 
 function gravar(c, texto) {
   const tmp = `${c.veredito}.${process.pid}`;
@@ -120,38 +124,51 @@ function gravar(c, texto) {
 }
 
 // Nenhum processo da IA fora da unidade (ssh, linger, serviço próprio) pode mexer no que foi conferido: antes de
-// conferir, o root tira o linger e mata todo processo do usuário da IA. Se algum sobreviver, não há veredito.
-function processosDe(uid) {
-  const vivos = [];
-  for (const n of readdirSync('/proc')) {
-    if (!/^\d+$/.test(n)) continue;
+// conferir, o root tira o linger e, COMO o usuário da IA, manda kill(-1) (alcança todo processo dele, inclusive o que
+// esconde o dono no /proc, e nenhum de outro usuário). Sobrou processo com alguma linha viva: não há veredito.
+function vivosDe(uid) {
+  let pids;
+  try { pids = execFileSync('pgrep', ['-U', String(uid)], { encoding: 'utf8' }).split('\n').filter(Boolean); } catch { return 0; }
+  let vivos = 0;
+  for (const pid of pids) {
     try {
-      if (statSync(`/proc/${n}`).uid !== uid) continue;
-      const stat = readFileSync(`/proc/${n}/stat`, 'utf8');
-      if (stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3) !== 'Z') vivos.push(Number(n));
+      const estados = readdirSync(`/proc/${pid}/task`).map((t) => { const st = readFileSync(`/proc/${pid}/task/${t}/stat`, 'utf8'); return st[st.lastIndexOf(')') + 2]; });
+      if (estados.some((e) => e !== 'Z' && e !== 'X')) vivos++;
     } catch { /* saiu enquanto olhava */ }
   }
   return vivos;
 }
 export function matarRestantes(usuario = CAMINHOS.usuario) {
   if (process.getuid?.() !== 0) return 0; // teste sem root
-  let uid;
-  try { uid = Number(execFileSync('id', ['-u', usuario], { encoding: 'utf8' }).trim()); } catch { return 0; }
+  let uid, gid;
+  try {
+    uid = execFileSync('id', ['-u', usuario], { encoding: 'utf8' }).trim();
+    gid = execFileSync('id', ['-g', usuario], { encoding: 'utf8' }).trim();
+  } catch { return 0; }
   try { execFileSync('loginctl', ['disable-linger', usuario], { stdio: 'ignore' }); } catch { /* sem linger */ }
-  let mortos = 0;
+  const achados = vivosDe(uid);
   for (let i = 0; i < 50; i++) {
-    const vivos = processosDe(uid);
-    if (!vivos.length) return mortos;
-    for (const pid of vivos) { try { process.kill(pid, 'SIGKILL'); mortos++; } catch { /* já saiu */ } }
+    if (!vivosDe(uid)) return achados;
+    // kill(-1) pelo próprio Node (o `kill` do util-linux não aceita -1 como alvo): todos os processos do usuário, menos ele.
+    try { execFileSync('setpriv', ['--reuid', uid, '--regid', gid, '--clear-groups', process.execPath, '-e', 'process.kill(-1, "SIGKILL")'], { stdio: 'ignore' }); } catch { /* nenhum a matar */ }
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
   }
   throw new Error('processos da IA sobreviveram: veredito não gravado');
 }
 
+// Login que a conferência não reconhece (a IA o estragou num pedido anterior, ou o Codex mudou o formato) sai do
+// alcance da IA antes de ela rodar: a rodada sai "sem login" e o Raphael refaz pelo ligar.sh. A IA nunca roda com um
+// login que não dá para procurar. A cópia fica só para o root, até o servidor reiniciar.
 export function antes(c = CAMINHOS) {
   rmSync(c.veredito, { force: true });
   mkdirSync(dirname(c.guarda), { recursive: true, mode: 0o700 });
-  writeFileSync(c.guarda, JSON.stringify(lerSegredos(c.login)), { mode: 0o600 });
+  const { arquivo, segredos } = lerLogin(c.login);
+  if (arquivo && !segredos.length) {
+    copyFileSync(c.login, join(dirname(c.guarda), `login-nao-reconhecido-${Date.now()}.json`));
+    rmSync(c.login, { force: true });
+    console.error('sem-login: login da IA não reconhecido; tirado do alcance dela (refazer pelo ligar.sh)');
+  }
+  writeFileSync(c.guarda, JSON.stringify(segredos), { mode: 0o600 });
 }
 
 // Devolve quantos arquivos traziam o login (0 = limpo). Sem os valores guardados antes, não grava veredito (nada segue).

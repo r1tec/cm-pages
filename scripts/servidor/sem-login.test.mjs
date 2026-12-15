@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { antes, conferir, depois, disfarces, MENSAGEM, procurar, segredosDe } from './sem-login.mjs';
 
@@ -92,6 +92,30 @@ test('antes/depois: limpo segue; login achado apaga o que a IA deixou e o veredi
     assert.equal(readFileSync(c.veredito, 'utf8'), 'login 2\n');
     rmSync(c.veredito);
     assert.equal(conferir(c.veredito), MENSAGEM.semConferencia, 'sem veredito, nada segue');
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('espaço posto nos tokens não os tira da busca; login inchado de espaços continua reconhecido', () => {
+  const comEspaco = { ...AUTH, tokens: { ...AUTH.tokens, refresh_token: `${REFRESH}   `, access_token: ` ${JWT}A\n` } };
+  assert.deepEqual(segredosDe(comEspaco).sort(), [JWT, `${JWT}A`, REFRESH].sort());
+  const { d, c } = cena();
+  try {
+    writeFileSync(c.login, JSON.stringify(AUTH) + ' '.repeat(17 * 1024 * 1024));
+    antes(c);
+    assert.ok(existsSync(c.login), 'reconhecido: fica');
+    writeFileSync(join(c.trabalho, 'site', 'pagina', 'index.html'), REFRESH);
+    assert.equal(depois(c), 1);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('login que a conferência não reconhece sai do alcance da IA antes de ela rodar (nunca "limpo" com login que não se procura)', () => {
+  const { d, c } = cena();
+  try {
+    writeFileSync(c.login, JSON.stringify({ ...AUTH, tokens: { refresh_token: 'com espaço no meio não é token', guardado: REFRESH } }));
+    antes(c);
+    assert.ok(!existsSync(c.login), 'tirado da casa da IA');
+    assert.equal(readdirSync(dirname(c.guarda)).filter((f) => f.startsWith('login-nao-reconhecido-')).length, 1, 'cópia só do root');
+    assert.equal(depois(c), 0, 'a IA rodou sem login: nada a vazar');
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
