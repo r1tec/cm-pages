@@ -3,8 +3,10 @@
 A equipe pede mudança de página ao Raí no Slack. O Raí da produção (VPS) não tem código: a ação `pedir_pagina`
 da edge `team-agent` confere a permissão de quem pede e grava o pedido na Auditoria. Quem executa é o
 **servidor** (VPS do Raí), em duas partes separadas desde 14/12:
-- **Executor** (usuário Linux `paginas`, com as chaves: `.env` do site, chave do GitHub e a porta do banco). O relógio
-  `cm-pages-executor.timer` roda `scripts/servidor/executor.sh` a cada 2 min, um pedido por rodada: pega o pedido, entrega
+- **Executor** (usuário Linux `paginas`, com as chaves: `.env` do site, chave do GitHub e a porta do banco). O ouvinte
+  `cm-pages-ouvinte.service` (`scripts/servidor/ouvinte.mjs`) recebe o aviso que a edge manda pelo Realtime a cada pedido
+  e acorda `scripts/servidor/executor.sh` na hora (no máximo uma partida a cada 10 s); o relógio
+  `cm-pages-executor.timer` é a rede de segurança, a cada 30 min. Cada rodada esvazia a fila (até 20 pedidos): pega o pedido, entrega
   à IA uma cópia do site e, depois que ela termina, `scripts/servidor/controlador.mjs` importa só a pasta da página e o
   `paginas.json` (código, regra, config, arquivo da raiz e link simbólico recusam o pedido inteiro, em qualquer nível),
   confere, publica, confere no ar, faz commit e push e conclui. Registro em `/home/paginas/logs`.
@@ -12,7 +14,7 @@ da edge `team-agent` confere a permissão de quem pede e grava o pedido na Audit
   `/var/lib/cm-pages/trabalho/site`, seguindo `scripts/servidor/prompt-ia.md`. Não vê o `.env`, a chave, o estado do
   pedido nem a casa dos outros usuários, e não alcança os serviços internos do servidor. O executor só pode acordá-la.
 Estrutura do site (tipo `estrutura`) não roda no servidor: é recusada com o aviso de fazer pelo Mac.
-Página nova (alterar, promover ou mover para um endereço que não é página do repositório) só entra se o endereço responder 404 no site: o envio espelha a pasta com `--delete` e apagaria o que já existe lá fora do Git (WordPress da raiz, pasta antiga). Arquivar e voltar ao ar só valem para página que está no repositório. Vale no Mac e no servidor, em todos os níveis.
+Página nova (alterar ou mover para um endereço que não é página do repositório) só entra se o endereço responder 404 no site: o envio espelha a pasta com `--delete` e apagaria o que já existe lá fora do Git (WordPress da raiz, pasta antiga). Arquivar e voltar ao ar só valem para página que está no repositório. Vale no Mac e no servidor, em todos os níveis.
 O script fala com o banco só pela porta `site-pages-executor` (chave da máquina `PAGINAS_EXECUTOR_KEY` no `.env`;
 o servidor guarda só o hash, e a empresa vem da chave). Instalar ou atualizar a parte do sistema (usuário, unidades,
 regra do polkit): `scripts/servidor/instalar.sh`, como root, com os arquivos do Mac; prova da fronteira:
@@ -20,11 +22,23 @@ regra do polkit): `scripts/servidor/instalar.sh`, como root, com os arquivos do 
 Terminal do Mac. Reserva: a automação do Orca "Pedidos de página do Raí" neste Mac faz o roteiro abaixo inteiro, numa
 pessoa só; fica desligada enquanto o servidor roda (nunca os dois ligados).
 
+## Prévia livre (desde 14/12; brief: `docs/BRIEF-previa-livre-2026-12-14.md`)
+
+Mudança de conteúdo numa página que já existe não passa mais por aqui: a edge `team-agent` grava uma **prévia
+privada** (balde `site-page-drafts` do Raiz1, versões imutáveis) com trechos "antes → depois" sobre a cópia da página
+do ar, e a pessoa confere no app. O site só muda pelo botão **Publicar** do app, que vira o pedido `publicar` (só do
+painel, com `traffic.edit`): `scripts/servidor/controlador.mjs publicar <id>` faz tudo sem a IA, aplica os mesmos
+trechos na fonte, grava as fotos novas (nome pelo conteúdo, tipo pelos bytes), monta e só envia se a página montada
+não ganhou código que roda nem endereço novo (`codigo_ativo.py`), os links de compra novos são de oferta ativa e o
+texto visível é exatamente o da versão que a pessoa viu. Trecho que não está uma vez só na fonte: recusado, com o
+aviso de pedir ao Raphael. `trocar` e `mover` também só chegam do painel; `promover` e `_aprovacao` nova não existem
+mais. "Volta como estava" desfaz também a última publicação da prévia.
+
 ## Quem pode o quê (o servidor e o script cobram, não este texto)
 
 - **Dono da plataforma (Raphael):** tudo, inclusive estrutura (servidor, domínio, motor, publicação, raiz do site).
 - **Quem tem `traffic.edit` na empresa (ex.: Benício):** colocar e tirar do ar qualquer página de venda, oferta,
-  funil ou produto: alterar, promover, trocar a versão, desfazer a última troca, mover o conteúdo de um endereço para outro, arquivar e restaurar. Mexe só na
+  funil ou produto: ajustar a prévia e publicar (no app), trocar a versão, desfazer a última troca ou publicação, mover o conteúdo de um endereço para outro, arquivar e restaurar. Mexe só na
   pasta da página (`<slug>/`, `<slug>_aprovacao/`; no mover e no trocar, apaga a origem; no trocar, cria a
   `<slug>-ate-AAAA-MM/`; no desfazer, só devolve igual o que a troca mudou) e nas entradas dela em
   `config/raiz/paginas.json`. Rastreamento da página é livre. Servidor, domínio, motor e código do sistema são só do dono.
@@ -43,13 +57,10 @@ o motor durante o pedido: `concluir <id> falhou "<erro>"` e avise o Raphael em 1
 1. `node scripts/pedidos-rai.mjs pegar`. `{"vazio": true}`: termine. Senão guarde `pedido_id`, `tipo`, `pagina`, `origem`, `nivel`.
 2. Prepare a mudança pelo tipo, seguindo `CLAUDE.md` e `.claude/CLAUDE.md` (o `REGRAS.md` da página, se existir).
    Não rode `publicar.sh` nem `raiz.py --publicar` à mão: quem publica é o passo 3.
-   - **alterar:** mude só o pedido, na pasta da página. Pedido ambíguo ou impossível: `concluir … recusado "<o que faltou>"`.
-     Em `<slug>_aprovacao` que ainda não existe (a prévia que a pessoa pediu ao Raí): copie `<slug>/` inteira para
-     `<slug>_aprovacao/`, ponha `noindex` no `robots`, deixe canonical e `og:url` apontando para a oficial, não a ponha no
-     `paginas.json` (fica fora da home e do sitemap) e aplique a mudança pedida, se houver. A oficial não muda.
-   - **promover:** a regra "Página nova que precisa de aprovação" do `.claude/CLAUDE.md`: o conteúdo de
-     `<slug>_aprovacao/` vai para `<slug>/` sem o `noindex`, com og/seo/REGRAS ajustados, e `git rm -r <slug>_aprovacao`.
-     Sem `<slug>_aprovacao/`: recusado.
+   - **alterar:** só chega para página nova (o `pegar` recusa página que já existe: essa muda pela prévia do app).
+     Crie a página pedida na pasta dela. Pedido ambíguo ou impossível: `concluir … recusado "<o que faltou>"`.
+   - **publicar** (do botão do app): sem a IA, `node scripts/servidor/controlador.mjs publicar <id>` (veja "Prévia livre").
+   - **promover:** recusado sempre (desde 14/12, publicar é o botão da prévia).
    - **mover:** o conteúdo de `<origem>/` passa a ser o de `<pagina>/` (o endereço de destino). Antes, confira que
      destino e origem no ar batem com o Git: compare o texto visível e os links de compra do HTML no ar (User-Agent de
      navegador) com os de `python3 preparar.py <slug> --saida <tmp>`, nunca byte a byte (a animação e o e-mail
@@ -92,7 +103,7 @@ o motor durante o pedido: `concluir <id> falhou "<erro>"` e avise o Raphael em 1
    - **arquivar:** tire a entrada da página de `config/raiz/paginas.json` (se houver). A pasta fica no Git.
    - **Pedido na `<pagina>_aprovacao`** (alterar, restaurar, arquivar), em qualquer nível, inclusive dono: só muda e
      publica arquivos de `<pagina>_aprovacao/`; o resto recusa o pedido inteiro. Arquivar a cópia tira do ar só a cópia.
-     A oficial só muda por trocar, promover ou pedido na própria oficial ("direto no ar").
+     A oficial só muda por publicar, trocar ou mover (os três pelo app). Só cópias antigas chegam aqui.
    - **estrutura** (só chega com nível dono): faça e publique seguindo as regras do projeto; pule o passo 3.
 3. `node scripts/pedidos-rai.mjs publicar <pedido_id>`: confere (em promover, mover e trocar, o `index.html` do destino
    não pode ter `noindex` e, sem `seo.json`, canonical e `og:url` têm de ser o endereço dele) e, só se passar, publica (alterar e restaurar: a
