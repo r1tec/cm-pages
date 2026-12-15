@@ -215,7 +215,8 @@ function lerEnv(nome) {
 function entregar(id, dir) {
   const e = estadoDe(id);
   if (git('symbolic-ref', '--short', 'HEAD').trim() !== 'main') throw new Error('o executor não está na main');
-  for (const f of ['pedido.json', 'repo.bundle', 'psi.env']) rmSync(join(dir, f), { force: true });
+  // painel*: sobra de um painel da IA líder faria a IA rodar o painel em vez do pedido.
+  for (const f of readdirSync(dir)) if (/^painel|^pedido\.json$|^repo\.bundle$|^psi\.env$/.test(f)) rmSync(join(dir, f), { force: true });
   if (e.tipo === 'trocar' && e.otimizar) antes(id);
   git('bundle', 'create', join(dir, 'repo.bundle'), 'main');
   const { antes: _fotografia, ...pedido } = e;

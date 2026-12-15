@@ -22,6 +22,27 @@ find /home/paginas-ia -mindepth 1 -maxdepth 1 ! -name .codex -exec rm -rf -- {} 
 find /home/paginas-ia/.codex -mindepth 1 -maxdepth 1 ! -name auth.json -exec rm -rf -- {} +
 find /var/lib/cm-pages/trabalho -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
 
+# Painel da IA líder de teste (lider.mjs): 3 ângulos e o juiz, cada um numa conversa nova, com a casa limpa entre elas.
+# Não há cópia do site: os pedidos já vêm com o dossiê e o texto das páginas, e só a resposta de cada um sai daqui.
+if [ -f "$ENTRADA/painel.json" ]; then
+  SAIDA=/var/lib/cm-pages/trabalho/painel
+  mkdir -p "$SAIDA"
+  codex login status >/dev/null 2>&1 || { echo "a IA do servidor está sem login" >&2; exit 1; }
+  for a in numbers copy funnel juiz; do
+    find /home/paginas-ia -mindepth 1 -maxdepth 1 ! -name .codex -exec rm -rf -- {} +
+    find /home/paginas-ia/.codex -mindepth 1 -maxdepth 1 ! -name auth.json -exec rm -rf -- {} +
+    vazia="$(mktemp -d)"
+    pedido="$(mktemp)"
+    cat "$ENTRADA/painel-$a.md" >"$pedido" || exit 1
+    if [ "$a" = juiz ]; then
+      for b in numbers copy funnel; do printf '\n<angulo nome="%s">\n' "$b"; cat "$SAIDA/$b.json"; printf '\n</angulo>\n'; done >>"$pedido"
+    fi
+    timeout 10m codex exec --cd "$vazia" --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox \
+      -c model_reasoning_effort=high ${MODELO:+-m "$MODELO"} --output-last-message "$SAIDA/$a.json" - <"$pedido" || exit 1
+  done
+  node -e 'process.stdout.write(require(process.argv[1]).test_id)' "$ENTRADA/painel.json" >"$SAIDA/test_id.json"
+  exit 0
+fi
 git clone -q --branch main "$ENTRADA/repo.bundle" "$SITE" || exit 1
 mkdir -p "$SITE/.build"
 cp "$ENTRADA/pedido.json" "$SITE/.build/pedido.json" || exit 1

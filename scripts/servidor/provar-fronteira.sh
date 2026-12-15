@@ -11,6 +11,9 @@ pode()    { if eval "$2" >/dev/null 2>&1; then echo "PASSOU pode $1"; else echo 
 naopode() { if eval "$2" >/dev/null 2>&1; then echo "FALHOU não pode $1"; falhas=$((falhas+1)); else echo "PASSOU não pode $1"; fi; }
 
 naopode "ver a casa do executor (.env, chave do GitHub, estado, registros)" 'ls /home/paginas'
+naopode "ler as chaves do site" 'cat /etc/cm-pages/executor.env'
+naopode "ler o estado das rotinas (aprovação de design, IA líder)" 'ls /home/paginas/logs/rotinas'
+naopode "ver chave no ambiente" 'env | grep -Eq "FTP_|PAGINAS_EXECUTOR_KEY|CLOUDFLARE|ROTINA_"'
 naopode "ver a casa do Raí da produção" 'ls /home/ray'
 naopode "ver a casa do root" 'ls /root'
 naopode "escrever na entrada do executor" 'touch /var/lib/cm-pages/entrada/x'

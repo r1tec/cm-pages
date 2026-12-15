@@ -55,9 +55,17 @@ for id in $(node scripts/pedidos-rai.mjs abertos 0 2>>"$LOGS/erros.log"); do
   node scripts/pedidos-rai.mjs concluir "$id" falhou "O executor do servidor parou antes de terminar este pedido. Peça de novo." >>"$LOGS/erros.log" 2>&1
 done
 
+# Rotinas que rodam com a fila vazia, cada uma ligada por uma variável no ambiente da unidade (nunca junto com a automação
+# igual do Mac): a aprovação das mudanças do designer (a cada rodada) e a decisão de terça da IA líder (ela mesma confere o dia).
+rotinas() {
+  [ -z "$parado" ] || return 0
+  [ "${ROTINA_DESIGN:-}" != 1 ] || timeout 10m node scripts/servidor/design.mjs >>"$LOGS/rotinas.log" 2>&1
+  [ "${ROTINA_LIDER:-}" != 1 ] || timeout 45m node scripts/servidor/lider.mjs >>"$LOGS/rotinas.log" 2>&1
+}
+
 saida="$(node scripts/pedidos-rai.mjs pendentes 2>&1)"; rc=$?
 if [ "$rc" -ne 0 ]; then
-  [ "$rc" -eq 1 ] || echo "$(agora) pendentes falhou ($rc): $saida" >>"$LOGS/erros.log"
+  if [ "$rc" -eq 1 ]; then rotinas; else echo "$(agora) pendentes falhou ($rc): $saida" >>"$LOGS/erros.log"; fi
   exit 0
 fi
 [ -z "$parado" ] || { devolver "$parado"; exit 0; }
