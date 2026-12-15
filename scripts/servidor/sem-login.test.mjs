@@ -114,8 +114,16 @@ test('login que a conferência não reconhece sai do alcance da IA antes de ela 
     writeFileSync(c.login, JSON.stringify({ ...AUTH, tokens: { refresh_token: 'com espaço no meio não é token', guardado: REFRESH } }));
     antes(c);
     assert.ok(!existsSync(c.login), 'tirado da casa da IA');
-    assert.equal(readdirSync(dirname(c.guarda)).filter((f) => f.startsWith('login-nao-reconhecido-')).length, 1, 'cópia só do root');
+    assert.deepEqual(readdirSync(dirname(c.guarda)), ['antes.json'], 'sem cópia');
     assert.equal(depois(c), 0, 'a IA rodou sem login: nada a vazar');
+    // Pasta do login trocada por link para a pasta de outro programa: o root não lê nem apaga o arquivo de lá.
+    const outro = join(d, 'outro-programa');
+    mkdirSync(outro);
+    writeFileSync(join(outro, 'auth.json'), '{"formato":"de outro programa"}');
+    const pastaIa = join(d, 'codex-ia');
+    symlinkSync(outro, pastaIa);
+    antes({ ...c, login: join(pastaIa, 'auth.json') });
+    assert.ok(existsSync(join(outro, 'auth.json')), 'arquivo de outro programa intacto');
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 

@@ -9,7 +9,7 @@
 //   conferir                 (executor.sh, desafiante.mjs, lider.mjs) só segue com "limpo"; sem veredito, não segue.
 // Nunca imprime o login, o trecho achado nem nomes de arquivo (a IA escolhe os nomes): só quantos arquivos.
 // A regra fixa que manda a IA recusar está no ia.sh; esta conferência vale mesmo quando a IA é enganada.
-import { chownSync, closeSync, constants, copyFileSync, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync,
+import { chownSync, closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync,
   renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
@@ -103,17 +103,29 @@ export function procurar(raiz, segredosOuPadroes, { pular = [], jaSaoPadroes = f
   return achados;
 }
 
-// O login como está no disco: se é um arquivo comum e quais segredos dele a conferência reconhece. Falha ao abrir (sem
-// arquivo, link, pasta trocada por arquivo, socket) = não há login: o antes nunca derruba a unidade (o ia.sh conserta a
-// pasta e o pedido sai "sem_login").
-function lerLogin(arquivo) {
+// O login como está no disco: se é um arquivo comum DA IA, dentro de uma pasta de verdade dela, e quais segredos dele a
+// conferência reconhece. Pasta trocada por link (o root iria parar no arquivo de outro programa), arquivo de outro dono
+// ou falha ao abrir = não há login (o ia.sh conserta a pasta e o pedido sai "sem_login"); o antes nunca derruba a unidade.
+function uidDe(usuario) {
+  if (process.getuid?.() !== 0 || !usuario) return null; // teste sem root
+  try { return Number(execFileSync('id', ['-u', usuario], { encoding: 'utf8' }).trim()); } catch { return null; }
+}
+function lerLogin(arquivo, uid = null) {
+  const nada = { arquivo: false, segredos: [] };
   let buf;
-  try { buf = lerSemSeguir(arquivo, GRANDE); } catch { return { arquivo: false, segredos: [] }; }
-  if (buf === null) return { arquivo: false, segredos: [] };
+  try {
+    const pasta = lstatSync(dirname(arquivo));
+    if (!pasta.isDirectory() || (uid !== null && pasta.uid !== uid)) return nada;
+    const fd = openSync(arquivo, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    try {
+      const st = fstatSync(fd);
+      if (!st.isFile() || (uid !== null && st.uid !== uid)) return nada;
+      buf = st.size > GRANDE ? 'grande' : readFileSync(fd);
+    } finally { closeSync(fd); }
+  } catch { return nada; }
   if (buf === 'grande') return { arquivo: true, segredos: [] };
   try { return { arquivo: true, segredos: segredosDe(JSON.parse(buf.toString('utf8'))) }; } catch { return { arquivo: true, segredos: [] }; }
 }
-const lerSegredos = (arquivo) => lerLogin(arquivo).segredos;
 
 function gravar(c, texto) {
   const tmp = `${c.veredito}.${process.pid}`;
@@ -156,17 +168,17 @@ export function matarRestantes(usuario = CAMINHOS.usuario) {
   throw new Error('processos da IA sobreviveram: veredito não gravado');
 }
 
-// Login que a conferência não reconhece (a IA o estragou num pedido anterior, ou o Codex mudou o formato) sai do
-// alcance da IA antes de ela rodar: a rodada sai "sem login" e o Raphael refaz pelo ligar.sh. A IA nunca roda com um
-// login que não dá para procurar. A cópia fica só para o root, até o servidor reiniciar.
+// Login da IA que a conferência não reconhece (a IA o estragou num pedido anterior, ou o Codex mudou o formato) sai
+// antes de ela rodar: sem ele, o ia.sh devolve "sem login" sem acordar a IA, e o Raphael refaz pelo ligar.sh. A IA
+// nunca roda com um login que não dá para procurar. Sem cópia (nada ocupa a memória do servidor); se não sair, não há
+// veredito (nada segue).
 export function antes(c = CAMINHOS) {
   rmSync(c.veredito, { force: true });
   mkdirSync(dirname(c.guarda), { recursive: true, mode: 0o700 });
-  const { arquivo, segredos } = lerLogin(c.login);
+  const { arquivo, segredos } = lerLogin(c.login, uidDe(c.usuario));
   if (arquivo && !segredos.length) {
-    copyFileSync(c.login, join(dirname(c.guarda), `login-nao-reconhecido-${Date.now()}.json`));
     rmSync(c.login, { force: true });
-    console.error('sem-login: login da IA não reconhecido; tirado do alcance dela (refazer pelo ligar.sh)');
+    console.error('sem-login: login da IA não reconhecido; apagado (refazer pelo ligar.sh)');
   }
   writeFileSync(c.guarda, JSON.stringify(segredos), { mode: 0o600 });
 }
@@ -179,7 +191,7 @@ export function depois(c = CAMINHOS) {
   try { guardados = JSON.parse(readFileSync(c.guarda, 'utf8')); } catch { throw new Error('sem os valores guardados antes da IA: veredito não gravado'); }
   rmSync(c.guarda, { force: true });
   if (!Array.isArray(guardados)) throw new Error('valores guardados inválidos: veredito não gravado');
-  const segredos = [...new Set([...guardados, ...lerSegredos(c.login)])];
+  const segredos = [...new Set([...guardados, ...lerLogin(c.login, uidDe(c.usuario)).segredos])];
   const achados = procurar(c.trabalho, segredos, { pular: ['site/.git'] });
   if (achados.length) {
     for (const d of readdirSync(c.trabalho)) rmSync(join(c.trabalho, d), { recursive: true, force: true });

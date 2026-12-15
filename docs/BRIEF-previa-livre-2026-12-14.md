@@ -203,7 +203,8 @@ Feito (commits e11587e e 10003f1, instalado no servidor):
 - O ssh nunca tinha sido usado por ela antes: o único acesso aceito no registro desde 01/12 é o da prova (15/12, 09h11).
 - Segunda reconferência (15/12): login estragado pela IA (inchado, token com espaço, formato que a conferência não
   reconhece) fazia a rodada seguinte sair "limpo" sem procurar nada. Agora login não reconhecido sai do alcance da IA
-  antes de ela rodar (cópia só do root em /run); a rodada sai "sem login" e o Raphael refaz pelo `ligar.sh`. Os
+  antes de ela rodar (apagado, só se for mesmo o arquivo dela, sem cópia); a rodada sai "sem login" e o Raphael refaz
+  pelo `ligar.sh`. Os
   processos restantes da IA são encerrados pelo próprio usuário dela (alcança até o que esconde o dono).
 - Provas no servidor: ataque com o login real (página com o login em base64 e um processo para trás regravando o login
   cru) barrado e apagado; com 3 processos da IA rodando fora da unidade, a conferência os encerrou e barrou do mesmo
