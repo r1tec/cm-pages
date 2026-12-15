@@ -371,7 +371,12 @@ async function voltar(id) {
 // atrapalha do que ajuda"); o que deu errado volta com "Voltar como estava".
 const BODY = /<body\b[^>]*>([\s\S]*)<\/body>/i;
 // Mesma conta da edge (team-agent/previa.ts, marcaDe): o corpo com os espaços juntados.
-export const marcaDe = (html) => createHash('sha256').update((BODY.exec(html)?.[1] ?? html).replace(/\s+/g, ' ').trim()).digest('hex');
+// O Cloudflare embaralha o e-mail com uma chave nova a cada acesso: esse código sai antes da conta, senão a marca nunca
+// bate. A edge do agente da equipe (raiz1 `team-agent/previa.ts`, `marcaDe`) faz a mesma conta ao copiar a página.
+export const marcaDe = (html) => createHash('sha256').update((BODY.exec(html)?.[1] ?? html)
+  .replace(/(\/cdn-cgi\/l\/email-protection)#[0-9a-f]+/gi, '$1')
+  .replace(/(data-cfemail=")[0-9a-f]+"/gi, '$1"')
+  .replace(/\s+/g, ' ').trim()).digest('hex');
 const ocorrencias = (texto, trecho) => {
   let n = 0;
   for (let i = texto.indexOf(trecho); trecho && i >= 0; i = texto.indexOf(trecho, i + trecho.length)) n++;

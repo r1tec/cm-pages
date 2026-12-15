@@ -211,6 +211,8 @@ test('publicar a prévia: trecho uma vez só na fonte, também na página empaco
   // A mesma marca da edge (corpo com os espaços juntados): espaço a mais não muda, texto muda.
   assert.equal(marcaDe('<html><body>\n <p>a   b</p>\n</body></html>'), marcaDe('<body><p>a b</p></body>'));
   assert.notEqual(marcaDe('<body><p>a b</p></body>'), marcaDe('<body><p>a c</p></body>'));
+  const cf = (h) => `<body><a href="/cdn-cgi/l/email-protection#${h}"><span class="__cf_email__" data-cfemail="${h}">[email&#160;protected]</span></a></body>`;
+  assert.equal(marcaDe(cf('63000c0d17')), marcaDe(cf('b4d7dbdac0')), 'e-mail embaralhado pelo Cloudflare não muda a marca');
 });
 
 test('publicar a prévia: e-mail escondido pelo Cloudflare compara igual ao e-mail da fonte', () => {
