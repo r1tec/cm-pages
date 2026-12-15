@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONF, GUARDADA, OTIMIZADAS, PAGINAS_JSON, RAIZ, antes, api, base, cancelado, concluir, ehPagina, estadoDe, gitEm, guardar,
-  linkAtivo, linksDe, noHead, otimizada, pastasAPublicar, publicar, textoVisivel } from '../pedidos-rai.mjs';
+  linkAtivo, linksDe, mudaAInicial, noHead, otimizada, pastasAPublicar, publicar, textoVisivel } from '../pedidos-rai.mjs';
 
 const MAX = 256 * 1024 * 1024;
 const DECISOES = ['publicar', 'recusado', 'falhou', 'sem_login'];
@@ -175,7 +175,10 @@ export function alvosNoAr(e, mudou, existe = (s) => existsSync(join(RAIZ, s, 'in
   const d = CONF.dominio;
   const raiz = base(e.pagina);
   if (e.tipo === 'arquivar') return [[`${d}/${e.pagina}/`, 404]];
-  const alvos = pastasAPublicar(e, mudou, existe).map((s) => [`${d}/${s}/`, 200]);
+  const pastas = pastasAPublicar(e, mudou, existe);
+  const alvos = pastas.map((s) => [`${d}/${s}/`, 200]);
+  // A central monta a página inicial: ela também precisa responder depois do envio.
+  if (mudaAInicial(pastas, mudou)) alvos.push([`${d}/`, 200]);
   if (e.tipo === 'promover') alvos.push([`${d}/${raiz}_aprovacao/`, 404]);
   if (e.tipo === 'trocar') alvos.push([`${d}/${e.origem}/`, 404]);
   if (e.tipo === 'desfazer' && e.origem && !existe(e.origem)) alvos.push([`${d}/${e.origem}/`, 404]);

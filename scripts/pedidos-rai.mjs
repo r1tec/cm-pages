@@ -39,6 +39,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,59}$/;
 const ESTADO_DIR = join(RAIZ, '.build', 'pedidos-rai');
 export const PAGINAS_JSON = 'config/raiz/paginas.json';
+// A página inicial do site (o endereço sem nome) não tem pasta própria: o raiz.py a monta desta página.
+// 15/12/2026, dono: "o benicio é admin, e deve conseguir editar qualquer coisa em qualquer pagina". Publicar a central
+// atualiza a central e a página inicial, nessa ordem de conferência: primeiro o raiz.py monta e confere, depois envia.
+export const FONTE_DA_INICIAL = 'central';
+export const mudaAInicial = (pastas, mudou) => mudou.includes(PAGINAS_JSON) || pastas.includes(FONTE_DA_INICIAL);
 export const OTIMIZADAS = 'config/otimizadas.json';
 // Versão antiga guardada por uma troca: fica no Git, nunca vai ao ar (o publicar.sh também recusa).
 export const GUARDADA = /-ate-\d{4}-\d{2}(-\d+)?$/;
@@ -327,6 +332,8 @@ function pegar() {
     const origem = d.tipo === 'mover' ? String(d.origem ?? '') : d.tipo === 'trocar' ? String(d.origem || `${slug}_aprovacao`) : volta?.origem;
     let recusa = null;
     if (!SLUG.test(slug)) recusa = 'slug inválida';
+    else if (base(slug) === 'index') recusa = `a página inicial do site é montada da página ${FONTE_DA_INICIAL}: peça a mudança na ${FONTE_DA_INICIAL}; ao publicar, a página inicial muda junto`;
+    else if ((d.tipo === 'arquivar' && slug === FONTE_DA_INICIAL) || (d.tipo === 'mover' && origem === FONTE_DA_INICIAL)) recusa = `a ${FONTE_DA_INICIAL} monta a página inicial do site; tirar ou mover essa página é com o Raphael`;
     else if (!TIPOS.includes(d.tipo)) recusa = `tipo de pedido desconhecido: ${String(d.tipo).slice(0, 40)}`;
     else if (GUARDADA.test(slug) || GUARDADA.test(origem ?? '')) recusa = 'versão guardada de uma troca não vai ao ar nem é editada';
     else if (d.tipo === 'promover') recusa = 'publicar uma prévia é só pelo botão Publicar dela, no app (a pessoa confere e clica)';
@@ -453,14 +460,18 @@ export function publicar(id) {
   if (c.fora.length || c.segura.length) return { publicado: false, ...c };
   const raiz = base(e.pagina);
   const saida = [];
-  const raizDoSite = () => { if (c.mudou.includes(PAGINAS_JSON)) saida.push(rodar('python3', ['raiz.py', '--publicar'])); };
+  const pastas = e.tipo === 'arquivar' ? [] : pastasAPublicar(e, c.mudou);
+  const inicial = mudaAInicial(pastas, c.mudou);
+  // Página inicial: monta e confere (h1, catálogo, CNPJ) antes de qualquer envio; se o raiz.py barrar, nada sai.
+  if (inicial) saida.push(rodar('python3', ['raiz.py']));
+  const raizDoSite = () => { if (inicial) saida.push(rodar('python3', ['raiz.py', '--publicar'])); };
   const despublicar = (s) => saida.push(rodar('./publicar.sh', ['--despublicar', '--aplicar', s]));
   if (e.tipo === 'arquivar') {
     raizDoSite();
     // Arquivar a cópia de aprovação tira do ar só a cópia; a oficial só sai com pedido nela.
     despublicar(e.pagina);
   } else {
-    for (const s of pastasAPublicar(e, c.mudou)) saida.push(rodar('./publicar.sh', [s]));
+    for (const s of pastas) saida.push(rodar('./publicar.sh', [s]));
     raizDoSite();
     if (e.tipo === 'promover') despublicar(`${raiz}_aprovacao`);
     if (e.tipo === 'trocar') despublicar(e.origem);

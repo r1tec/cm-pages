@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // node --test scripts/pedidos-rai.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -5,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { linksDe, compararBuilds, destinoOcupado, pastasAPublicar, rodadaDesde, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe, trocaADesfazer } from './pedidos-rai.mjs';
+import { linksDe, compararBuilds, destinoOcupado, pastasAPublicar, rodadaDesde, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe, trocaADesfazer, FONTE_DA_INICIAL, mudaAInicial, PAGINAS_JSON } from './pedidos-rai.mjs';
 
 const paginas = (extra) => JSON.stringify({ grupos: [{ titulo: 'A', paginas: [{ slug: 'drb', nome: 'D' }, ...extra] }] });
 const caso = (nivel, depois, arquivos = {}, antigos = {}) => conferirMudancas({
@@ -256,4 +257,14 @@ test('link de compra: lido como o navegador lê (barra invertida, sem barras, //
   // Caminho com barra invertida vira o endereço sem caminho: nunca um link de oferta ativa.
   assert.deepEqual(de('https:\\\\pay.contemmagia.com.br\\c\\x'), ['https://pay.contemmagia.com.br']);
   assert.deepEqual(de('/drb/'), []);
+});
+
+test('página inicial: a central a monta, e publicar a central a atualiza', () => {
+  // O raiz.py monta a página inicial a partir da FONTE_DA_INICIAL; se ele mudar de fonte, este teste avisa.
+  const raiz = readFileSync(new URL('../raiz.py', import.meta.url), 'utf8');
+  assert.ok(raiz.includes(`'preparar.py'), '${FONTE_DA_INICIAL}'`), 'raiz.py não monta mais a inicial da FONTE_DA_INICIAL');
+  assert.equal(mudaAInicial(['central'], ['central/index.html']), true);
+  assert.equal(mudaAInicial(['central_aprovacao'], ['central_aprovacao/index.html']), false);
+  assert.equal(mudaAInicial(['fsa'], ['fsa/index.html']), false);
+  assert.equal(mudaAInicial([], [PAGINAS_JSON]), true);
 });
