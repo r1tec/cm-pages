@@ -9,7 +9,11 @@
 //   node scripts/pedidos-rai.mjs antes <id>       (trocar) prepara a versão nova ANTES de otimizar, para comparar
 //   node scripts/pedidos-rai.mjs otimizada <id>   (trocar) compara depois de otimizar e registra em config/otimizadas.json
 //   node scripts/pedidos-rai.mjs guardar <id>     (trocar) copia a página antiga para <pagina>-ate-AAAA-MM (fora do ar)
-//   (desfazer: volta a última troca da página, sem a IA: o controlador do servidor desfaz o commit da troca, confere e publica)
+//   (desfazer: volta a última troca ou publicação da prévia da página, sem a IA: o controlador desfaz o commit, confere e publica)
+//   (publicar: a prévia privada que a pessoa viu no app vai ao ar, sem a IA: controlador.mjs publicar <id>)
+// Conteúdo novo num endereço do ar (publicar, trocar, mover) só com o clique em Publicar na prévia do app: o pedido vem
+// com `via = painel`, que só a rota do app grava (docs/BRIEF-previa-livre-2026-12-14.md). promover não existe mais, e
+// mudança em página que já está no site é pela prévia (o `alterar` daqui só cria página nova).
 //   node scripts/pedidos-rai.mjs destino <slug>   o endereço que vira oficial está sem noindex e com canonical/og:url dele?
 //   node scripts/pedidos-rai.mjs publicar <id>    confere e, só se passar, publica pelo publicar.sh
 //   node scripts/pedidos-rai.mjs concluir <id> <publicado|recusado|falhou|aguardando_dono> "<detalhe>" [url]
@@ -26,7 +30,8 @@ import { fileURLToPath } from 'node:url';
 export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const CONF = JSON.parse(readFileSync(join(RAIZ, 'config', 'rai-pedidos.json'), 'utf8'));
 const EMPRESA = CONF.empresa;
-const TIPOS = ['alterar', 'arquivar', 'promover', 'mover', 'trocar', 'restaurar', 'estrutura', 'desfazer'];
+const TIPOS = ['alterar', 'arquivar', 'promover', 'mover', 'trocar', 'restaurar', 'estrutura', 'desfazer', 'publicar'];
+const DO_PAINEL = ['publicar', 'trocar', 'mover'];
 // Saída grande: a página empacotada tem quase 3 MB e o padrão do Node (1 MB) estoura com ENOBUFS.
 const MAX = 256 * 1024 * 1024;
 const ESTADOS = ['publicado', 'recusado', 'falhou', 'aguardando_dono'];
@@ -109,7 +114,7 @@ export const ehPagina = (raiz, existe, temIndex) => (existe ? temIndex : !SISTEM
 const EXECUTAVEL = /(^|\/)\.ht|\.(php\d?|phtml|phar|cgi|pl|py|pyc|pyo|pyd|so|pth|sh|asp|aspx|jsp)$/i;
 const paginaNoRepo = (raiz) => ehPagina(raiz, existsSync(join(RAIZ, raiz)), existsSync(join(RAIZ, raiz, 'index.html')));
 
-const linksDe = (t) => [...new Set(((t ?? '').match(CHECKOUT_URL) ?? []).map((l) => l.replace(/&amp;/g, '&').replace(/[.,;]+$/, '')))];
+export const linksDe = (t) => [...new Set(((t ?? '').match(CHECKOUT_URL) ?? []).map((l) => l.replace(/&amp;/g, '&').replace(/[.,;]+$/, '')))];
 
 // Link de compra no formato do checkout da empresa: { slug, alternativa }; qualquer outra coisa é null.
 export function lerLinkCompra(link, host = CONF.checkout) {
@@ -126,7 +131,7 @@ export function lerLinkCompra(link, host = CONF.checkout) {
 }
 
 // A máquina confere no banco: funil ligado, desta empresa, com a oferta (principal ou alternativa) ativa.
-function linkAtivo(link) {
+export function linkAtivo(link) {
   const l = lerLinkCompra(link);
   if (!l) return false;
   return api('link_active', { slug: l.slug, alternativa: l.alternativa }).ok === true;
@@ -282,7 +287,13 @@ export function trocaADesfazer(slug, repo = RAIZ) {
   const ultima = g('log', '-n', '1', '--format=%H%x09%s', '--', `${slug}/`).trim();
   if (!ultima) return { recusa: `${slug} não tem histórico no site` };
   const [troca, assunto] = ultima.split('\t');
-  if (!assunto.endsWith(`: trocar ${slug})`)) return { recusa: `a última mudança da ${slug} não foi uma troca de versão (foi: «${assunto.slice(0, 120)}»); diga o que mudar na página` };
+  // Publicação da prévia (botão Publicar): o commit só mexe na pasta da página; volta ela inteira ao de antes.
+  if (assunto.endsWith(`: publicar ${slug})`)) {
+    const fora = g('show', '--name-only', '--no-renames', '--format=', troca).split('\n').filter((p) => p && !p.startsWith(`${slug}/`));
+    if (fora.length) return { recusa: `a publicação ${troca.slice(0, 7)} da ${slug} mexeu fora da página; peça ao Raphael` };
+    return { troca, publicacao: true };
+  }
+  if (!assunto.endsWith(`: trocar ${slug})`)) return { recusa: `a última mudança da ${slug} não foi uma troca de versão nem a publicação da prévia (foi: «${assunto.slice(0, 120)}»); diga o que mudar na página` };
   const mudou = g('show', '--name-status', '--no-renames', '--format=', troca).split('\n').filter(Boolean)
     .map((l) => { const [st, p] = l.split('\t'); return { st, p, topo: p.split('/')[0] }; });
   const ates = [...new Set(mudou.filter((m) => m.topo !== slug && GUARDADA.test(m.topo)).map((m) => m.topo))];
@@ -315,6 +326,10 @@ function pegar() {
     if (!SLUG.test(slug)) recusa = 'slug inválida';
     else if (!TIPOS.includes(d.tipo)) recusa = `tipo de pedido desconhecido: ${String(d.tipo).slice(0, 40)}`;
     else if (GUARDADA.test(slug) || GUARDADA.test(origem ?? '')) recusa = 'versão guardada de uma troca não vai ao ar nem é editada';
+    else if (d.tipo === 'promover') recusa = 'publicar uma prévia é só pelo botão Publicar dela, no app (a pessoa confere e clica)';
+    else if (DO_PAINEL.includes(d.tipo) && r.via !== 'painel') recusa = 'conteúdo novo no endereço oficial só vai ao ar pelo clique em Publicar na prévia do app';
+    else if (d.tipo === 'publicar' && (slug.endsWith('_aprovacao') || !temPagina(slug) || !Number.isInteger(d.versao) || d.versao < 2)) recusa = `publicar precisa da página oficial (${slug}) no site e da versão da prévia`;
+    else if (d.tipo === 'alterar' && (temPagina(slug) || temPagina(base(slug)))) recusa = `a ${base(slug)} já está no site: mudança nela é pela prévia do app (o Raí ajusta a prévia, a pessoa clica Publicar)`;
     else if (d.tipo === 'mover' && (origem === slug || !temPagina(origem))) recusa = 'mover precisa de uma página de origem existente, diferente do destino';
     else if (d.tipo === 'trocar' && (slug.endsWith('_aprovacao') || origem === slug || !temPagina(slug) || !temPagina(origem))) recusa = `trocar precisa do endereço oficial (${slug}) e da versão nova (${origem}) já existentes e diferentes`;
     else if (d.tipo === 'desfazer' && !volta) recusa = `desfazer precisa da página oficial (${slug}) no site`;
@@ -326,7 +341,7 @@ function pegar() {
     else if (['arquivar', 'restaurar'].includes(d.tipo) && !temPagina(base(slug))) recusa = `${base(slug)} não é página do repositório (arquivar e voltar ao ar só valem para página que está nele)`;
     else if (['alterar', 'promover', 'mover'].includes(d.tipo)) recusa = destinoOcupado([slug, base(slug)], temPagina, statusNoSite);
     // A origem que volta é publicada espelhada (apaga o que não está na pasta): o endereço tem de estar livre no site.
-    else if (d.tipo === 'desfazer' && !volta.origemFica) recusa = destinoOcupado([volta.origem], temPagina, statusNoSite);
+    else if (d.tipo === 'desfazer' && volta.origem && !volta.origemFica) recusa = destinoOcupado([volta.origem], temPagina, statusNoSite);
     if (recusa) { etapa(id, 'recusado', { detalhe: recusa }); continue; }
     // Fotografia antes de reservar: se ela falhar, o pedido continua na fila em vez de ficar preso "em execução".
     const estado = { pedido_id: id, tipo: d.tipo, pagina: slug, origem, pedido: d.pedido, nivel: n, quem: r.user_email, pedido_em: r.created_at, pego_em: new Date().toISOString(),
@@ -339,7 +354,8 @@ function pegar() {
       const feita = jaOtimizada(ler(OTIMIZADAS), origem, index);
       Object.assign(estado, { ate, otimizar: !feita, ...(feita ? { otimizada: shaDe(index) } : {}) });
     }
-    if (volta) Object.assign(estado, { troca: volta.troca, ate: volta.ate, ...(volta.origemFica ? { origemFica: true } : {}) });
+    if (volta) Object.assign(estado, { troca: volta.troca, ate: volta.ate, ...(volta.origemFica ? { origemFica: true } : {}), ...(volta.publicacao ? { publicacao: true } : {}) });
+    if (d.tipo === 'publicar') estado.versao = d.versao;
     if (!etapa(id, 'em_execucao', { nivel: n })) continue; // outra execução já pegou
     mkdirSync(ESTADO_DIR, { recursive: true });
     writeFileSync(join(ESTADO_DIR, `${id}.json`), JSON.stringify(estado, null, 2));

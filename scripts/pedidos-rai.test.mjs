@@ -228,6 +228,20 @@ test('desfazer: acha a última troca, recusa o que mudou depois e volta igual (b
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
+test('desfazer: a publicação da prévia é reconhecida; publicação que mexeu fora da página não volta sozinha', () => {
+  const d = mkdtempSync(join(tmpdir(), 'rai-pub-'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d, encoding: 'utf8' });
+  const escrever = (p, c) => { mkdirSync(join(d, p, '..'), { recursive: true }); writeFileSync(join(d, p), c); };
+  try {
+    g('init', '-q');
+    escrever('drb/index.html', 'antes'); escrever('bce/index.html', 'x'); g('add', '.'); g('commit', '-qm', 'base');
+    escrever('drb/index.html', 'depois'); g('add', '-A'); g('commit', '-qm', 'Publica a prévia (versão 3) da drb (pedido do Raí abcd1234: publicar drb)');
+    assert.deepEqual(trocaADesfazer('drb', d), { troca: g('rev-parse', 'HEAD').trim(), publicacao: true });
+    escrever('drb/index.html', 'outra'); escrever('bce/index.html', 'y'); g('add', '-A'); g('commit', '-qm', 'Publica a prévia (versão 4) da drb (pedido do Raí ef012345: publicar drb)');
+    assert.match(trocaADesfazer('drb', d).recusa, /mexeu fora da página/);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
 test('desfazer: publica a oficial e a origem que voltou', () => {
   const existe = (s) => ['bce', 'bce_aprovacao'].includes(s);
   assert.deepEqual(pastasAPublicar({ tipo: 'desfazer', pagina: 'bce', origem: 'bce_aprovacao' }, [], existe), ['bce', 'bce_aprovacao']);

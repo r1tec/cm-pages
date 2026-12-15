@@ -82,6 +82,12 @@ if [ "$tipo" = estrutura ]; then
   concluir recusado "Estrutura do site não muda pelo servidor (a IA daqui só edita páginas). Peça ao Claude no Mac."
   exit 0
 fi
+# Publicar a prévia do app não usa a IA: o controlador aplica os trechos que a pessoa viu, monta, confere e publica.
+if [ "$tipo" = publicar ]; then
+  node scripts/servidor/controlador.mjs publicar "$id" >>"$LOG" 2>&1
+  fechar_abertos "ao publicar a prévia"
+  exit 0
+fi
 # Desfazer a última troca não edita nada: o controlador volta o commit da troca, confere e publica, sem acordar a IA.
 if [ "$tipo" = desfazer ]; then
   node scripts/servidor/controlador.mjs voltar "$id" >>"$LOG" 2>&1

@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { alvosNoAr, commit, ignoradosNoRepo, lerResultado, listarMudancas, tipoNaCopia, validarImportacao, voltarArquivos } from './controlador.mjs';
+import { alvosNoAr, aplicarNaFonte, commit, ignoradosNoRepo, lerResultado, listarMudancas, marcaDe, tipoNaCopia, validarImportacao, voltarArquivos } from './controlador.mjs';
 import { conferirMudancas, noHead, trocaADesfazer } from '../pedidos-rai.mjs';
 
 const paginas = new Set(['fsa', 'fsa_aprovacao', 'nova', 'fsa-ate-2026-12']);
@@ -196,5 +196,59 @@ test('desfazer: volta igual byte a byte, passa no nível página e deixa a prév
     assert.equal(voltarArquivos(e2, d).ok, true);
     assert.equal(lerDisco('bce/index.html'), 'antiga');
     assert.equal(lerDisco('bce_aprovacao/index.html'), 'outra prévia');
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('publicar a prévia: trecho uma vez só na fonte, também na página empacotada (aspas escapadas); ambíguo ou ausente recusa', () => {
+  const t = [{ antes: '<h1 class="t">Raiz</h1>', depois: '<h1 class="t">Da Raiz</h1>' }, { antes: 'R$ 47', depois: 'R$ 37' }];
+  assert.deepEqual(aplicarNaFonte('<body><h1 class="t">Raiz</h1><p>R$ 47</p></body>', t), { ok: true, texto: '<body><h1 class="t">Da Raiz</h1><p>R$ 37</p></body>' });
+  // Empacotada: o HTML está numa string do script.
+  assert.deepEqual(aplicarNaFonte('<script>var p="<h1 class=\\"t\\">Raiz</h1><p>R$ 47</p>"</script>', t),
+    { ok: true, texto: '<script>var p="<h1 class=\\"t\\">Da Raiz</h1><p>R$ 37</p>"</script>' });
+  assert.deepEqual(aplicarNaFonte('<p>R$ 47</p><p>R$ 47</p>', [t[1]]), { ok: false, indice: 0 });
+  assert.deepEqual(aplicarNaFonte('<h1 class="t">Raiz</h1>', t), { ok: false, indice: 1 });
+  // A mesma marca da edge (corpo com os espaços juntados): espaço a mais não muda, texto muda.
+  assert.equal(marcaDe('<html><body>\n <p>a   b</p>\n</body></html>'), marcaDe('<body><p>a b</p></body>'));
+  assert.notEqual(marcaDe('<body><p>a b</p></body>'), marcaDe('<body><p>a c</p></body>'));
+});
+
+test('publicar a prévia: o leitor de HTML pega código e destino novos que a expressão regular deixaria passar', () => {
+  const d = mkdtempSync(join(tmpdir(), 'cod-'));
+  const ar = join(d, 'ar.html');
+  const nova = join(d, 'nova.html');
+  const base = '<html><body><h1>Oi</h1><script>var a=1</script><a href="https://pay.contemmagia.com.br/c/x">C</a></body></html>';
+  writeFileSync(ar, base);
+  const comparar = (html) => {
+    writeFileSync(nova, html);
+    try { return JSON.parse(execFileSync('python3', ['scripts/servidor/codigo_ativo.py', ar, nova, 'contemmagia.com.br'], { encoding: 'utf8' })); }
+    catch (x) { assert.equal(x.status, 1); return JSON.parse(x.stdout); }
+  };
+  const com = (corpo) => comparar(base.replace('<h1>Oi</h1>', corpo));
+  try {
+    assert.deepEqual(com('<h1 style="text-transform:none">Olá</h1><a href="/drb2/">x</a><a href="https://contemmagia.com.br/y">y</a>'), { codigo_novo: [], hosts_novos: [] });
+    for (const corpo of ['<p title=">" onclick=alert(1)>x</p>', '<a href="&#106;avascript:alert(1)">x</a>', '<svg><a xlink:href="javascript:x()">y</a></svg>',
+      '<meta http-equiv="refresh" content="0;url=https://e.com">', '<iframe src="/x"></iframe>', '<form action="/x"></form>']) {
+      assert.equal(com(corpo).codigo_novo.length, 1, corpo);
+    }
+    // Mudar o que um script já existente faz também conta.
+    assert.equal(comparar(base.replace('var a=1', 'var a=2')).codigo_novo.length, 1);
+    assert.deepEqual(com('<a href="https://evil.example/x">x</a><div style="background:url(//t.evil.example/p.gif)"></div>').hosts_novos, ['evil.example', 't.evil.example']);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('desfazer a publicação da prévia: volta só a página, igual a antes', () => {
+  const d = mkdtempSync(join(tmpdir(), 'cm-volta-pub-'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d, encoding: 'utf8' });
+  const escrever = (p, c) => { mkdirSync(join(d, p, '..'), { recursive: true }); writeFileSync(join(d, p), c); };
+  try {
+    g('init', '-q');
+    escrever('drb/index.html', 'antes'); escrever('bce/index.html', 'x'); g('add', '.'); g('commit', '-qm', 'base');
+    escrever('drb/index.html', 'depois'); g('add', '-A'); g('commit', '-qm', 'Publica a prévia (versão 3) da drb (pedido do Raí abcd1234: publicar drb)');
+    const troca = trocaADesfazer('drb', d);
+    assert.equal(troca.publicacao, true);
+    const v = voltarArquivos({ pagina: 'drb', ...troca }, d);
+    assert.deepEqual(v, { ok: true, tocados: ['drb/index.html'] });
+    assert.equal(readFileSync(join(d, 'drb/index.html'), 'utf8'), 'antes');
+    assert.equal(alvosNoAr({ tipo: 'desfazer', pagina: 'drb' }, [], () => true).length, 1);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });

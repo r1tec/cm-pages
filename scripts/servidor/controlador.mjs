@@ -7,13 +7,15 @@
 //   node scripts/servidor/controlador.mjs entregar <id> <pasta de entrada>
 //   node scripts/servidor/controlador.mjs finalizar <id> <cópia da IA> [código de saída da IA]
 //   node scripts/servidor/controlador.mjs voltar <id>     (desfazer: sem a IA, desfaz o commit da troca, confere e publica)
+//   node scripts/servidor/controlador.mjs publicar <id>   (publicar a prévia do app: sem a IA, aplica, monta, confere e publica)
 import { execFileSync } from 'node:child_process';
-import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONF, GUARDADA, OTIMIZADAS, PAGINAS_JSON, RAIZ, antes, base, cancelado, concluir, ehPagina, estadoDe, gitEm, guardar, noHead,
-  otimizada, pastasAPublicar, publicar, textoVisivel } from '../pedidos-rai.mjs';
+import { CONF, GUARDADA, OTIMIZADAS, PAGINAS_JSON, RAIZ, antes, api, base, cancelado, concluir, ehPagina, estadoDe, gitEm, guardar,
+  linkAtivo, linksDe, noHead, otimizada, pastasAPublicar, publicar, textoVisivel } from '../pedidos-rai.mjs';
 
 const MAX = 256 * 1024 * 1024;
 const DECISOES = ['publicar', 'recusado', 'falhou', 'sem_login'];
@@ -176,7 +178,7 @@ export function alvosNoAr(e, mudou, existe = (s) => existsSync(join(RAIZ, s, 'in
   const alvos = pastasAPublicar(e, mudou, existe).map((s) => [`${d}/${s}/`, 200]);
   if (e.tipo === 'promover') alvos.push([`${d}/${raiz}_aprovacao/`, 404]);
   if (e.tipo === 'trocar') alvos.push([`${d}/${e.origem}/`, 404]);
-  if (e.tipo === 'desfazer' && !existe(e.origem)) alvos.push([`${d}/${e.origem}/`, 404]);
+  if (e.tipo === 'desfazer' && e.origem && !existe(e.origem)) alvos.push([`${d}/${e.origem}/`, 404]);
   if (e.tipo === 'mover' && !existe(e.origem)) alvos.push([`${d}/${e.origem}/`, 404]);
   return alvos;
 }
@@ -295,7 +297,8 @@ async function finalizar(id, copia, rcIa) {
 // ninguém a recriou depois (a prévia nova fica como está). Lido como bytes (texto fora de UTF-8 volta igual) e conferido
 // byte a byte com o de antes da troca. { ok, tocados } ou { ok: false, conflito, erro }.
 export function voltarArquivos(e, repo = RAIZ) {
-  const pastas = [`${e.pagina}/`, `${e.ate}/`, ...(e.origemFica ? [] : [`${e.origem}/`])];
+  // Publicação da prévia: só a página (não há cópia guardada nem origem).
+  const pastas = [e.pagina, e.ate, ...(e.origemFica ? [] : [e.origem])].filter(Boolean).map((p) => `${p}/`);
   const patch = execFileSync('git', ['show', '--binary', '--no-renames', '--format=', e.troca, '--', ...pastas, PAGINAS_JSON],
     { cwd: repo, maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'] });
   try { execFileSync('git', ['apply', '-R', '--index', '--whitespace=nowarn'], { cwd: repo, input: patch, maxBuffer: MAX, stdio: ['pipe', 'pipe', 'pipe'] }); }
@@ -342,16 +345,148 @@ async function voltar(id) {
     fase = 'enviado';
     const alvos = alvosNoAr(e, c.mudou);
     const { problemas } = await noAr(alvos);
-    commit([...tocados, '.htaccess'], `Volta ${e.pagina} à versão de antes da troca ${e.troca.slice(0, 7)} (pedido do Raí ${id.slice(0, 8)}: desfazer ${e.pagina})`);
+    const oQue = e.publicacao ? 'da publicação da prévia' : 'da troca';
+    commit([...tocados, '.htaccess'], `Volta ${e.pagina} à versão de antes ${oQue} ${e.troca.slice(0, 7)} (pedido do Raí ${id.slice(0, 8)}: desfazer ${e.pagina})`);
     subir();
+    apagarPrevia(e.pagina); // a página do ar mudou: a prévia que houver ficou velha
     if (problemas.length) return fechar('falhou', `Enviado, mas ${problemas.join('; ')}. Confira a página.`);
-    const nova = e.origemFica ? ` A prévia ${CONF.dominio}/${e.origem}/ continua como está.` : ` A versão nova voltou para ${CONF.dominio}/${e.origem}/.`;
-    return fechar('publicado', `A ${e.pagina} voltou à versão de antes da troca.${nova}`, alvos[0][0]);
+    const nova = e.publicacao ? '' : e.origemFica ? ` A prévia ${CONF.dominio}/${e.origem}/ continua como está.` : ` A versão nova voltou para ${CONF.dominio}/${e.origem}/.`;
+    return fechar('publicado', `A ${e.pagina} voltou à versão de antes ${oQue}.${nova}`, alvos[0][0]);
   } catch (x) {
     const msg = String(x.stderr ?? x.message).trim().replace(/\s+/g, ' ').slice(0, 300);
     log(`erro: ${msg}`);
     if (fase === 'aplicar') aoInicio();
     const motivo = { aplicar: 'O executor não conseguiu voltar a versão', enviar: 'O envio falhou duas vezes',
+      enviado: 'A página foi enviada, mas o registro no Git falhou (avise o Raphael)' }[fase];
+    return fechar('falhou', `${motivo}: ${msg}`);
+  }
+}
+
+// ---------------------------------------------------------------- publicar a prévia do app (sem a IA)
+// A prévia é uma cópia da página do ar (guardada no Raiz1) com trechos "antes → depois" aplicados. Publicar aplica os
+// MESMOS trechos na fonte, monta e só envia se a página montada, comparada com a do ar, não ganhou código que roda nem
+// destino novo, todo link de compra novo é de funil e oferta ativos (para qualquer nível, inclusive o dono) e o texto
+// que a pessoa lê é exatamente o da versão que ela viu. Nada disso depende da IA nem do que o pedido diz.
+const BODY = /<body\b[^>]*>([\s\S]*)<\/body>/i;
+// Mesma conta da edge (team-agent/previa.ts, marcaDe): o corpo com os espaços juntados.
+export const marcaDe = (html) => createHash('sha256').update((BODY.exec(html)?.[1] ?? html).replace(/\s+/g, ' ').trim()).digest('hex');
+const ocorrencias = (texto, trecho) => {
+  let n = 0;
+  for (let i = texto.indexOf(trecho); trecho && i >= 0; i = texto.indexOf(trecho, i + trecho.length)) n++;
+  return n;
+};
+// Página empacotada (o HTML vive dentro de uma string do script, com aspas escapadas): o trecho também vale escapado.
+const FORMAS = [(t) => t, (t) => JSON.stringify(t).slice(1, -1), (t) => t.replace(/"/g, '\\"')];
+// Cada `antes` tem de aparecer uma vez só na fonte, numa forma só; o `depois` entra na mesma forma.
+export function aplicarNaFonte(fonte, trechos) {
+  let atual = fonte;
+  for (let i = 0; i < trechos.length; i++) {
+    const { antes, depois } = trechos[i];
+    const achadas = FORMAS.map((f) => [f, ocorrencias(atual, f(antes))]).filter(([, n]) => n > 0);
+    const distintas = new Set(achadas.map(([f]) => f(antes)));
+    if (achadas.length === 0 || distintas.size !== 1 || achadas[0][1] !== 1) return { ok: false, indice: i };
+    const [f] = achadas[0];
+    const p = atual.indexOf(f(antes));
+    atual = atual.slice(0, p) + f(depois) + atual.slice(p + f(antes).length);
+  }
+  return { ok: true, texto: atual };
+}
+function apagarPrevia(pagina) {
+  try { log(`prévia apagada: ${api('draft_delete', { pagina }).apagados} arquivo(s)`); }
+  catch (x) { log(`não apaguei a prévia de ${pagina} (fica velha; o Publicar dela recusa): ${String(x.message).slice(0, 200)}`); }
+}
+const diferenca = (a, b) => {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return `«${a.slice(Math.max(0, i - 40), i + 40)}» × «${b.slice(Math.max(0, i - 40), i + 40)}»`;
+};
+// Código que roda e destino: só o que a página do ar já tinha (leitor de HTML do Python, não expressão regular).
+function compararCodigo(doAr, montada, id) {
+  const ar = join(tmpdir(), `previa-ar-${id}.html`);
+  writeFileSync(ar, doAr);
+  try {
+    return JSON.parse(execFileSync('python3', [join(RAIZ, 'scripts', 'servidor', 'codigo_ativo.py'), ar, montada, new URL(CONF.dominio).hostname],
+      { encoding: 'utf8', maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'] }));
+  } catch (x) {
+    if (x.status !== 1) throw x;
+    return JSON.parse(x.stdout);
+  } finally { unlinkSync(ar); }
+}
+
+async function publicarPrevia(id) {
+  const e = estadoDe(id);
+  if (e.tipo !== 'publicar' || !Number.isInteger(e.versao)) throw new Error(`pedido ${id} não é de publicar a prévia`);
+  if (git('symbolic-ref', '--short', 'HEAD').trim() !== 'main') throw new Error('o executor não está na main');
+  const fechar = (estado, detalhe, url) => { concluir(id, estado, detalhe, url); log(`concluído ${estado}: ${detalhe}`); };
+  if (cancelado(id)) { log(`pedido ${id} cancelado antes de publicar: nada feito`); return; }
+  if (git('status', '--porcelain', '--untracked-files=no').trim()) {
+    return fechar('falhou', 'O executor tem mudança sem commit no repositório e não publica por cima dela. Avise o Raphael.');
+  }
+  const pagina = e.pagina;
+  const d = api('draft', { pagina, versao: e.versao });
+  if (!d.ok) return fechar('recusado', `A prévia da ${pagina} (versão ${e.versao}) não existe mais: foi descartada ou já publicada. Abra a prévia de novo.`);
+  const url = `${CONF.dominio}/${pagina}/`;
+  const r = await fetch(`${url}?v=${Date.now()}`, { redirect: 'manual', headers: { 'user-agent': UA }, signal: AbortSignal.timeout(20000) });
+  const doAr = r.status === 200 ? await r.text() : null;
+  if (doAr === null) return fechar('falhou', `A ${pagina} não respondeu no site (${r.status}); nada foi publicado. Tente de novo.`);
+  if (marcaDe(doAr) !== d.origem.marca) {
+    return fechar('recusado', `A ${pagina} no ar mudou depois que a prévia foi copiada; publicar agora apagaria essa mudança. Descarte a prévia e peça o ajuste de novo.`);
+  }
+  // Só o index.html da página muda (conferido abaixo): voltar ao início é o reset do arquivo rastreado.
+  const inicio = git('rev-parse', 'HEAD').trim();
+  const aoInicio = () => git('reset', '-q', '--hard', inicio);
+  let fase = 'aplicar';
+  try {
+    const arquivo = `${pagina}/index.html`;
+    const a = aplicarNaFonte(readFileSync(join(RAIZ, arquivo), 'utf8'), d.trechos);
+    if (!a.ok) return fechar('recusado', `O ajuste ${a.indice + 1} da prévia não está uma vez só na fonte da ${pagina}; esta página precisa do Raphael para publicar.`);
+    writeFileSync(join(RAIZ, arquivo), a.texto);
+    const mudou = git('status', '--porcelain', '--no-renames', '-uall').split('\n').filter(Boolean).map((l) => l.slice(3));
+    if (mudou.length !== 1 || mudou[0] !== arquivo) { aoInicio(); return fechar('falhou', `Publicar mudaria mais que a página (${mudou.slice(0, 5).join(', ')}). Avise o Raphael.`); }
+    execFileSync('python3', ['preparar.py', pagina], { cwd: RAIZ, maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
+    const caminhoMontada = join(RAIZ, '.build', pagina, 'index.html');
+    const montada = readFileSync(caminhoMontada, 'utf8');
+    const cmp = compararCodigo(doAr, caminhoMontada, id);
+    if (cmp.codigo_novo.length || cmp.hosts_novos.length) {
+      aoInicio();
+      const o = [...cmp.codigo_novo.map((c) => `código novo (${c.split(' ')[0]})`), ...cmp.hosts_novos.map((h) => `endereço novo (${h})`)];
+      return fechar('recusado', `A prévia acrescentaria ${o.slice(0, 5).join('; ')} à ${pagina}; isso não vai ao ar pelo botão. Peça ao Raphael.`);
+    }
+    // Link de compra novo: funil e oferta ativos desta empresa, em qualquer nível. Página que perde todos não vai.
+    const antes = linksDe(doAr);
+    const depois = linksDe(montada);
+    const ruins = depois.filter((l) => !antes.includes(l) && !linkAtivo(l));
+    if (ruins.length || (antes.length && !depois.length)) {
+      aoInicio();
+      return fechar('recusado', ruins.length ? `Link de compra sem funil e oferta ativos da empresa: ${ruins.slice(0, 3).join(' ')}. Corrija o link na prévia.` : `A ${pagina} ficaria sem link de compra. Corrija na prévia.`);
+    }
+    // O que a pessoa lê na página montada é exatamente o da versão que ela viu.
+    const lido = textoVisivel(montada);
+    const visto = textoVisivel(d.html);
+    if (lido !== visto) { aoInicio(); return fechar('recusado', `A página montada não ficou igual à prévia: ${diferenca(visto, lido)}. Peça ao Raphael.`); }
+
+    fase = 'enviar';
+    let c;
+    try { c = publicar(id); } catch (x) { log(`envio falhou, tento de novo: ${String(x.stderr ?? x.message).trim().slice(0, 300)}`); c = publicar(id); }
+    if (!c.publicado) {
+      aoInicio();
+      return fechar('recusado', `A conferência do site barrou: ${[...c.fora, ...c.segura].slice(0, 5).join('; ')}.`);
+    }
+    fase = 'enviado';
+    const alvos = alvosNoAr(e, c.mudou);
+    const trecho = d.trechos.map((t) => textoVisivel(t.depois)).sort((x, y) => y.length - x.length)[0] || undefined;
+    const { problemas, semTrecho } = await noAr(alvos, trecho);
+    commit([arquivo, '.htaccess'], `Publica a prévia (versão ${e.versao}) da ${pagina} (pedido do Raí ${id.slice(0, 8)}: publicar ${pagina})`);
+    subir();
+    apagarPrevia(pagina);
+    if (problemas.length) return fechar('falhou', `Enviado, mas ${problemas.join('; ')}. Confira a página.`);
+    const aviso = semTrecho ? ' (o texto novo ainda não aparece no ar; pode ser o cache, confira em alguns minutos)' : '';
+    return fechar('publicado', `A prévia (versão ${e.versao}) da ${pagina} está no ar.${aviso}`, alvos[0][0]);
+  } catch (x) {
+    const msg = String(x.stderr ?? x.message).trim().replace(/\s+/g, ' ').slice(0, 300);
+    log(`erro: ${msg}`);
+    if (fase === 'aplicar') aoInicio();
+    const motivo = { aplicar: 'O executor não conseguiu preparar a página', enviar: 'O envio falhou duas vezes',
       enviado: 'A página foi enviada, mas o registro no Git falhou (avise o Raphael)' }[fase];
     return fechar('falhou', `${motivo}: ${msg}`);
   }
@@ -364,7 +499,8 @@ if (isMain) {
     if (cmd === 'entregar' && id && arg) entregar(id, arg);
     else if (cmd === 'finalizar' && id && arg) await finalizar(id, arg, rc ?? '?');
     else if (cmd === 'voltar' && id) await voltar(id);
-    else { console.error('uso: entregar <id> <pasta de entrada> | finalizar <id> <cópia da IA> [código da IA] | voltar <id>'); process.exit(64); }
+    else if (cmd === 'publicar' && id) await publicarPrevia(id);
+    else { console.error('uso: entregar <id> <pasta de entrada> | finalizar <id> <cópia da IA> [código da IA] | voltar <id> | publicar <id>'); process.exit(64); }
   } catch (x) {
     console.error(`FALHOU ${cmd}: ${String(x.stderr ?? x.message).trim()}`);
     process.exit(1);

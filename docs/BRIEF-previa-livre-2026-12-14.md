@@ -111,7 +111,7 @@ Prova final: a frase da drb medida de ponta a ponta, e um Publicar e um "voltar"
   - o desfazer do controlador.
 - Nenhuma tabela, coluna ou permissão nova.
 
-## Efeitos em produção (objeto · tipo · quantidade · volta)
+## Efeitos em produção
 
 - armazenamento `site-page-drafts` · criação (migration) · 1 · apagável
 - edge `team-agent` · deploy · 1 · deploy anterior
