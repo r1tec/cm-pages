@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-P629X98');</script>
+<!-- End Google Tag Manager -->
+<script>(function(){var t;try{t=localStorage.getItem('cm-tema')}catch(e){}document.documentElement.setAttribute('data-tema',t==='escuro'?'escuro':'claro')})();</script>
+<title>Escola Contém Magia, de Edu Parmeggiani: Benzimento e Rezas</title>
+<meta name="theme-color" content="#5e3a78">
+<link rel="icon" href="assets/favicon.png">
+<style>
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:100 900;font-display:swap;src:url(assets/fonts/montserrat.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-style:normal;font-weight:100 900;font-display:swap;src:url(assets/fonts/nunitosans.woff2) format("woff2")}
+:root{--roxo:#5e3a78;--roxo-esc:#3f2152;--roxo-med:#7f5894;--lilas:#8e62a8;--teal:#22c3b6;--tinta:#2b1d33;--suave:#5a4a63;--fundo:#efebe5;--cartao:#fbf9f6;--titulo:#3f2152;--sep:#ece4ef;--img-bg:#d8cfdc;--rodape:#2e1a3b;--nav:52px;color-scheme:light}
+[data-tema="escuro"]{--fundo:#1b1120;--cartao:#281a30;--tinta:#efe6f4;--suave:#bcaac9;--titulo:#eadbf4;--roxo-med:#c9a9df;--sep:#3a2a44;--img-bg:#3a2a44;--rodape:#120a17;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{background:var(--fundo);color:var(--tinta);font:400 16px/1.5 "Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif;transition:background-color .25s,color .25s}
+img{display:block;max-width:100%}
+a{color:inherit}
+button{font:inherit}
+h1,h2,h3,.nome,.btn,.abas a{font-family:Montserrat,system-ui,sans-serif}
+.pular{position:absolute;left:12px;top:-60px;z-index:50;background:#fff;color:var(--roxo-esc);padding:10px 14px;border-radius:8px;font-weight:700}
+.pular:focus{top:12px}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{width:100%;max-width:1140px;margin:0 auto;padding:0 16px}
+
+/* hero */
+.hero{position:relative;background:#2a1035;color:#fff;overflow:hidden}
+.hero-img{position:relative;height:50vh;height:clamp(280px,50svh,430px);background:#2a1035}
+.hero-img picture{display:block;height:100%}
+.hero-img img.foto{width:100%;height:100%;object-fit:cover;object-position:55% 35%}
+.hero-img::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(28,10,36,.45) 0,rgba(28,10,36,0) 20%,rgba(42,16,53,0) 45%,rgba(42,16,53,.8) 78%,#2a1035 100%)}
+.hero .logo{position:relative;z-index:2;display:block;width:min(78%,340px);height:auto;margin:-96px 0 0 22px}
+.hero-txt{position:relative;z-index:1;padding:20px 22px 34px}
+.hero h1{font-size:28px;line-height:1.18;font-weight:800}
+.hero-txt p{margin-top:8px;font-size:15px;line-height:1.47;color:#eadff0}
+
+/* barra: no celular, categoria atual + tema + sanduíche; no computador, abas */
+.sentinela{height:1px;margin-top:-1px}
+.nav{position:sticky;top:0;z-index:20;background:var(--roxo);color:#fff;border-top:1px solid rgba(255,255,255,.18);transition:box-shadow .2s}
+.nav.preso{box-shadow:0 2px 12px rgba(30,12,40,.25)}
+.nav .wrap{position:relative;display:flex;align-items:center;height:var(--nav);gap:4px}
+.nav-logo{flex:0 0 auto;width:0;opacity:0;overflow:hidden;transition:width .25s ease,opacity .2s ease,margin .25s ease}
+.nav-logo img{width:96px;height:auto}
+.nav.preso .nav-logo{width:96px;opacity:1;margin-right:12px}
+.ferr{display:flex;align-items:center;margin-left:auto;margin-right:-10px}
+.ferr button{width:44px;height:44px;border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer}
+.ferr button:hover{background:rgba(255,255,255,.1)}
+.tema .sol,[data-tema="escuro"] .tema .lua,.nav.aberto .menu .tres{display:none}
+[data-tema="escuro"] .tema .sol,.nav.aberto .menu .x{display:block}
+.menu .x{display:none}
+.abas{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:var(--roxo);padding:4px 16px 12px;box-shadow:0 10px 18px rgba(30,12,40,.3)}
+.nav.aberto .abas{display:flex}
+.abas a{display:flex;align-items:center;min-height:50px;font-size:15px;font-weight:600;color:#e0d2ea;text-decoration:none;border-top:1px solid rgba(255,255,255,.12)}
+.abas a[aria-current="true"]{color:#fff;font-weight:700}
+.abas a[aria-current="true"]::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--teal);margin-right:10px}
+
+/* destaques */
+.destaques{padding-top:28px}
+.trilho{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px}
+.trilho::-webkit-scrollbar{display:none}
+.dest{position:relative;flex:0 0 100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;scroll-snap-align:start;text-decoration:none;background:var(--roxo-esc)}
+.dest img{width:100%;height:100%;object-fit:cover}
+.dest .rot{position:absolute;inset:auto 0 0 0;padding:14px;display:flex;flex-direction:column;gap:6px;background:linear-gradient(0deg,rgba(36,16,48,.88),rgba(36,16,48,0))}
+.selo{align-self:flex-start;font-size:11px;font-weight:700;color:#1f1f1f;background:var(--teal);padding:3px 9px;border-radius:999px}
+.dest .nome{font-size:17px;line-height:1.3;font-weight:800;color:#fff}
+.pontos{position:relative;display:flex;justify-content:center;gap:2px;margin-top:6px}
+.pontos .gota{position:absolute;top:9.5px;left:0;width:9px;height:9px;border-radius:5px;background:var(--roxo-med);pointer-events:none}
+.pontos button{width:28px;height:28px;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pontos button::before{content:"";width:9px;height:9px;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 1.5px var(--roxo-med);transition:background .2s}
+@media (max-width:759px){.destaques.wrap{padding-left:20px;padding-right:20px}}
+
+/* catálogo */
+main{padding-bottom:44px}
+.cat{padding-top:36px;scroll-margin-top:calc(var(--nav) + 8px)}
+.cab h2{font-size:22px;line-height:1.27;font-weight:800;color:var(--titulo)}
+.cab p{margin:6px 0 14px;font-size:14px;line-height:1.43;color:var(--suave)}
+.lista{list-style:none;background:var(--cartao);border-radius:14px;padding:0 12px}
+.lista li+li .item{border-top:1px solid var(--sep)}
+.item{display:flex;align-items:center;gap:14px;min-height:92px;padding:10px 0;text-decoration:none;color:var(--tinta)}
+.item img{flex:0 0 auto;width:54px;height:72px;border-radius:6px;object-fit:cover;background:var(--img-bg)}
+.txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.nome{font-size:14px;line-height:1.36;font-weight:700}
+.linha{font-size:13px;line-height:1.38;color:var(--suave)}
+.seta{flex:0 0 auto;color:var(--roxo-med)}
+
+/* Edu */
+.edu{background:var(--roxo);color:#fff;padding-bottom:40px;overflow:hidden}
+.edu-foto img{width:100%;aspect-ratio:4/5;max-height:560px;object-fit:cover;object-position:center 20%;-webkit-mask-image:linear-gradient(180deg,#000 50%,transparent 98%);mask-image:linear-gradient(180deg,#000 50%,transparent 98%)}
+.edu-txt{position:relative;margin:-64px auto 0;padding:0 20px;max-width:640px;text-align:center;display:flex;flex-direction:column;gap:12px}
+.edu h2{font-size:22px;line-height:1.3;font-weight:800}
+.edu p{font-size:15px;line-height:1.5;color:#eadff0}
+.acoes{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:999px;background:var(--teal);color:#1f1f1f;font-size:14px;font-weight:800;letter-spacing:.02em;text-decoration:none;text-transform:uppercase}
+.btn:hover{background:#1fb3a7}
+.btn-2{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.75)}
+.btn-2:hover{background:rgba(255,255,255,.1)}
+
+/* rodapé */
+.rodape{background:var(--rodape);color:#b9a8c6;font-size:12px;line-height:1.6;padding:20px 0 24px;text-align:center}
+.redes{list-style:none;display:flex;justify-content:center;gap:10px;margin-bottom:12px}
+.redes a{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#d9cbe3;background:rgba(255,255,255,.07);transition:color .15s,background .15s}
+.redes a:hover{color:#fff;background:rgba(255,255,255,.14)}
+
+/* ficha */
+.ficha{border:0;padding:0;margin:auto 10px 0;width:calc(100% - 20px);max-width:none;max-height:90vh;background:var(--cartao);color:var(--tinta);border-radius:22px 22px 0 0;overscroll-behavior:contain;overflow-x:hidden}
+.ficha::backdrop{background:rgba(30,12,40,.6)}
+.ficha[open]{animation:sobe .22s ease-out}
+@keyframes sobe{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+.ficha-capa{position:relative;aspect-ratio:16/9;background:var(--img-bg)}
+.ficha-capa img{width:100%;height:100%;object-fit:cover}
+.ficha-capa::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,var(--cartao) 98%)}
+.alca{position:absolute;z-index:2;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:rgba(255,255,255,.75)}
+.fechar{position:absolute;z-index:2;top:12px;right:12px;width:40px;height:40px;border:0;background:rgba(20,10,26,.5);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.ficha-in{position:relative;margin-top:-36px;padding:0 20px 24px;display:flex;flex-direction:column;gap:16px}
+.ficha .id{display:flex;flex-direction:column;gap:6px}
+.ficha .cat-r{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--roxo-med);text-transform:uppercase}
+.ficha h3{font-size:21px;line-height:1.24;font-weight:800;color:var(--titulo)}
+.prom{font-family:Montserrat,system-ui,sans-serif;font-size:17px;line-height:1.4;font-weight:700}
+.sub{margin-top:10px;font-size:15px;line-height:1.47;color:var(--suave)}
+.ficha .btn{min-height:54px;font-size:16px;width:100%}
+
+/* barra fixa no topo, transparente sobre a hero; fica roxa quando a imagem sai de baixo dela */
+.nav{position:fixed;left:0;right:0;top:0;background:transparent;border-top:0;transition:background-color .25s,box-shadow .2s}
+.nav:not(.solido):not(.aberto){box-shadow:none}
+.nav.solido,.nav.aberto{background:var(--roxo)}
+/* tablet e desktop */
+@media (min-width:560px) and (max-width:959px){
+  .edu-foto{max-width:560px;margin:0 auto}
+  .edu-foto img{-webkit-mask-image:linear-gradient(180deg,#000 50%,transparent 98%),linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(180deg,#000 50%,transparent 98%),linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-composite:intersect}
+}
+@media (min-width:760px){
+  .menu{display:none!important}
+  .abas{display:flex;position:static;flex-direction:row;gap:22px;height:100%;padding:0;background:none;box-shadow:none;overflow-x:auto;scrollbar-width:none}
+  .abas::-webkit-scrollbar{display:none}
+  .abas a{flex:0 0 auto;min-height:0;font-size:14px;border-top:0;border-bottom:3px solid transparent;white-space:nowrap}
+  .abas a[aria-current="true"]{border-bottom-color:var(--teal)}
+  .abas a[aria-current="true"]::before{display:none}
+  .lista{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:none;padding:0}
+  .lista li+li .item{border-top:0}
+  .item{background:var(--cartao);border-radius:14px;padding:12px 14px;height:100%;transition:box-shadow .15s,transform .15s}
+  .item:hover{box-shadow:0 6px 20px rgba(30,12,40,.14);transform:translateY(-1px)}
+  .ficha{margin:auto;width:560px;border-radius:18px}
+  .alca{display:none}
+  .ficha-in{padding:0 28px 28px}
+  .ficha h3{font-size:24px}
+}
+@media (min-width:960px){
+  :root{--nav:56px}
+  .wrap{padding:0 32px}
+  .hero{display:flex;flex-direction:column;justify-content:center;height:clamp(560px,46vw,820px);background:var(--roxo)}
+  .hero-img{position:absolute;inset:0;height:auto;background:var(--roxo-esc)}
+  .hero-img img.foto{object-position:center}
+  .hero-img::after{background:linear-gradient(90deg,rgba(40,18,54,.95) 0,rgba(40,18,54,.88) 32%,rgba(40,18,54,.55) 50%,rgba(40,18,54,0) 70%),linear-gradient(0deg,rgba(40,18,54,.55) 0,rgba(40,18,54,0) 22%),linear-gradient(180deg,rgba(28,10,36,.55) 0,rgba(28,10,36,0) 120px)}
+  .hero .logo{margin:calc(var(--nav) + 24px) 0 0 max(32px,calc((100vw - 1140px)/2 + 32px));width:clamp(320px,30vw,440px)}
+  .hero-txt{max-width:calc(560px + max(32px,(100vw - 1140px)/2 + 32px));padding:28px 40px 48px max(32px,calc((100vw - 1140px)/2 + 32px))}
+  .hero h1{font-size:40px;line-height:1.15}
+  .hero-txt p{font-size:18px;margin-top:14px;max-width:26em}
+  .abas{gap:32px;margin-left:auto}
+  .ferr{margin-left:20px}
+  .abas a{font-size:15px}
+  .nav-logo img,.nav.preso .nav-logo{width:110px}
+  .destaques{padding-top:44px}
+  .trilho{gap:20px}
+  .dest{flex:0 0 calc(50% - 10px)}
+  .dest .nome{font-size:22px}
+  .cat{padding-top:56px;display:grid;grid-template-columns:280px minmax(0,1fr);gap:40px;align-items:start}
+  .cab{position:sticky;top:calc(var(--nav) + 24px)}
+  .cab h2{font-size:28px}
+  .cab p{font-size:15px}
+  main{padding-bottom:72px}
+  .edu{display:grid;grid-template-columns:min(50%,760px) minmax(0,1fr);align-items:center;padding:0}
+  .edu-foto img{height:clamp(600px,40vw,760px);max-height:none;aspect-ratio:auto;object-position:center 22%;-webkit-mask-image:linear-gradient(90deg,#000 55%,transparent 98%);mask-image:linear-gradient(90deg,#000 55%,transparent 98%)}
+  .edu-txt{margin:0;padding:56px 48px 56px 24px;max-width:600px;gap:14px}
+  .edu h2{font-size:30px}
+  .edu p{font-size:17px}
+  .rodape{padding:26px 0 30px}
+}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [{"@type": "ListItem", "position": 1, "url": "https://contemmagia.com.br/drb/", "name": "Diário de Rezas e Benzimentos"}, {"@type": "ListItem", "position": 2, "url": "https://contemmagia.com.br/bce/", "name": "Benzimento com Ervas"}, {"@type": "ListItem", "position": 3, "url": "https://contemmagia.com.br/bco/", "name": "Benzimento com Orixás"}, {"@type": "ListItem", "position": 4, "url": "https://contemmagia.com.br/bpa/", "name": "Benzimento para Animais"}, {"@type": "ListItem", "position": 5, "url": "https://contemmagia.com.br/bpv/", "name": "Guia de Benzimento dos Pretos Velhos"}, {"@type": "ListItem", "position": 6, "url": "https://contemmagia.com.br/eba/", "name": "Grupo de Estudos de Benzimento"}, {"@type": "ListItem", "position": 7, "url": "https://contemmagia.com.br/gdp/", "name": "Guia de Pemba"}, {"@type": "ListItem", "position": 8, "url": "https://contemmagia.com.br/mpp/", "name": "Magia Prática com Pemba"}, {"@type": "ListItem", "position": 9, "url": "https://contemmagia.com.br/mce/", "name": "Magia com Exu"}, {"@type": "ListItem", "position": 10, "url": "https://contemmagia.com.br/mpg/", "name": "Magia com Pombogira"}, {"@type": "ListItem", "position": 11, "url": "https://contemmagia.com.br/coe/", "name": "Manual de Como Ouvir Suas Entidades"}, {"@type": "ListItem", "position": 12, "url": "https://contemmagia.com.br/cfa/", "name": "Código do Futuro Ancestral"}, {"@type": "ListItem", "position": 13, "url": "https://contemmagia.com.br/fsa/", "name": "Formação Saberes Ancestrais"}, {"@type": "ListItem", "position": 14, "url": "https://contemmagia.com.br/bm26/", "name": "Black Magick: todos os cursos com acesso vitalício"}]}</script>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-P629X98"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<a class="pular" href="#catalogo">Pular para o catálogo</a>
+
+<header class="hero" id="topo">
+<div class="hero-img">
+<picture>
+<source media="(min-width: 960px)" srcset="assets/hero-porta-desktop.webp" width="1920" height="1086">
+<img class="foto" src="assets/hero-porta1-mobile.webp" alt="Porta dupla roxa entreaberta, com luz dourada saindo pela fresta" width="860" height="906" fetchpriority="high">
+</picture>
+</div>
+<img class="logo" src="assets/logo-branco-720.webp" alt="Escola Contém Magia" width="720" height="254">
+<div class="hero-txt">
+<h1>Guias, cursos e formações de Edu Parmeggiani</h1>
+<p>Benzimento, rezas de benzedeira, ervas, pemba, Exu, Pombogira e espiritualidade ancestral.</p>
+</div>
+</header>
+<div class="sentinela" aria-hidden="true"></div>
+<nav class="nav" aria-label="Categorias do catálogo">
+<div class="wrap">
+<a class="nav-logo" href="#topo" aria-label="Voltar ao topo" tabindex="-1"><img src="assets/logo-branco-720.webp" alt="" width="720" height="254"></a>
+<div class="abas" id="abas"><a href="#benzimento" aria-current="true">Benzimento</a><a href="#pemba">Pemba e magia</a><a href="#espiritualidade">Espiritualidade</a></div>
+<div class="ferr">
+<button class="tema" type="button" aria-pressed="false" aria-label="Usar fundo escuro"><svg class="lua" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z"/></svg><svg class="sol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>
+<button class="menu" type="button" aria-expanded="false" aria-controls="abas" aria-label="Abrir categorias"><svg class="tres" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+</div>
+</nav>
+
+<main id="catalogo" role="main">
+<!-- Abertos agora: até 2 campanhas no ar, sem animação. Cada destaque some sozinho
+     fora das datas. Modelo (imagem 16:9, 1320x742):
+<a class="dest" href="/slug/" data-inicio="2027-01-10" data-fim="2027-01-20">
+  <img src="assets/destaques/slug.webp" alt="" width="1320" height="742" loading="lazy">
+  <span class="rot"><span class="selo">Inscrições abertas</span><span class="nome">Nome do produto</span></span>
+</a>
+-->
+<section class="destaques wrap" aria-label="Destaques" aria-roledescription="carrossel" hidden>
+<div class="trilho"><a class="dest" href="/fsa/" data-ficha="fsa"><img src="assets/faixas/fsa.webp" alt="" width="800" height="450" loading="lazy" decoding="async"><span class="rot"><span class="selo">Inscrições abertas</span><span class="nome">Formação Saberes Ancestrais</span></span></a><a class="dest" href="/eba/" data-ficha="eba"><img src="assets/faixas/eba.webp" alt="" width="800" height="450" loading="lazy" decoding="async"><span class="rot"><span class="selo">Turma nova</span><span class="nome">Grupo de Estudos de Benzimento</span></span></a><a class="dest" href="/cfa/" data-ficha="cfa"><img src="assets/faixas/cfa.webp" alt="" width="800" height="450" loading="lazy" decoding="async"><span class="rot"><span class="selo">Vagas abertas</span><span class="nome">Código do Futuro Ancestral</span></span></a></div>
+<div class="pontos"></div>
+</section>
+<div class="wrap">
+<section class="cat" id="benzimento" aria-labelledby="t-benzimento"><div class="cab"><h2 id="t-benzimento">Benzimento</h2><p>Guias e cursos para aprender rezas e práticas de benzimento com ervas, Orixás e Pretos Velhos.</p></div><ul class="lista"><li><a class="item" href="/drb/" data-ficha="drb"><img src="assets/capas/drb.webp" alt="" width="54" height="72" loading="lazy" decoding="async"><span class="txt"><span class="nome">Diário de Rezas e Benzimentos</span><span class="linha">49 rezas antigas de benzedeira, em PDF</span></span><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a class="item" href="/bce/" data-ficha="bce"><img src="assets/capas/bce.webp" alt="" width="54" height="72" loading="lazy" decoding="async"><span class="txt"><span class="nome">Benzimento com Ervas</span><span class="linha">As ervas da benzedeira e como benzer com elas, em PDF</span></span><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a class="item" href="/bco/" data-ficha="bco"><img src="assets/capas/bco.webp" alt="" width="54" height="72" loading="lazy" decoding="async"><span class="txt"><span class="nome">Benzimento com Orixás</span><span class="linha">48 benzimentos com Orixás, em PDF</span></span><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a class="item" href="/bpa/" data-ficha="bpa"><img src="assets/capas/bpa.webp" alt="" width="54" height="72" loading="lazy" decoding="async"><span class="txt"><span class="nome">Benzimento para Animais</span><span class="linha">Benzimentos para proteger e acalmar cachorro, gato e outros animais</span></span><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a class="item" href="/bpv/" data-ficha="bpv"><img src="assets/capas/bpv.webp" alt="" width="54" height="72" loading="lazy" decoding="async"><span class="txt"><span class="nome">Guia de Benzimento dos Pretos Velhos</span><span class="linha">34 benzimentos de Preto Velho, em PDF</span></span><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a class="item" href="/eba/" data-ficha="eba"><img src="assets/capas/eba.webp" alt="" width="54" height="72" loading="lazy" decoding="async"><span class="txt"><span class="nome">Grupo de Estudos de Benzimento</span><span class="linha">Grupo de estudos ao vivo para aprender a benzer</span></span><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li></ul></section>
+<section class="cat" id="pemba" aria-labelledby="t-pemba"><div class="cab"><h2 id="t-pemba">Pemba e magia</h2><p>Conheça os pontos riscados com pemba e as práticas de magia com Exu e Pombogira.</p></div><ul class="lista"><li><a class="item" href="/gdp/" data-ficha="gdp"><img src="assets/capas/gdp.webp" alt="" width="54" height="72" loading="lazy" decoding="async"><span class="txt"><span class="nome">Guia de Pemba</span><span class="linha">Pontos riscados de proteção e amor, em PDF</span></span><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a class="item" href="/mpp/" data-ficha="mpp"><img src="assets/capas/mpp.webp" alt="" width="54" height="72" loading="lazy" decoding="async"><span class="txt"><span class="nome">Magia Prática com Pemba</span><span class="linha">Curso de pemba, módulo a módulo</span></span><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a class="item" href="/mce/" data-ficha="mce"><img src="assets/capas/mce.webp" alt="" width="54" height="72" loading="lazy" decoding="async"><span class="txt"><span class="nome">Magia com Exu</span><span class="linha">Firmezas, padês e banhos com Exu, em PDF</span></span><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a class="item" href="/mpg/" data-ficha="mpg"><img src="assets/capas/mpg.webp" alt="" width="54" height="72" loading="lazy" decoding="async"><span class="txt"><span class="nome">Magia com Pombogira</span><span class="linha">Firmezas, padês e rituais com Pomba Gira, em PDF</span></span><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li></ul></section>
+<section class="cat" id="espiritualidade" aria-labelledby="t-espiritualidade"><div class="cab"><h2 id="t-espiritualidade">Espiritualidade</h2><p>Cursos e formações para cultivar sua relação com seus guias e com a ancestralidade.</p></div><ul class="lista"><li><a class="item" href="/coe/" data-ficha="coe"><img src="assets/capas/coe.webp" alt="" width="54" height="72" loading="lazy" decoding="async"><span class="txt"><span class="nome">Manual de Como Ouvir Suas Entidades</span><span class="linha">Manual para ouvir seus guias espirituais</span></span><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a class="item" href="/cfa/" data-ficha="cfa"><img src="assets/capas/cfa.webp" alt="" width="54" height="72" loading="lazy" decoding="async"><span class="txt"><span class="nome">Código do Futuro Ancestral</span><span class="linha">Mapa ancestral personalizado, com os dons e padrões da sua linhagem</span></span><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a class="item" href="/fsa/" data-ficha="fsa"><img src="assets/capas/fsa.webp" alt="" width="54" height="72" loading="lazy" decoding="async"><span class="txt"><span class="nome">Formação Saberes Ancestrais</span><span class="linha">Formação para desenvolver sua espiritualidade</span></span><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li><li><a class="item" href="/bm26/" data-ficha="bm26"><img src="assets/capas/bm26.webp" alt="" width="54" height="72" loading="lazy" decoding="async"><span class="txt"><span class="nome">Black Magick: todos os cursos com acesso vitalício</span><span class="linha">Todos os cursos online de Edu Parmeggiani e suas atualizações, pra sempre</span></span><svg class="seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li></ul></section>
+</div>
+</main>
+
+<section class="edu" aria-labelledby="t-edu">
+<div class="edu-foto"><img src="assets/edu-grande.webp" alt="Edu Parmeggiani segurando um maço de ervas e flores" width="720" height="900" loading="lazy" decoding="async"></div>
+<div class="edu-txt">
+<h2 id="t-edu">Quem é Edu Parmeggiani</h2>
+<p>Sacerdote, cientista da religião e escritor, autor do livro Magia com Plantas (Editora Planeta).</p>
+<div class="acoes"><a class="btn" href="/sobre/">Conheça o Edu</a><a class="btn btn-2" href="/link/">Links do Edu</a></div>
+</div>
+</section>
+
+<footer class="rodape">
+<div class="wrap">
+<ul class="redes">
+<li><a href="https://www.instagram.com/edu.parmeggiani/" aria-label="Instagram do Edu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></a></li>
+<li><a href="https://www.youtube.com/@edu.parmeggiani" aria-label="YouTube do Edu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.6 8.2a2.8 2.8 0 0 0-2-2c-1.8-.5-7.6-.5-7.6-.5s-5.8 0-7.6.5a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2 12a29 29 0 0 0 .4 3.8 2.8 2.8 0 0 0 2 2c1.8.5 7.6.5 7.6.5s5.8 0 7.6-.5a2.8 2.8 0 0 0 2-2A29 29 0 0 0 22 12a29 29 0 0 0-.4-3.8z"/><path d="M10 15.2l5.2-3.2L10 8.8z" fill="currentColor"/></svg></a></li>
+<li><a href="mailto:contato@contemmagia.com.br" aria-label="E-mail: contato@contemmagia.com.br"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></a></li>
+<li><a href="https://wa.me/551127990423" aria-label="WhatsApp: 11 2799-0423"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 20.4l1.3-4.2a8.6 8.6 0 1 1 3.1 3z"/><path d="M9.2 7.8c-.4 0-.9.4-.9 1.2 0 2.6 3.1 6 6.1 6 .9 0 1.4-.6 1.4-1.1 0-.3-.2-.5-.5-.6l-1.5-.7c-.3-.1-.6 0-.7.2l-.4.6c-1.1-.4-2-1.3-2.5-2.4l.6-.5c.2-.2.3-.5.1-.8l-.6-1.5c-.1-.3-.4-.4-.7-.4z" fill="currentColor" stroke="none"/></svg></a></li>
+</ul>
+<p>Escola Contém Magia Ltda · CNPJ 48.923.018/0001-91</p>
+</div>
+</footer>
+
+<dialog class="ficha" id="ficha" aria-labelledby="ficha-nome">
+<span class="alca" aria-hidden="true"></span>
+<button class="fechar" type="button" aria-label="Fechar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<div class="ficha-capa"><img alt="" width="800" height="450"></div>
+<div class="ficha-in">
+<div class="id"><span class="cat-r"></span><h3 id="ficha-nome"></h3></div>
+<div><p class="prom"></p><p class="sub"></p></div>
+<a class="btn" href="/">Eu quero</a>
+</div>
+</dialog>
+<script type="application/json" id="fichas">{"drb": {"cat": "Benzimento", "nome": "Diário de Rezas e Benzimentos", "prom": "As 49 rezas tradicionais que benzedeiras guardavam a sete chaves. Agora nas suas mãos.", "sub": "Imagine abrir um diário e encontrar exatamente a reza que você precisa naquele momento."}, "bce": {"cat": "Benzimento", "nome": "Benzimento com Ervas", "prom": "Use a energia secreta de cada erva para benzer, proteger e abençoar quem você ama.", "sub": "Imagine olhar para um problema e saber exatamente qual erva usar, como preparar e o que fazer."}, "bco": {"cat": "Benzimento", "nome": "Benzimento com Orixás", "prom": "Use a força de cada Orixá para proteger, abrir caminhos e abençoar — sem precisar de terreiro ou iniciação.", "sub": "Você já sentiu uma mão passar arruda pela sua cabeça. Já ouviu uma reza sussurrada que curou o que nenhum remédio resolveu. Já sentiu a casa mudar de energia depois de um benzimento."}, "bpa": {"cat": "Benzimento", "nome": "Benzimento para Animais", "prom": "Use o benzimento sagrado para proteger, curar e acalmar seu animal.", "sub": "Imagine ter nas mãos exatamente o benzimento certo para cada momento que seu animal precisa."}, "bpv": {"cat": "Benzimento", "nome": "Guia de Benzimento dos Pretos Velhos", "prom": "Aprenda a benzer como o Preto Velho benze, com a erva e a reza, e vire o colo que aquieta a sua casa.", "sub": "São 17 pretos-velhos, cada um com o seu jeito, a sua erva e a sua reza, e 34 benzimentos prontos pra você firmar na sua mão e cuidar dos seus na doçura e na força dos mais velhos."}, "eba": {"cat": "Benzimento", "nome": "Grupo de Estudos de Benzimento", "prom": "Abençoe os seus. E seja abençoada no processo.", "sub": "Um grupo de estudos continuado para aprender a benzer com fundamento e proteção, acompanhada de gente que benze também."}, "gdp": {"cat": "Pemba e magia", "nome": "Guia de Pemba", "prom": "Aprenda a magia secreta dos pontos riscados para proteção, amor e prosperidade.", "sub": "Imagine pegar um giz, consagra-lo, traçar um símbolo e, em minutos, sentir o ambiente mudar."}, "mpp": {"cat": "Pemba e magia", "nome": "Magia Prática com Pemba", "prom": "Reative o poder que sempre foi seu e manifeste seus desejos com a força da pemba e dos pontos riscados.", "sub": "Aprenda a criar rituais completos, seguros e tenha resultados, mesmo que você nunca tenha feito magia, e transforme sua vida em 28 dias."}, "mce": {"cat": "Pemba e magia", "nome": "Magia com Exu", "prom": "Destrave caminhos e coloque sua vida em movimento, com a força de Exu.", "sub": "Imagine-se ativando em seu altar a energia de Exu e, em minutos, sentir o ambiente mudar."}, "mpg": {"cat": "Pemba e magia", "nome": "Magia com Pombogira", "prom": "Abra caminhos no amor, eleve sua autoestima e atraia prosperidade.", "sub": "Domine o passo a passo para realizar firmezas, banhos, padês e magias com Pombogiras de forma segura, ética e magnética, mesmo que seja sua primeira vez."}, "coe": {"cat": "Espiritualidade", "nome": "Manual de Como Ouvir Suas Entidades", "prom": "Você já ouve os seus guias. Falta reconhecer a voz.", "sub": "O método para identificar quem está falando com você e entender o recado sem intermediário."}, "cfa": {"cat": "Espiritualidade", "nome": "Código do Futuro Ancestral", "prom": "Decodifique seu Mapa Ancestral.", "sub": "E ative as linhas de futuro onde você prospera, ama e lidera em plenitude."}, "fsa": {"cat": "Espiritualidade", "nome": "Formação Saberes Ancestrais", "prom": "Aprenda a ouvir a sua espiritualidade. E a agir sobre o que ela te diz.", "sub": "Um caminho continuado de desenvolvimento, com encontros ao vivo toda semana, práticas energéticas, benzimento e magia com as plantas. Sem dogma, sem hierarquia, sem pedir licença a ninguém."}, "bm26": {"cat": "Espiritualidade", "nome": "Black Magick: todos os cursos com acesso vitalício", "prom": "Tenha os meus cursos com acesso vitalício.", "sub": "Você pode ter os meus Cursos Online pelo resto da vida por um preço extremamente mais barato do que se comprasse tudo separadamente!"}}</script>
+<script>(function(){
+  var raiz=document.documentElement,nav=document.querySelector('.nav'),abas=[].slice.call(document.querySelectorAll('.abas a'));
+  // tema claro / escuro (fica salvo no aparelho)
+  var bt=document.querySelector('.tema');
+  var marcar=function(){var esc=raiz.getAttribute('data-tema')==='escuro';bt.setAttribute('aria-pressed',esc?'true':'false');bt.setAttribute('aria-label',esc?'Usar fundo claro':'Usar fundo escuro')};
+  marcar();
+  bt.addEventListener('click',function(){var t=raiz.getAttribute('data-tema')==='escuro'?'claro':'escuro';raiz.setAttribute('data-tema',t);try{localStorage.setItem('cm-tema',t)}catch(e){}marcar()});
+  // menu sanduíche (celular)
+  var mb=document.querySelector('.menu');
+  var menu=function(abrir){nav.classList.toggle('aberto',abrir);mb.setAttribute('aria-expanded',abrir?'true':'false');mb.setAttribute('aria-label',abrir?'Fechar categorias':'Abrir categorias')};
+  mb.addEventListener('click',function(){menu(!nav.classList.contains('aberto'))});
+  abas.forEach(function(a){a.addEventListener('click',function(){menu(false)})});
+  document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&nav.classList.contains('aberto')){menu(false);mb.focus()}});
+  document.addEventListener('click',function(ev){if(nav.classList.contains('aberto')&&!nav.contains(ev.target))menu(false)});
+  if('IntersectionObserver' in window){
+    // logo entra na barra assim que o logo grande da hero termina de sumir por baixo dela
+    new IntersectionObserver(function(es){var x=es[0];nav.classList.toggle('preso',!x.isIntersecting&&x.boundingClientRect.top<nav.offsetHeight)},{rootMargin:'-'+nav.offsetHeight+'px 0px 0px 0px'}).observe(document.querySelector('.hero .logo'));
+    // a barra fica roxa assim que a imagem da hero sai de baixo dela
+    new IntersectionObserver(function(es){nav.classList.toggle('solido',!es[0].isIntersecting)},{rootMargin:'-'+nav.offsetHeight+'px 0px 0px 0px'}).observe(document.querySelector('.hero-img'));
+    // categoria ativa conforme a seção na tela
+    var ativa=function(id){abas.forEach(function(a){var on=a.getAttribute('href')==='#'+id;if(on){a.setAttribute('aria-current','true')}else a.removeAttribute('aria-current')})};
+    var secs=[].slice.call(document.querySelectorAll('.cat')),atual='',pend=false;
+    var olhar=function(){pend=false;var lim=innerHeight*0.4,id=secs[0].id;secs.forEach(function(s){if(s.getBoundingClientRect().top<=lim)id=s.id});if(id!==atual){atual=id;ativa(id)}};
+    addEventListener('scroll',function(){if(!pend){pend=true;requestAnimationFrame(olhar)}},{passive:true});olhar();
+  }
+  // destaques: só os que estão dentro das datas (data-inicio / data-fim, AAAA-MM-DD)
+  var hoje=new Date().toISOString().slice(0,10),sec=document.querySelector('.destaques');
+  if(sec){var vivos=0;sec.querySelectorAll('.dest').forEach(function(d){var i=d.getAttribute('data-inicio')||'0000',f=d.getAttribute('data-fim')||'9999';if(hoje<i||hoje>f)d.remove();else vivos++});if(vivos)sec.hidden=false;
+    // carrossel: avança sozinho a cada 5 s, uma "parada" por vez (no computador cabem 2 cards por parada);
+    // para quando a pessoa toca, passa o mouse ou foca; os pontos mostram em que parada está
+    var tr=sec.querySelector('.trilho'),cs=[].slice.call(tr.children),pt=sec.querySelector('.pontos'),pos=[],at=0,timer=null,parado=false;
+    var marca=function(){[].forEach.call(pt.children,function(b,n){if(n===at)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')})};
+    var ir=function(n){at=(n+pos.length)%pos.length;tr.scrollTo({left:pos[at],behavior:'smooth'});marca()};
+    var medir=function(){var max=tr.scrollWidth-tr.clientWidth;pos=[];cs.forEach(function(c){var x=Math.min(c.offsetLeft,max);if(!pos.length||x-pos[pos.length-1]>4)pos.push(x)});
+      pt.innerHTML='';pt.hidden=pos.length<2;pos.forEach(function(x,n){var b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Destaque '+(n+1)+' de '+pos.length);b.addEventListener('click',function(){ir(n);segurar()});pt.appendChild(b)});
+      gota=document.createElement('span');gota.className='gota';gota.setAttribute('aria-hidden','true');pt.appendChild(gota);
+      if(at>=pos.length)at=0;marca();pinga()};
+    // gota: o marcador estica até o próximo ponto e depois encolhe, acompanhando o arraste
+    var gota,pinga=function(){if(!gota||pos.length<2)return;var bs=pt.querySelectorAll('button'),x=tr.scrollLeft,i=0;while(i<pos.length-2&&x>pos[i+1])i++;
+      var f=Math.max(0,Math.min(1,(x-pos[i])/(pos[i+1]-pos[i]))),a=bs[i].offsetLeft+9.5,b=bs[i+1].offsetLeft+9.5,esq=a+Math.max(0,f*2-1)*(b-a),dir=a+Math.min(1,f*2)*(b-a)+9;
+      gota.style.left=esq+'px';gota.style.width=(dir-esq)+'px'};
+    tr.addEventListener('scroll',function(){pinga();var x=tr.scrollLeft,best=0;pos.forEach(function(p,n){if(Math.abs(p-x)<Math.abs(pos[best]-x))best=n});if(best!==at){at=best;marca()}},{passive:true});
+    var rodar=function(){clearInterval(timer);if(!parado&&pos.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(function(){ir(at+1)},5000)};
+    var segurar=function(){parado=true;clearInterval(timer)},soltar=function(){parado=false;rodar()};
+    tr.addEventListener('pointerenter',function(ev){if(ev.pointerType==='mouse')segurar()});tr.addEventListener('pointerleave',function(ev){if(ev.pointerType==='mouse')soltar()});
+    tr.addEventListener('touchstart',segurar,{passive:true});tr.addEventListener('touchend',function(){setTimeout(soltar,4000)});
+    sec.addEventListener('focusin',segurar);sec.addEventListener('focusout',soltar);
+    var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){medir();rodar()},200)});
+    medir();rodar();
+  }
+  // ficha ao toque
+  var dlg=document.getElementById('ficha'),dados=JSON.parse(document.getElementById('fichas').textContent);
+  if(dlg&&dlg.showModal){
+    var $=function(s){return dlg.querySelector(s)};
+    document.addEventListener('click',function(ev){
+      var a=ev.target.closest&&ev.target.closest('[data-ficha]');if(!a||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.button)return;
+      var s=a.getAttribute('data-ficha'),d=dados[s];if(!d)return;ev.preventDefault();
+      $('.cat-r').textContent=d.cat;$('h3').textContent=d.nome;$('.prom').textContent=d.prom;$('.sub').textContent=d.sub;
+      var im=$('.ficha-capa img');im.src='assets/faixas/'+s+'.webp';im.alt='';
+      $('.btn').href=a.href;$('.btn').setAttribute('aria-label','Eu quero: '+d.nome);
+      dlg.showModal();dlg.scrollTop=0;
+    });
+    $('.fechar').addEventListener('click',function(){dlg.close()});
+    dlg.addEventListener('click',function(ev){if(ev.target===dlg)dlg.close()});
+  }
+  // repassa UTM e fbclid para as páginas da escola
+  var q=location.search;if(q.length>1){var ps=new URLSearchParams(q);document.querySelectorAll('a[href^="/"]').forEach(function(a){try{var u=new URL(a.href);ps.forEach(function(v,k){if(!u.searchParams.has(k))u.searchParams.set(k,v)});a.href=u.pathname+u.search+u.hash}catch(e){}})}
+})();</script>
+</body>
+</html>
