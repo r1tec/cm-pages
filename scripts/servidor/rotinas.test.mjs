@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { aprovado, elegivel, igualNoAr, juntar, rodar as rodarDesign } from './design.mjs';
+import { campeaParaNova, conferir, enfileirar, processar } from './desafiante.mjs';
 import { brasilia, medicao, naHora, painelNaIa, pesosDe, rodar as rodarLider } from './lider.mjs';
 
 const tmp = (n) => mkdtempSync(join(tmpdir(), n));
@@ -203,4 +204,75 @@ test('medição: erro das chances e acerto do intervalo, só com previsão venci
   const m = medicao([{ decisions: [{ before: { a: 80, b: 20 }, prediction: { p_challenger_wins: 0.25, lift_interval_80: [-0.5, 0] },
     outcome: { a: { rpv_cents: 100 }, b: { rpv_cents: 80 } } }] }]);
   assert.match(m, /1 previsões.*0,06.*1 de 1/);
+});
+
+// ---------------------------------------------------------------- página desafiante
+const HTML = (blocos) => `<!doctype html><html><head><title>T</title><style>.p{color:red}</style></head><body>${blocos.join('')}<script src="a.js"></script></body></html>`;
+const BLOCOS = ['<section><h1>Título</h1><p>Texto com <strong class="g">grifo</strong>.</p></section>', '<section><h2>Depoimento</h2><p>Gostei muito.</p></section>',
+  '<section><p><s>De R$ 97</s> <b>R$ 47</b></p><a href="https://pay.contemmagia.com.br/c/gdp">Comprar</a></section>', '<section><p>Restam poucas vagas</p></section>'];
+const MOVIDA = [BLOCOS[2], BLOCOS[0], BLOCOS[1], BLOCOS[3]];
+
+function problemas(nova) {
+  const dir = tmp('conf-');
+  try {
+    writeFileSync(join(dir, 'c.html'), HTML(BLOCOS));
+    return conferir(join(dir, 'c.html'), nova).problemas.join(' | ');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+test('desafiante: mudar a ordem passa; qualquer diferença recusa a página inteira', () => {
+  assert.equal(problemas(HTML(MOVIDA)), '');
+  const troca = (a, b) => problemas(HTML(MOVIDA).replace(a, b));
+  assert.match(troca('/c/gdp', '/c/outro'), /link/);
+  assert.match(troca('R$ 47', 'R$ 37'), /preço/);
+  assert.match(troca('De R$ 97', 'De R$ 197'), /preço/);
+  assert.match(troca('<strong class="g">grifo</strong>', 'grifo'), /grifo/);
+  assert.match(troca('Gostei muito.', 'Gostei muito. Recomendo!'), /texto/);
+  assert.match(troca('<p>Restam poucas vagas</p>', ''), /escassez/);
+  assert.match(troca('.p{color:red}', '.p::after{content:"só hoje"}'), /escreve texto/);
+  assert.match(troca('.p{color:red}', '.p{display:none}'), /esconde/);
+  assert.match(troca('<script src="a.js">', '<script src="b.js">'), /script|link/);
+  assert.match(problemas(HTML(BLOCOS)), /nenhum bloco mudou/);
+  assert.match(troca('<section><h1>', '<details><section><h1>'), /atributo/);
+  assert.match(troca('<section><h1>', '<section id="x"><h1>'), /atributo/);
+});
+
+test('desafiante: monta, publica fora do Google, abre a tarefa; recusa não publica; uma pendente por teste', async () => {
+  const c = cenario();
+  try {
+    mkdirSync(join(c.repo, 'gdp', '2'), { recursive: true });
+    writeFileSync(join(c.repo, 'gdp', 'index.html'), HTML(BLOCOS));
+    writeFileSync(join(c.repo, 'gdp', 'seo.json'), '{}');
+    writeFileSync(join(c.repo, 'gdp', '2', 'index.html'), 'x');
+    c.g('add', '-A'); c.g('commit', '-qm', 'gdp');
+    const fila = join(c.dir, 'fila.json');
+    const teste = { id: ID, entry_host: 'contemmagia.com.br' };
+    const d = { champion_key: 'a', pages: [{ key: 'a', path: '/gdp/' }] };
+    assert.equal(campeaParaNova({ dossie: d, decisao: { rule: 'no_challenger' } }), '/gdp/');
+    assert.equal(campeaParaNova({ dossie: d, linha: 'já decidido nesta semana' }), null);
+    assert.equal(campeaParaNova({ dossie: d, decisao: { rule: 'x', action: 'hold' }, gravado: true }), null);
+    assert.equal(enfileirar(fila, { teste, dossie: d, campeaPath: '/gdp/', repo: c.repo }), true);
+    assert.equal(enfileirar(fila, { teste, dossie: d, campeaPath: '/gdp/', repo: c.repo }), false);
+
+    const publicadas = [], tarefas = [];
+    let link = '/c/outro';
+    const a = { repo: c.repo, conferir, avisar: () => {},
+      ia: () => ({ html: HTML(MOVIDA).replace('/c/gdp', link), mudou: 'oferta no topo', porque: 'ver o preço cedo' }),
+      baixar: async () => (publicadas.length ? { status: 200, html: readFileSync(join(c.repo, 'gdp/3/index.html'), 'utf8') } : { status: 404, html: '' }),
+      publicar: (p) => publicadas.push(p),
+      api: (op, corpo) => { tarefas.push([op, corpo]); return { ok: true }; } };
+    assert.match((await processar(a, fila)).erro, /recusada.*link/);
+    assert.deepEqual([publicadas, tarefas], [[], []]);
+    link = '/c/gdp';
+    const feito = await processar(a, fila);
+    assert.equal(feito.fase, 'pronta', feito.erro);
+    assert.deepEqual(publicadas, ['gdp/3']);
+    assert.equal(tarefas[0][0], 'designer_task');
+    assert.deepEqual(tarefas[0][1], { test_id: ID, path: '/gdp/3/', what_changed: 'oferta no topo', why: 'ver o preço cedo' });
+    const pagina = readFileSync(join(c.repo, 'gdp/3/index.html'), 'utf8');
+    assert.match(pagina, /noindex/);
+    assert.throws(() => readFileSync(join(c.repo, 'gdp/3/seo.json')), /ENOENT/);
+    assert.throws(() => readFileSync(join(c.repo, 'gdp/3/2/index.html')), /ENOENT/);
+    assert.equal(await processar(a, fila), null);
+  } finally { rmSync(c.dir, { recursive: true, force: true }); }
 });

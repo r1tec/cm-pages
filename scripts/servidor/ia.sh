@@ -45,6 +45,16 @@ if [ -f "$ENTRADA/painel.json" ]; then
 fi
 git clone -q --branch main "$ENTRADA/repo.bundle" "$SITE" || exit 1
 mkdir -p "$SITE/.build"
+# Página desafiante (IA líder): parte de uma cópia da campeã; o executor só aproveita o index.html e o porquê.
+if [ -f "$ENTRADA/desafiante.json" ]; then
+  campo() { node -e 'process.stdout.write(String(require(process.argv[1])[process.argv[2]]))' "$ENTRADA/desafiante.json" "$1"; }
+  campea="$(campo campea)" nova="$(campo nova)"
+  mkdir -p "$SITE/$nova" && cp "$SITE/$campea/index.html" "$SITE/$nova/index.html" || exit 1
+  codex login status >/dev/null 2>&1 || { echo "a IA do servidor está sem login" >&2; exit 1; }
+  timeout 20m codex exec --cd "$SITE" --dangerously-bypass-approvals-and-sandbox \
+    -c model_reasoning_effort=high ${MODELO:+-m "$MODELO"} - <"$ENTRADA/desafiante.md"
+  exit $?
+fi
 cp "$ENTRADA/pedido.json" "$SITE/.build/pedido.json" || exit 1
 [ -f "$ENTRADA/psi.env" ] && cp "$ENTRADA/psi.env" "$SITE/.env"
 if ! codex login status >/dev/null 2>&1; then
