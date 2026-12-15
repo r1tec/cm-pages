@@ -162,3 +162,21 @@ repetidos, ficaram 3 altos, 11 médios e 7 baixos. Pasta: `/Users/raphaelmartins
   páginas com e-mail (todo Publicar era recusado). A marca agora ignora esse código, nos dois lados (edge e servidor).
 - A exu-em-casa terminou idêntica à original (git sem diferença).
 - drb: rascunho versão 2 com "Veja o que você terá EM mãos", esperando o clique de quem pediu. `drb_aprovacao` fora do ar.
+
+## Riscos para o dono decidir (depois da entrega, 15/12/2026)
+
+Recomendação em todos: aceitar como está, salvo o 7.
+
+1. Publicar sem trava de código (decisão do dono, 14/12). Fica a conferência do texto, do link de compra e da página do ar.
+2. Duas pessoas ajustando a mesma prévia no mesmo segundo: um dos ajustes pode se perder.
+3. Prévia descartada no meio de um ajuste: o painel mostra erro até alguém clicar Descartar.
+4. Cabeçalho da tela cheia no computador: conferido no código, sem foto.
+5. Quando o pedido escreve um texto com maiúsculas definidas, a IA que edita fixa a caixa no elemento; se depois o
+   texto sai, a fixação fica (visto na exu-em-casa e desfeito).
+6. O Raí escreve a menção do Slack (`<@…>`) na resposta dentro do app (antigo).
+7. O envio do app à segunda hospedagem (Cloudflare, fechada por padrão) falha porque a Cloudflare recusa o acesso
+   guardado, desde 09/12. O endereço que a equipe usa não depende dela. Recomendo renovar o acesso quando for abrir.
+8. Entrou na lista de armazenamentos liberados a pasta dos anexos do chat (`team-agent-files`), além da prévia: estava
+   fora da lista de efeitos e é o que deixa a foto anexada chegar ao rascunho.
+9. Baixos: `?previa=X_aprovacao&origem=Y` publica Y sobre X (o selo mostra antes do clique); trocar só o endereço
+   do e-mail, mantendo o link, não muda a marca.
