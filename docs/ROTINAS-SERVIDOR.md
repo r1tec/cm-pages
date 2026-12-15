@@ -29,4 +29,5 @@ recusa a página inteira se algo diferir, e o executor publica em `<funil>/<N>/`
 - A medição mensal cobre só as chances e o intervalo; aderência, dinheiro e LTV não.
 - Enquanto uma rotina roda, um pedido de página novo espera (até 45 min numa terça com painel).
 - Na página nova, a conferência não enxerga mudança de cor ou tamanho que só atrapalhe a leitura: quem aprova olha a página.
-- O mínimo de 15% é medido em blocos de texto que mudam de lugar; mudança só de layout é recusada.
+- O "15% ou mais" é orientação para a IA e para quem aprova; a conferência só exige que algum bloco mude de lugar.
+- Também não enxerga um invólucro que use uma classe da campeã que esconde.

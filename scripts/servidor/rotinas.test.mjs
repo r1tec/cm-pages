@@ -232,7 +232,9 @@ test('desafiante: mudar a ordem passa; qualquer diferença recusa a página inte
   assert.match(troca('.p{color:red}', '.p::after{content:"só hoje"}'), /escreve texto/);
   assert.match(troca('.p{color:red}', '.p{display:none}'), /esconde/);
   assert.match(troca('<script src="a.js">', '<script src="b.js">'), /script|link/);
-  assert.match(problemas(HTML(BLOCOS)), /mudança pequena/);
+  assert.match(problemas(HTML(BLOCOS)), /nenhum bloco mudou/);
+  assert.match(troca('<section><h1>', '<details><section><h1>'), /atributo/);
+  assert.match(troca('<section><h1>', '<section id="x"><h1>'), /atributo/);
 });
 
 test('desafiante: monta, publica fora do Google, abre a tarefa; recusa não publica; uma pendente por teste', async () => {
@@ -247,6 +249,7 @@ test('desafiante: monta, publica fora do Google, abre a tarefa; recusa não publ
     const teste = { id: ID, entry_host: 'contemmagia.com.br' };
     const d = { champion_key: 'a', pages: [{ key: 'a', path: '/gdp/' }] };
     assert.equal(campeaParaNova({ dossie: d, decisao: { rule: 'no_challenger' } }), '/gdp/');
+    assert.equal(campeaParaNova({ dossie: d, linha: 'já decidido nesta semana' }), null);
     assert.equal(campeaParaNova({ dossie: d, decisao: { rule: 'x', action: 'hold' }, gravado: true }), null);
     assert.equal(enfileirar(fila, { teste, dossie: d, campeaPath: '/gdp/', repo: c.repo }), true);
     assert.equal(enfileirar(fila, { teste, dossie: d, campeaPath: '/gdp/', repo: c.repo }), false);

@@ -51,7 +51,7 @@ if [ -f "$ENTRADA/desafiante.json" ]; then
   campea="$(campo campea)" nova="$(campo nova)"
   mkdir -p "$SITE/$nova" && cp "$SITE/$campea/index.html" "$SITE/$nova/index.html" || exit 1
   codex login status >/dev/null 2>&1 || { echo "a IA do servidor está sem login" >&2; exit 1; }
-  timeout 30m codex exec --cd "$SITE" --dangerously-bypass-approvals-and-sandbox \
+  timeout 20m codex exec --cd "$SITE" --dangerously-bypass-approvals-and-sandbox \
     -c model_reasoning_effort=high ${MODELO:+-m "$MODELO"} - <"$ENTRADA/desafiante.md"
   exit $?
 fi

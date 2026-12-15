@@ -25,6 +25,7 @@ export const pastaDe = (path) => {
 // Página-base da nova desafiante, ou null se o teste não ficou sem desafiante nesta rodada.
 export function campeaParaNova({ dossie, pesos, decisao, gravado }) {
   const caminho = (k) => dossie.pages.find((p) => p.key === k)?.path ?? null;
+  if (!decisao) return null; // já decidido nesta semana: nada aconteceu nesta rodada
   if (decisao.rule === 'no_challenger') return caminho(dossie.champion_key);
   if (!gravado) return null;
   if (decisao.action === 'promote') return caminho(decisao.new_champion_key);
@@ -47,7 +48,9 @@ export function enfileirar(arq, { teste, dossie, campeaPath, repo = RAIZ }) {
   if (!campea || !existsSync(join(repo, campea, 'index.html'))) return false;
   const fila = lerFila(arq);
   const item = fila[teste.id];
-  if (item && !dossie.pages.some((p) => pastaDe(p.path) === item.nova)) return false; // já há uma pendente
+  // Já há uma pendente. A que falhou 3 vezes sem nem chegar a existir não segura o teste para sempre.
+  const desistida = item?.fase === 'montar' && item.tentativas >= TENTATIVAS;
+  if (item && !desistida && !dossie.pages.some((p) => pastaDe(p.path) === item.nova)) return false;
   fila[teste.id] = { campea, nova: proximaPasta(repo, campea), host: teste.entry_host, fase: 'montar', tentativas: 0 };
   salvar(arq, fila);
   return true;
@@ -57,7 +60,7 @@ export const pedidoIa = ({ campea, nova }, recusa) => `Passagem automática (aut
 
 Você está numa cópia do site. O arquivo \`${nova}/index.html\` é uma cópia da página campeã \`${campea}/index.html\`.
 Remonte o FORMATO dela para um teste A/B: mude a ordem das seções, leve a oferta para antes ou para depois, mude o layout.
-Só vale mudança grande (que possa mexer 15% ou mais na venda): no mínimo 15% dos blocos de texto mudam de lugar.
+Só vale mudança grande, que possa mexer 15% ou mais na venda. Ajuste de cor, espaço ou fonte não serve.
 
 Edite SÓ \`${nova}/index.html\`. A conferência é automática e recusa a página inteira se algo diferir da campeã:
 - nenhum texto novo, apagado, repetido ou reescrito (nem preço, preço "de", escassez, contador ou grifo);
@@ -76,7 +79,7 @@ export function iaReal(item, recusa, troca = TROCA, repo = RAIZ) {
     execFileSync('git', ['bundle', 'create', join(entrada, 'repo.bundle'), 'main'], { cwd: repo, stdio: 'pipe' });
     writeFileSync(join(entrada, 'desafiante.md'), pedidoIa(item, recusa), { mode: 0o640 });
     writeFileSync(join(entrada, 'desafiante.json'), JSON.stringify({ campea: item.campea, nova: item.nova }), { mode: 0o640 });
-    execFileSync('systemctl', ['start', 'cm-pages-ia.service'], { stdio: 'pipe', timeout: 35 * 60000 });
+    execFileSync('systemctl', ['start', 'cm-pages-ia.service'], { stdio: 'pipe', timeout: 22 * 60000 });
     const copia = join(troca, 'trabalho', 'site');
     const html = lerDaCopia(copia, `${item.nova}/index.html`, 4 * 1024 * 1024).toString('utf8');
     const j = JSON.parse(lerDaCopia(copia, '.build/porque.json', 64 * 1024).toString('utf8'));
@@ -118,7 +121,7 @@ export const acessoReal = (repo = RAIZ) => ({
     return { status: r.status, html: r.status === 200 ? await r.text() : '' };
   },
   publicar: (pasta) => {
-    const roda = (cmd, args) => execFileSync(cmd, args, { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024, timeout: 900000 });
+    const roda = (cmd, args) => execFileSync(cmd, args, { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024, timeout: 600000 });
     const push = () => roda('git', ['push', '-q', 'origin', 'HEAD:main']);
     commit([pasta], `${pasta}: página desafiante montada pela IA (sem tráfego, noindex)`, repo);
     push();
@@ -147,6 +150,7 @@ export async function processar(a, arq) {
         if (c.problemas.length) { item.recusa = c.problemas.join('; ').slice(0, 600); throw new Error(`página recusada: ${item.recusa}`); }
         if (!r.mudou || !r.porque) throw new Error('a IA não explicou o que mudou e por quê');
         Object.assign(item, { mudou: r.mudou, porque: r.porque });
+        salvar(arq, fila); // interrompido depois do commit, a tarefa ainda tem o que dizer
         try { montarPasta(a.repo, item, r.html); } catch (x) { rmSync(join(a.repo, item.nova), { recursive: true, force: true }); throw x; }
       }
       a.publicar(item.nova);

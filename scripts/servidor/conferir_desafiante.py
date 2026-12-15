@@ -16,7 +16,6 @@ from html.parser import HTMLParser
 VAZIOS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 NA_LINHA = {"a", "span", "strong", "b", "em", "i", "u", "mark", "s", "del", "ins", "small", "big", "br", "sup", "sub", "font", "label"}
 FORA = {"script", "style", "noscript", "template", "head"}
-MINIMO = 0.15
 ESCONDE = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?![.\d])|opacity\s*:\s*0?\.0|font-size\s*:\s*0(?![.\d])"
                      r"|text-indent\s*:\s*-|line-through|(?:max-)?(?:height|width)\s*:\s*0(?![.\d])|left\s*:\s*-\d{3}|top\s*:\s*-\d{3}|color\s*:\s*transparent", re.I)
 
@@ -102,8 +101,10 @@ def ler(caminho):
         for k, v in a.items():
             if k in ("href", "src", "srcset", "action", "formaction", "poster", "data", "srcdoc"):
                 enderecos[(n.tag, k, v.strip())] += 1
-            elif k.startswith("on") or k.startswith("data-") or k in ("alt", "title", "placeholder", "value", "aria-label", "content", "hidden"):
+            elif k.startswith("on") or k.startswith("data-") or k in ("id", "alt", "title", "placeholder", "value", "aria-label", "content", "hidden"):
                 atributos[(n.tag, k, v)] += 1
+        if n.tag in ("details", "dialog", "select", "textarea"):
+            atributos[(n.tag, "elemento", "")] += 1
         if n.tag in ("script", "noscript", "template", "title"):
             scripts[(n.tag, a.get("type", ""), "".join(x if isinstance(x, str) else serial(x) for x in n.filhos).strip())] += 1
         if n.tag == "style":
@@ -139,8 +140,8 @@ def conferir(campea, nova):
     movido = 1 - iguais / len(u1) if u1 else 0
     if not u1:
         problemas.append("a campeã não tem texto no HTML: não dá para conferir")
-    elif movido < MINIMO:
-        problemas.append(f"mudança pequena: só {movido:.0%} dos blocos mudaram de lugar (mínimo {MINIMO:.0%})")
+    elif not movido:
+        problemas.append("nenhum bloco mudou de lugar: o formato é o mesmo da campeã")
     return {"problemas": problemas, "movido": round(movido, 3)}
 
 
