@@ -1,8 +1,8 @@
 [Unit]
-Description=Confere a fila de pedidos de página do Raí a cada 2 minutos
+Description=Rede de segurança da fila de pedidos de página do Raí (30 em 30 min; o ouvinte acorda o executor na hora)
 
 [Timer]
-OnCalendar=*:0/2
+OnCalendar=*:0/30
 Persistent=false
 
 [Install]

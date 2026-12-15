@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Executor dos pedidos de página do Raí no servidor (usuário Linux `paginas`, que tem as chaves: .env do site, chave do
-# GitHub e a porta do banco). O cm-pages-executor.timer chama a cada 2 min; um pedido por rodada (flock):
+# GitHub e a porta do banco). Quem chama: o ouvinte do aviso de pedido (na hora) e o cm-pages-executor.timer (30 em 30 min,
+# rede de segurança). Um pedido de cada vez (flock); com mais na fila, a rodada segue para o próximo:
 #   1. pega o pedido mais antigo; 2. entrega à IA uma cópia do site (controlador.mjs entregar);
 #   3. acorda a IA (cm-pages-ia.service: usuário paginas-ia, sem chave nenhuma), que só edita a cópia;
 #   4. copia o que ela deixou e o controlador importa só o que cabe no pedido, confere, publica, faz commit e push e conclui.
@@ -69,6 +70,15 @@ id="$(printf '%s' "$pedido" | id_de)"
 [ -n "$id" ] || exit 0  # fila vazia: os que havia eram cancelados ou recusados no pegar
 echo "$(agora) pedido $id" >>"$LOG"
 concluir() { node scripts/pedidos-rai.mjs concluir "$id" "$1" "$2" >>"$LOG" 2>&1; }
+# Fim do pedido: com mais na fila, a mesma rodada recomeça para o próximo (o aviso que chegou durante este pedido achou o
+# executor ocupado e não se perde). No máximo 20 seguidos; o resto fica para o próximo aviso ou o relógio.
+fim() {
+  if [ "${RODADA:-1}" -lt 20 ] && node scripts/pedidos-rai.mjs pendentes >/dev/null 2>&1; then
+    export RODADA=$(( ${RODADA:-1} + 1 ))
+    exec "$0"
+  fi
+  exit 0
+}
 # Pedido pego e não concluído (o controlador quebrou no meio): volta como falhou.
 fechar_abertos() {
   for aberto in $(node scripts/pedidos-rai.mjs abertos "$inicio" 2>>"$LOGS/erros.log"); do
@@ -80,23 +90,23 @@ tipo="$(printf '%s' "$pedido" | node -e 'let s="";process.stdin.on("data",(d)=>(
 
 if [ "$tipo" = estrutura ]; then
   concluir recusado "Estrutura do site não muda pelo servidor (a IA daqui só edita páginas). Peça ao Claude no Mac."
-  exit 0
+  fim
 fi
 # Publicar a prévia do app não usa a IA: o controlador aplica os trechos que a pessoa viu, monta, confere e publica.
 if [ "$tipo" = publicar ]; then
   node scripts/servidor/controlador.mjs publicar "$id" >>"$LOG" 2>&1
   fechar_abertos "ao publicar a prévia"
-  exit 0
+  fim
 fi
 # Desfazer a última troca não edita nada: o controlador volta o commit da troca, confere e publica, sem acordar a IA.
 if [ "$tipo" = desfazer ]; then
   node scripts/servidor/controlador.mjs voltar "$id" >>"$LOG" 2>&1
   fechar_abertos "ao voltar a versão"
-  exit 0
+  fim
 fi
 if ! node scripts/servidor/controlador.mjs entregar "$id" "$TROCA/entrada" >>"$LOG" 2>&1; then
   concluir falhou "O executor do servidor não conseguiu preparar a cópia para a IA. Peça de novo; se repetir, avise o Raphael."
-  exit 0
+  fim
 fi
 systemctl start cm-pages-ia.service >>"$LOG" 2>&1; rc_ia=$?
 echo "$(agora) IA saiu com $rc_ia" >>"$LOG"
@@ -107,7 +117,7 @@ mkdir -p "$AREA"
 # A pasta da IA tem de ser pasta de verdade (se ela a trocar por um link, o rsync copiaria o que o link aponta).
 if [ ! -d "$TROCA/trabalho/site" ] || [ -L "$TROCA/trabalho/site" ]; then
   concluir falhou "A IA do servidor deixou a cópia num estado inválido (código $rc_ia). Peça de novo; se repetir, avise o Raphael."
-  exit 0
+  fim
 fi
 # Sem copiar dono nem permissões especiais (a unidade proíbe o bit setgid das pastas da IA).
 if rsync -rlt --no-D --chmod=D755,F644 --exclude=/.git --exclude=/.env --include=/.build/ --include=/.build/pedido.json \
@@ -118,3 +128,4 @@ else
 fi
 fechar_abertos "código $rc_ia"
 find "$LOGS" -name '*.log*' -mtime +30 -delete
+fim

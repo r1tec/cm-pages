@@ -1,8 +1,10 @@
-// O executor de páginas (usuário paginas) só pode ACORDAR a IA (start de cm-pages-ia.service). Nada mais.
+// O usuário paginas só pode ACORDAR: a IA (start de cm-pages-ia.service, pelo executor) e o executor (start de
+// cm-pages-executor.service, pelo ouvinte do aviso de pedido). Nada mais.
 // Instalada em /etc/polkit-1/rules.d/ pelo scripts/servidor/instalar.sh.
 polkit.addRule(function (action, subject) {
   if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "paginas" &&
-      action.lookup("unit") == "cm-pages-ia.service" && action.lookup("verb") == "start") {
+      (action.lookup("unit") == "cm-pages-ia.service" || action.lookup("unit") == "cm-pages-executor.service") &&
+      action.lookup("verb") == "start") {
     return polkit.Result.YES;
   }
 });

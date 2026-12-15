@@ -3,5 +3,7 @@
   "empresa": "cdac25e3-a969-4136-8ff1-026115dc156b",
   "projeto": "iuqedjnslzmghbokmxov",
   "dominio": "https://contemmagia.com.br",
-  "checkout": "pay.contemmagia.com.br"
+  "checkout": "pay.contemmagia.com.br",
+  "_chave_publica": "Chave publicável do projeto (a mesma do app, pública): o ouvinte do servidor escuta o aviso de pedido com ela.",
+  "chave_publica": "sb_publishable_dt1UtZsH75sWn74YCPbq9Q_MuKVPkhQ"
 }

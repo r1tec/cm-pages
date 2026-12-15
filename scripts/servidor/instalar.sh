@@ -18,7 +18,7 @@ install -d -o paginas -g paginas-ia -m 2750 /var/lib/cm-pages/entrada
 install -d -o paginas-ia -g paginas -m 2750 /var/lib/cm-pages/trabalho
 install -o root -g root -m 755 "$ORIGEM/ia.sh" "$ORIGEM/provar-fronteira.sh" /usr/local/lib/cm-pages/
 install -o root -g root -m 644 "$ORIGEM/sistema/cm-pages-executor.service" "$ORIGEM/sistema/cm-pages-executor.timer" \
-  "$ORIGEM/sistema/cm-pages-ia.service" /etc/systemd/system/
+  "$ORIGEM/sistema/cm-pages-ia.service" "$ORIGEM/sistema/cm-pages-ouvinte.service" /etc/systemd/system/
 install -d -m 755 /etc/polkit-1/rules.d
 install -o root -g root -m 644 "$ORIGEM/sistema/50-cm-pages-ia.rules" /etc/polkit-1/rules.d/
 for f in /etc/cron.deny /etc/at.deny; do grep -qx paginas-ia "$f" 2>/dev/null || echo paginas-ia >>"$f"; done
@@ -42,4 +42,8 @@ if [ -f "$ENV_REPO" ] && [ ! -L "$ENV_REPO" ]; then
   echo "chaves do site agora em /etc/cm-pages/executor.env (cópia do .env antigo em /root)"
 fi
 systemctl daemon-reload
-echo "instalado (relógio: $(systemctl is-enabled cm-pages-executor.timer 2>/dev/null || true))"
+# Ouvinte do aviso de pedido (acorda o executor na hora): liga e fica ligado. O relógio já ligado relê o intervalo novo.
+systemctl enable --now cm-pages-ouvinte.service
+systemctl restart cm-pages-ouvinte.service
+systemctl is-enabled --quiet cm-pages-executor.timer && systemctl restart cm-pages-executor.timer
+echo "instalado (relógio: $(systemctl is-enabled cm-pages-executor.timer 2>/dev/null || true); ouvinte: $(systemctl is-active cm-pages-ouvinte.service 2>/dev/null || true))"
