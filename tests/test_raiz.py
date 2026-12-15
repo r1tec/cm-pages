@@ -57,6 +57,28 @@ class PaginasRaizTests(unittest.TestCase):
             with patch.object(raiz, "RAIZ", str(raiz_tmp)), self.assertRaisesRegex(SystemExit, "drb/2"):
                 raiz.paginas()
 
+    def test_sobre_vem_da_pasta_e_so_a_lista_e_renovada(self):
+        with tempfile.TemporaryDirectory() as temp:
+            raiz_tmp = pathlib.Path(temp)
+            (raiz_tmp / "sobre").mkdir()
+            (raiz_tmp / "sobre" / "index.html").write_text(
+                "<h1>Texto da equipe</h1><!-- lista-de-paginas: x --><ul><li>velha</li></ul><!-- /lista-de-paginas --><p>fim</p>")
+            grupos = [{"titulo": "G", "paginas": [{"slug": "bce", "nome": "B & C"}]}]
+            with patch.object(raiz, "RAIZ", str(raiz_tmp)):
+                html = raiz.sobre(grupos)
+            self.assertIn("<h1>Texto da equipe</h1>", html)
+            self.assertIn('<ul><li><a href="/bce/">B &amp; C</a></li></ul>', html)
+            self.assertNotIn("velha", html)
+            self.assertTrue(html.endswith("<p>fim</p>"))
+
+    def test_sobre_sem_o_trecho_da_lista_nao_e_gerada(self):
+        with tempfile.TemporaryDirectory() as temp:
+            raiz_tmp = pathlib.Path(temp)
+            (raiz_tmp / "sobre").mkdir()
+            (raiz_tmp / "sobre" / "index.html").write_text("<h1>Sem lista</h1>")
+            with patch.object(raiz, "RAIZ", str(raiz_tmp)), self.assertRaisesRegex(SystemExit, "lista-de-paginas"):
+                raiz.sobre([])
+
     def test_sitemap_e_indexnow_sem_filhas_nem_canario(self):
         grupos = raiz.paginas()
         slugs = [p["slug"] for g in grupos for p in g["paginas"]]

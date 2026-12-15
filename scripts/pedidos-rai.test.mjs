@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 // node --test scripts/pedidos-rai.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { linksDe, compararBuilds, destinoOcupado, pastasAPublicar, rodadaDesde, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe, trocaADesfazer, FONTE_DA_INICIAL, mudaAInicial, PAGINAS_JSON } from './pedidos-rai.mjs';
+import { linksDe, compararBuilds, destinoOcupado, pastasAPublicar, rodadaDesde, comNoindex, conferirDestino, conferirMudancas, conferirTroca, ehPagina, GUARDADA, jaOtimizada, lerLinkCompra, noHead, shaDe, trocaADesfazer, FONTE_DA_INICIAL, mudaAInicial, mudaARaiz, PAGINAS_JSON } from './pedidos-rai.mjs';
 
 const paginas = (extra) => JSON.stringify({ grupos: [{ titulo: 'A', paginas: [{ slug: 'drb', nome: 'D' }, ...extra] }] });
 const caso = (nivel, depois, arquivos = {}, antigos = {}) => conferirMudancas({
@@ -267,4 +267,12 @@ test('página inicial: a central a monta, e publicar a central a atualiza', () =
   assert.equal(mudaAInicial(['central_aprovacao'], ['central_aprovacao/index.html']), false);
   assert.equal(mudaAInicial(['fsa'], ['fsa/index.html']), false);
   assert.equal(mudaAInicial([], [PAGINAS_JSON]), true);
+});
+
+test('página sobre: a pasta é dela, e publicar a sobre renova a lista pelo raiz.py', () => {
+  assert.ok(existsSync(new URL('../sobre/index.html', import.meta.url)), 'sobre/index.html sumiu');
+  assert.equal(mudaARaiz(['sobre'], ['sobre/index.html']), true);
+  assert.equal(mudaARaiz(['central'], []), true);
+  assert.equal(mudaARaiz(['bce'], ['bce/index.html']), false);
+  assert.equal(mudaAInicial(['sobre'], ['sobre/index.html']), false);
 });

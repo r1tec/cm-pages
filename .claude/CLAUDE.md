@@ -68,7 +68,11 @@ do PR). Com o sim do Raphael ao SHA mostrado: `scripts/aprovar-pr.sh <número> <
   trate como site no ar.
 - GitHub é espelho; não há workflow de FTP no repositório (apagado em 23/11/2026)
   e `.cpanel.yml` está desativado de propósito.
-- Home, página Sobre e sitemap: `raiz.py`, que lê `config/raiz/paginas.json`
+- Home e sitemap: `raiz.py`, que lê `config/raiz/paginas.json`. A home sai da
+  `central`; a Sobre é página comum (pasta `sobre/`, a equipe muda pela prévia) e o
+  `raiz.py` só renova a lista de páginas entre `<!-- lista-de-paginas -->` e
+  `<!-- /lista-de-paginas -->` (dono, 15/12/2026: "com relação a página sim tudo é
+  liberado"). O raiz.py lê `config/raiz/paginas.json`
   (`nome` e `resumo`; variações de teste e eventos encerrados ficam fora). Página
   nova entra no `paginas.json` e, ao publicar, rode `python3 raiz.py --publicar`
   (também avisa Bing e outros buscadores pelo IndexNow).

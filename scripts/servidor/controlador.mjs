@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONF, GUARDADA, OTIMIZADAS, PAGINAS_JSON, RAIZ, antes, api, base, cancelado, concluir, ehPagina, estadoDe, gitEm, guardar,
-  linkAtivo, linksDe, mudaAInicial, noHead, otimizada, pastasAPublicar, publicar, textoVisivel } from '../pedidos-rai.mjs';
+  linkAtivo, linksDe, mudaAInicial, mudaARaiz, noHead, otimizada, pastasAPublicar, publicar, textoVisivel } from '../pedidos-rai.mjs';
 
 const MAX = 256 * 1024 * 1024;
 const DECISOES = ['publicar', 'recusado', 'falhou', 'sem_login'];
@@ -490,7 +490,7 @@ async function publicarPrevia(id) {
     if (lido !== visto) { aoInicio(); return fechar('recusado', `A página montada não ficou igual à prévia: ${diferenca(visto, lido)}. Peça ao Raphael.`); }
     // A central monta a página inicial: o raiz.py monta e confere a inicial ainda aqui, antes do envio. Se ele barrar
     // (sem título, catálogo ou CNPJ), o repositório volta ao início e nada fica sem commit travando o próximo pedido.
-    if (mudaAInicial([pagina], [])) execFileSync('python3', ['raiz.py'], { cwd: RAIZ, maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
+    if (mudaARaiz([pagina], [])) execFileSync('python3', ['raiz.py'], { cwd: RAIZ, maxBuffer: MAX, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
 
     fase = 'enviar';
     let c;

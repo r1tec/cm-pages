@@ -67,11 +67,11 @@ def sitemap(grupos):
     def url(caminho, data):
         lastmod = f'<lastmod>{data}</lastmod>' if data else ''
         return f'  <url><loc>{SITE}/{caminho}</loc>{lastmod}</url>'
-    # Home e /sobre saem do raiz.py e da lista de páginas: a data é a da última mudança deles.
-    data_raiz = ultima_mudanca('raiz.py', 'config/raiz')
+    # Home sai do raiz.py e da central; a Sobre, da pasta dela com a lista do paginas.json.
+    data_raiz = ultima_mudanca('raiz.py', 'config/raiz', 'central')
     linhas = ['<?xml version="1.0" encoding="UTF-8"?>',
               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-              url('', data_raiz), url('sobre/', data_raiz)]
+              url('', data_raiz), url('sobre/', ultima_mudanca('sobre', 'config/raiz'))]
     for grupo in grupos:
         for p in grupo['paginas']:
             linhas.append(url(f"{p['slug']}/", ultima_mudanca(p['slug'])))
@@ -88,7 +88,6 @@ REDES = {"instagram": "https://www.instagram.com/edu.parmeggiani/",
          "youtube": "https://www.youtube.com/@edu.parmeggiani"}
 # Página oficial do livro na editora (sem link de afiliado).
 LIVRO = "https://www.planetadelivros.com.br/livro-magia-com-plantas/411347"
-FOTO_EDU = os.path.join(RAIZ, 'mpp', 'assets', 'edu_00001.webp')
 
 
 def dados_estruturados():
@@ -183,97 +182,22 @@ def montar_inicio(pagina, grupos):
     return pagina
 
 
+LISTA_SOBRE = re.compile(r'(<!-- lista-de-paginas[^>]*-->).*?(<!-- /lista-de-paginas -->)', re.S)
+
+
 def sobre(grupos):
-    ld = dados_estruturados()
-    ld['@graph'].append({"@type": "ProfilePage", "@id": SITE + '/sobre/#pagina', "url": SITE + '/sobre/',
-                         "name": "Edu Parmeggiani", "mainEntity": {"@id": SITE + '/#edu-parmeggiani'},
-                         "isPartOf": {"@id": SITE + '/#website'}})
-    ld = json.dumps(ld, ensure_ascii=False).replace('</', '<\\/')
-    titulo = 'Edu Parmeggiani: quem é o fundador da Escola Contém Magia'
-    descricao = ('Edu Parmeggiani é sacerdote de culto aos ancestrais, escritor e benzedeiro, autor de Magia com '
-                 'Plantas (Editora Planeta) e fundador da Escola Contém Magia.')
+    # A Sobre é página comum (pasta sobre/), que a equipe muda pela prévia; daqui só sai a lista de páginas,
+    # renovada a cada montagem para nunca ficar atrás do paginas.json (dono, 15/12/2026: "com relação a página
+    # sim tudo é liberado").
+    caminho = os.path.join(RAIZ, 'sobre', 'index.html')
+    if not os.path.isfile(caminho):
+        raise SystemExit('sobre/index.html não existe: Sobre não gerada')
+    pagina = open(caminho, encoding='utf-8').read()
+    if len(LISTA_SOBRE.findall(pagina)) != 1:
+        raise SystemExit('sobre/index.html sem o trecho <!-- lista-de-paginas --> … <!-- /lista-de-paginas -->: Sobre não gerada')
     itens = ''.join(f'<li><a href="/{p["slug"]}/">{html.escape(p["nome"])}</a></li>'
                     for g in grupos for p in g['paginas'])
-    e = EMPRESA
-    return f"""<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{titulo}</title>
-<meta name="description" content="{descricao}">
-<link rel="canonical" href="{SITE}/sobre/">
-<meta name="robots" content="max-image-preview:large">
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" href="/icone-192.png" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="/icone-192.png">
-<meta property="og:type" content="profile">
-<meta property="og:locale" content="pt_BR">
-<meta property="og:site_name" content="Escola Contém Magia">
-<meta property="og:title" content="{titulo}">
-<meta property="og:description" content="{descricao}">
-<meta property="og:url" content="{SITE}/sobre/">
-<meta property="og:image" content="{SITE}/sobre/edu-parmeggiani.webp">
-<meta property="og:image:alt" content="Edu Parmeggiani">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{ld}</script>
-<style>
-:root{{--fundo:#fbf7f2;--texto:#2b211b;--suave:#6b5a4e;--marca:rgb(200,50,0);--linha:#e8ddd2}}
-*{{box-sizing:border-box}}
-body{{margin:0;background:var(--fundo);color:var(--texto);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}}
-main{{max-width:720px;margin:0 auto;padding:40px 16px 40px}}
-.volta{{color:var(--suave);font-size:14px;text-decoration:none}}
-h1{{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:clamp(30px,6vw,42px);line-height:1.15;margin:20px 0 12px}}
-h1::after{{content:"";display:block;width:56px;height:3px;background:rgb(255,67,0);margin-top:18px}}
-h2{{font-family:Georgia,"Times New Roman",serif;font-size:24px;margin:40px 0 10px}}
-img.foto{{width:100%;max-width:420px;height:auto;aspect-ratio:1200/1647;object-fit:cover;border-radius:6px;display:block;margin:24px 0}}
-blockquote{{margin:0;padding:0 0 0 18px;border-left:3px solid var(--linha);color:var(--texto)}}
-blockquote p{{margin:0 0 12px}}
-ul{{margin:0;padding-left:20px}}
-li{{margin:4px 0}}
-a{{color:var(--marca)}}
-footer{{color:var(--suave);font-size:14px;margin-top:48px;border-top:1px solid var(--linha);padding-top:20px}}
-footer p{{margin:0 0 4px}}
-footer a{{color:var(--texto)}}
-</style>
-</head>
-<body>
-<main>
-<a class="volta" href="/">← Escola Contém Magia</a>
-<h1>Edu Parmeggiani</h1>
-<p>Sacerdote de culto aos ancestrais, cientista da religião em formação, escritor e benzedeiro.
-Fundador da Escola Contém Magia, por onde já passaram mais de 44 mil alunos. Autor de
-<em>Magia com Plantas</em>, publicado pela Editora Planeta.</p>
-<img class="foto" src="/sobre/edu-parmeggiani.webp" alt="Edu Parmeggiani, fundador da Escola Contém Magia" width="1200" height="1647">
-<h2>Trajetória</h2>
-<blockquote>
-<p>Eu cresci sendo levado à benzedeira. Criança sem dormir, chorando, com algo atravessado:
-a gente levava na benzedeira. Na adolescência, entrei numa religião que via o benzimento como
-coisa do mal. Me afastei. Anos depois, foi um benzimento que me reconciliou com a espiritualidade.
-Desde então, são mais de 15 anos estudando e praticando.</p>
-<p>Eu venho de origem evangélica. Sei o que é crescer dentro de uma estrutura que dá resposta pronta
-e não aceita pergunta. Por isso esta escola não impõe visão religiosa nenhuma. Não vou te pedir para
-abandonar a sua fé, nem para adotar a minha. Aqui a gente trabalha a espiritualidade, que vem antes
-da religião e cabe em qualquer crença.</p>
-</blockquote>
-<h2>A Escola Contém Magia</h2>
-<p>Guias em PDF, cursos e formações sobre benzimento, rezas de benzedeira, ervas, pemba e
-espiritualidade ancestral, ensinados sem dogma e sem pedir que ninguém mude de religião.
-Cada guia e curso tem garantia, de 7 ou 15 dias conforme a página: se não for para você,
-o dinheiro é devolvido.</p>
-<ul>{itens}</ul>
-<h2>Onde acompanhar</h2>
-<p><a href="{REDES["instagram"]}">Instagram @edu.parmeggiani</a><br>
-<a href="{REDES["youtube"]}">YouTube: Contém Magia - Edu Parmeggiani</a></p>
-<footer>
-<p>{e["razao"]} · CNPJ {e["cnpj"]}</p>
-<p>Suporte: <a href="mailto:{e["email"]}">{e["email"]}</a> · {e["telefone"]}</p>
-<p>© Escola Contém Magia</p>
-</footer>
-</main>
-</body>
-</html>
-"""
+    return LISTA_SOBRE.sub(lambda m: f'{m.group(1)}<ul>{itens}</ul>{m.group(2)}', pagina)
 
 
 def llms(grupos):
@@ -329,10 +253,7 @@ def gerar():
     os.makedirs(os.path.join(SAIDA, 'sobre'), exist_ok=True)
     with open(os.path.join(SAIDA, 'sobre', 'index.html'), 'w', encoding='utf-8') as f:
         f.write(sobre(grupos))
-    from PIL import Image
-    with Image.open(FOTO_EDU) as foto:
-        foto.convert('RGB').save(os.path.join(SAIDA, 'sobre', 'edu-parmeggiani.webp'), quality=82)
-    nomes = list(arquivos) + list(MARCA) + ['sobre/index.html', 'sobre/edu-parmeggiani.webp']
+    nomes = list(arquivos) + list(MARCA) + ['sobre/index.html']
     print('Gerado em', SAIDA, ':', ', '.join(nomes))
     return nomes
 
