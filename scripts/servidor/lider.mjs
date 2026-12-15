@@ -16,6 +16,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { api } from '../pedidos-rai.mjs';
+import * as desafiante from './desafiante.mjs';
 import { lerDaCopia } from './controlador.mjs';
 
 const TROCA = process.env.TROCA || '/var/lib/cm-pages';
@@ -151,7 +152,7 @@ export function lerResposta(txt, campos) {
   return out;
 }
 
-const limparEntrada = (dir) => { for (const f of readdirSync(dir)) if (/^painel|^pedido\.json$|^repo\.bundle$|^psi\.env$/.test(f)) rmSync(join(dir, f), { force: true }); };
+const limparEntrada = (dir) => { for (const f of readdirSync(dir)) if (/^(painel|desafiante)|^pedido\.json$|^repo\.bundle$|^psi\.env$/.test(f)) rmSync(join(dir, f), { force: true }); };
 export function painelNaIa(testId, pedidos, troca = TROCA, acordar = () => execFileSync('systemctl', ['start', 'cm-pages-ia.service'], { stdio: 'pipe', timeout: 42 * 60000 })) {
   const entrada = join(troca, 'entrada');
   limparEntrada(entrada);
@@ -237,10 +238,11 @@ export async function rodar(a, dir, agora = new Date()) {
   const b = brasilia(agora);
   const arq = join(dir, `lider-${b.data}.json`);
   const estado = lerEstado(arq) ?? { testes: {}, avisado: false };
-  if (estado.avisado) return;
+  if (estado.avisado) return false;
   const { tests } = a.api('tests_ai');
-  if (!tests.length) return; // nenhum teste com a IA ligada: nada a dizer
+  if (!tests.length) return false; // nenhum teste com a IA ligada: nada a dizer
   const dossies = [];
+  let usouPainel = false;
   for (const teste of tests) {
     const item = estado.testes[teste.id] ??= { tentativas: 0 };
     if (item.feito) continue;
@@ -251,15 +253,16 @@ export async function rodar(a, dir, agora = new Date()) {
     try {
       const r = await decidir(teste, a);
       Object.assign(item, { feito: true, linha: r.linha });
+      if (teste.ai_policy?.auto_pages === true && a.novaPagina?.(teste, r)) item.linha += '; vou montar uma página nova';
       comPainel = r.painel;
     } catch (x) {
       item.linha = `${nomeDo(teste)}: não consegui decidir: ${String(x.stderr ?? x.message).trim().slice(0, 200)}`;
       log(item.linha);
     }
     salvar(arq, estado);
-    if (comPainel) break; // um painel por rodada: o resto fica para a próxima (30 min)
+    if (comPainel) { usouPainel = true; break; } // um painel por rodada: o resto fica para a próxima (30 min)
   }
-  if (tests.some((t) => { const i = estado.testes[t.id]; return !i || (!i.feito && i.tentativas < TENTATIVAS); })) return;
+  if (tests.some((t) => { const i = estado.testes[t.id]; return !i || (!i.feito && i.tentativas < TENTATIVAS); })) return usouPainel;
   const linhas = [`IA líder de testes, ${b.data.split('-').reverse().join('/')}`, ...tests.map((t) => `- ${estado.testes[t.id].linha}`)];
   const marca = join(dir, 'lider-medicao.json');
   if (lerEstado(marca)?.mes !== b.mes) {
@@ -270,6 +273,7 @@ export async function rodar(a, dir, agora = new Date()) {
   salvar(marca, { mes: b.mes });
   estado.avisado = true;
   salvar(arq, estado);
+  return usouPainel;
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
@@ -285,11 +289,19 @@ if (isMain) {
       console.log(JSON.stringify({ linha: r.linha, pesos: r.pesos, decisao: r.decisao }, null, 2));
     } else if (!cmd || cmd === '--agora') {
       const a = acessoReal();
+      const fila = join(dir, 'desafiantes.json');
+      a.novaPagina = (teste, r) => {
+        const campeaPath = desafiante.campeaParaNova(r);
+        return !!campeaPath && desafiante.enfileirar(fila, { teste, dossie: r.dossie, campeaPath });
+      };
+      let pesada = false;
       if (cmd && id) {
         const porta = a.api;
         a.api = (op, corpo) => (op === 'tests_ai' ? { tests: porta(op).tests.filter((t) => t.id === id) } : porta(op, corpo));
-        await rodar(a, join(dir, `prova-${id.slice(0, 8)}`));
-      } else if (cmd || naHora(brasilia())) await rodar(a, dir);
+        pesada = await rodar(a, join(dir, `prova-${id.slice(0, 8)}`));
+      } else if (cmd || naHora(brasilia())) pesada = await rodar(a, dir);
+      // A página nova leva uma rodada da IA: só quando esta não fez painel.
+      if (!pesada) await desafiante.processar(desafiante.acessoReal(), fila);
     } else { console.error('uso: lider.mjs [--agora [test_id]] | simular <test_id>'); process.exit(64); }
   } catch (x) {
     console.error(`FALHOU: ${String(x.stderr ?? x.message).trim()}`);
