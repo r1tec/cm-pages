@@ -8,3 +8,11 @@ polkit.addRule(function (action, subject) {
     return polkit.Result.YES;
   }
 });
+
+// A IA (paginas-ia) não pede nada ao sistema: nem ficar ligada depois do pedido (linger), nem desligar ou reiniciar a
+// máquina, nem mexer em unidade. Provado em 15/12: sem esta regra, ela ligava o próprio linger de dentro da unidade.
+polkit.addRule(function (action, subject) {
+  if (subject.user == "paginas-ia") {
+    return polkit.Result.NO;
+  }
+});

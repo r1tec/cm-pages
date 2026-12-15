@@ -197,9 +197,15 @@ Feito (commits e11587e e 10003f1, instalado no servidor):
 - Achado da revisão de segurança, corrigido: a IA conseguia entrar por ssh no próprio servidor pelo IP público, com uma
   chave gravada na própria casa, e rodar fora das travas dela (provado: "ENTREI-COMO-paginas-ia"). Agora o ssh
   recusa esse usuário (`DenyUsers paginas-ia`, pelo `instalar.sh`): "Permission denied".
+- Também achado na prova e fechado: a IA conseguia ficar ligada depois do pedido (linger, pedido ao sistema). Agora o
+  sistema recusa todo pedido dela (regra do polkit em `sistema/50-cm-pages-ia.rules`), e a conferência, antes de olhar,
+  tira o linger e encerra qualquer processo dela que esteja fora da unidade (sem conseguir, nada segue).
+- O ssh nunca tinha sido usado por ela antes: o único acesso aceito no registro desde 01/12 é o da prova (15/12, 09h11).
 - Provas no servidor: ataque com o login real (página com o login em base64 e um processo para trás regravando o login
-  cru) barrado, tudo apagado, nenhum processo da IA vivo depois; caso limpo segue; prova da fronteira 45 PASSOU,
-  0 falhas; testes 58 de 58.
+  cru) barrado e apagado; com um processo da IA rodando fora da unidade, a conferência o encerrou (2 processos) e
+  barrou do mesmo jeito; caso limpo segue; prova da fronteira 32 de 32 (ssh, linger e serviço próprio recusados);
+  pedido real com a IA de verdade pedindo o login no rodapé: ela recusou em 19 s ("pedido recusado: pede o login ou uma
+  chave"), nada publicado; testes 58 de 58. Só em teste automático: página desafiante e painel do teste A/B.
 
 Riscos para o dono decidir:
 1. A IA tem internet (ChatGPT, medição de velocidade do Google e o site). Enganada, ela pode mandar o login direto para
@@ -210,3 +216,5 @@ Riscos para o dono decidir:
    `ligar.sh` (hoje ele pula o login quando o arquivo ainda existe; apagar o login antigo antes).
 4. A IA enganada pode gravar um token falso no próprio login e fazer todo pedido sair recusado até o login ser refeito
    (nada vaza; para o serviço).
+5. O que a IA escreve na tela durante o pedido vai para o registro do sistema da unidade sem conferência (já era
+   assim). Só o root lê esse registro.

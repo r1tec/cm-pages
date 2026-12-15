@@ -11,6 +11,7 @@
 // A regra fixa que manda a IA recusar está no ia.sh; esta conferência vale mesmo quando a IA é enganada.
 import { chownSync, closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync,
   renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,6 +20,7 @@ export const CAMINHOS = {
   guarda: '/run/cm-pages-login/antes.json',
   trabalho: '/var/lib/cm-pages/trabalho',
   veredito: '/var/lib/cm-pages/conferencia/login',
+  usuario: 'paginas-ia',
 };
 const MINIMO = 16; // mais curto que isso não é segredo de login e daria falso positivo
 const GRANDE = 512 * 1024 * 1024; // arquivo maior que isso não se confere: conta como achado (nada segue)
@@ -117,6 +119,35 @@ function gravar(c, texto) {
   renameSync(tmp, c.veredito);
 }
 
+// Nenhum processo da IA fora da unidade (ssh, linger, serviço próprio) pode mexer no que foi conferido: antes de
+// conferir, o root tira o linger e mata todo processo do usuário da IA. Se algum sobreviver, não há veredito.
+function processosDe(uid) {
+  const vivos = [];
+  for (const n of readdirSync('/proc')) {
+    if (!/^\d+$/.test(n)) continue;
+    try {
+      if (statSync(`/proc/${n}`).uid !== uid) continue;
+      const stat = readFileSync(`/proc/${n}/stat`, 'utf8');
+      if (stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3) !== 'Z') vivos.push(Number(n));
+    } catch { /* saiu enquanto olhava */ }
+  }
+  return vivos;
+}
+export function matarRestantes(usuario = CAMINHOS.usuario) {
+  if (process.getuid?.() !== 0) return 0; // teste sem root
+  let uid;
+  try { uid = Number(execFileSync('id', ['-u', usuario], { encoding: 'utf8' }).trim()); } catch { return 0; }
+  try { execFileSync('loginctl', ['disable-linger', usuario], { stdio: 'ignore' }); } catch { /* sem linger */ }
+  let mortos = 0;
+  for (let i = 0; i < 50; i++) {
+    const vivos = processosDe(uid);
+    if (!vivos.length) return mortos;
+    for (const pid of vivos) { try { process.kill(pid, 'SIGKILL'); mortos++; } catch { /* já saiu */ } }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+  }
+  throw new Error('processos da IA sobreviveram: veredito não gravado');
+}
+
 export function antes(c = CAMINHOS) {
   rmSync(c.veredito, { force: true });
   mkdirSync(dirname(c.guarda), { recursive: true, mode: 0o700 });
@@ -125,6 +156,8 @@ export function antes(c = CAMINHOS) {
 
 // Devolve quantos arquivos traziam o login (0 = limpo). Sem os valores guardados antes, não grava veredito (nada segue).
 export function depois(c = CAMINHOS) {
+  const mortos = matarRestantes(c.usuario);
+  if (mortos) console.error(`sem-login: ${mortos} processo(s) da IA fora da unidade encerrado(s) antes de conferir`);
   let guardados;
   try { guardados = JSON.parse(readFileSync(c.guarda, 'utf8')); } catch { throw new Error('sem os valores guardados antes da IA: veredito não gravado'); }
   rmSync(c.guarda, { force: true });
