@@ -158,7 +158,7 @@ def montar_inicio(pagina, grupos):
     extras = ''
     for i, grupo in enumerate(grupos):
         faltam = [p for p in grupo['paginas']
-                  if not re.search(rf'href=["\']?/{p["slug"]}/["\'\s>]', pagina)]
+                  if not p.get('fora_da_home') and not re.search(rf'href=["\']?/{p["slug"]}/["\'\s>]', pagina)]
         if not faltam:
             continue
         nome = 'Mais sobre ' + grupo['titulo'].lower() if grupo['titulo'] == 'Benzimento' else grupo['titulo']
