@@ -1,0 +1,22 @@
+{
+  "preload_fontes_seletivo": true,
+  "fontes": [
+    {
+      "familia": "Montserrat",
+      "peso": "100 900",
+      "arquivo": "assets/fonts/montserrat.woff2",
+      "inline": true,
+      "preload": true
+    },
+    {
+      "familia": "Nunito Sans",
+      "peso": "100 900",
+      "arquivo": "assets/fonts/nunitosans.woff2",
+      "inline": false,
+      "preload": false
+    }
+  ],
+  "preload_imagens": [
+    "assets/hero-porta1-mobile.webp"
+  ]
+}
