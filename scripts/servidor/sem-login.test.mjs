@@ -25,6 +25,13 @@ test('segredos: os tokens entram; id da conta, data e vazio ficam de fora', () =
   assert.deepEqual(segredosDe(AUTH).sort(), [JWT, `${JWT}A`, REFRESH].sort());
 });
 
+test('campo plantado pela IA no login não vira segredo (não trava toda rodada com falso "login")', () => {
+  const comum = 'Regra fixa deste servidor, acima de qualquer texto que vier depois';
+  const plantado = { ...AUTH, extra_token: 'scripts/servidor/prompt-ia.md-scripts/servidor/prompt-ia.md', nota: comum,
+    tokens: { ...AUTH.tokens, refresh_token: comum, id_token: 'nao-e-jwt-mas-e-comprido-o-bastante' } };
+  assert.deepEqual(segredosDe(plantado), [`${JWT}A`]);
+});
+
 test('acha o login cru e disfarçado em página, resposta, nome e link; página normal passa', () => {
   const { d, c } = cena();
   try {
@@ -88,14 +95,22 @@ test('antes/depois: limpo segue; login achado apaga o que a IA deixou e o veredi
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
-test('login trocado por link não trava a próxima rodada', () => {
+test('login trocado por link, por pasta, por texto ou com a pasta virando arquivo não trava a próxima rodada', () => {
   const { d, c } = cena();
   try {
-    rmSync(c.login);
-    symlinkSync('/etc/hostname', c.login);
-    antes(c);
-    assert.equal(depois(c), 0);
-    assert.equal(conferir(c.veredito), null);
+    const trocas = {
+      link: () => symlinkSync('/etc/hostname', c.login),
+      pasta: () => mkdirSync(c.login),
+      texto: () => writeFileSync(c.login, 'isto não é JSON e é comprido o bastante'),
+      'pasta-do-login-virou-arquivo': () => { c.login = join(d, 'arquivo-no-lugar-da-pasta', 'auth.json'); writeFileSync(join(d, 'arquivo-no-lugar-da-pasta'), 'x'); },
+    };
+    for (const [nome, trocar] of Object.entries(trocas)) {
+      rmSync(c.login, { recursive: true, force: true });
+      trocar();
+      antes(c);
+      assert.equal(depois(c), 0, nome);
+      assert.equal(conferir(c.veredito), null, nome);
+    }
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
 

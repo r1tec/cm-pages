@@ -20,6 +20,12 @@ install -o root -g root -m 755 "$ORIGEM/ia.sh" "$ORIGEM/provar-fronteira.sh" /us
 # Conferência do login da IA (roda como root na unidade) e a pasta do veredito: o executor lê, a IA não alcança.
 install -o root -g root -m 644 "$ORIGEM/sem-login.mjs" /usr/local/lib/cm-pages/
 install -d -o root -g paginas -m 750 /var/lib/cm-pages/conferencia
+# A IA não entra por ssh no próprio servidor (pelo IP público, que a unidade não bloqueia, com uma chave que ela mesma
+# grava na casa): um processo assim ficaria fora da unidade, das travas dela e da conferência do login.
+printf '# cm-pages (instalar.sh): a IA das páginas nunca entra por ssh\nDenyUsers paginas-ia\n' >/etc/ssh/sshd_config.d/40-cm-pages-ia.conf
+chmod 644 /etc/ssh/sshd_config.d/40-cm-pages-ia.conf
+sshd -t || { rm -f /etc/ssh/sshd_config.d/40-cm-pages-ia.conf; echo "sshd recusou a configuração: nada mudou no ssh" >&2; exit 1; }
+systemctl is-active --quiet ssh && systemctl reload ssh
 install -o root -g root -m 644 "$ORIGEM/sistema/cm-pages-executor.service" "$ORIGEM/sistema/cm-pages-executor.timer" \
   "$ORIGEM/sistema/cm-pages-ia.service" "$ORIGEM/sistema/cm-pages-ouvinte.service" /etc/systemd/system/
 install -d -m 755 /etc/polkit-1/rules.d

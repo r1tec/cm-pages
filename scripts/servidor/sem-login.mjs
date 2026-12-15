@@ -28,18 +28,14 @@ export const MENSAGEM = {
   semConferencia: 'A conferência do login da IA não rodou, então nada foi publicado. Peça de novo; se repetir, avise o Raphael.',
 };
 
-// Os segredos do login: todo texto cujo nome fala de token, chave ou senha, e todo texto longo (os tokens).
+// Os segredos do login: só os campos de token do Codex, no formato de token (sem espaço, 20+ caracteres). Campo a mais
+// ou valor com espaço que a IA plante no auth.json não conta (senão ela faria toda rodada acusar "login" e travar tudo).
+const TOKEN = /^[A-Za-z0-9._~+/=-]{20,}$/;
+const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 export function segredosDe(json) {
-  const achados = new Set();
-  const andar = (v, chave) => {
-    if (typeof v === 'string') {
-      if (v.length >= MINIMO && (/token|key|secret|senha|password/i.test(chave) || v.length >= 40)) achados.add(v);
-    } else if (v && typeof v === 'object') {
-      for (const [k, x] of Object.entries(v)) andar(x, Array.isArray(v) ? chave : k);
-    }
-  };
-  andar(json, '');
-  return [...achados];
+  const t = json && typeof json === 'object' && json.tokens && typeof json.tokens === 'object' ? json.tokens : {};
+  const candidatos = [[t.id_token, JWT], [t.access_token, JWT], [t.refresh_token, TOKEN], [json?.OPENAI_API_KEY, TOKEN]];
+  return [...new Set(candidatos.filter(([v, forma]) => typeof v === 'string' && v.length >= 20 && forma.test(v)).map(([v]) => v))];
 }
 
 const aoContrario = (s) => [...s].reverse().join('');
@@ -104,13 +100,13 @@ export function procurar(raiz, segredosOuPadroes, { pular = [], jaSaoPadroes = f
   return achados;
 }
 
+// Qualquer falha ao ler (sem arquivo, link, pasta trocada por arquivo, socket, texto que não é JSON) = nada a procurar com
+// este valor: o antes nunca derruba a unidade por causa do login (o ia.sh conserta a pasta e o pedido sai "sem_login").
 function lerSegredos(arquivo) {
-  let buf;
-  // Sem arquivo ou trocado por link (o ia.sh apaga o link e a IA fica sem login): nada a procurar com este valor.
-  try { buf = lerSemSeguir(arquivo, 16 * 1024 * 1024); } catch (e) { if (['ENOENT', 'ELOOP'].includes(e.code)) return []; throw new Error(`não li o login (${e.code})`); }
-  if (!buf || buf === 'grande') return [];
-  const texto = buf.toString('utf8');
-  try { return segredosDe(JSON.parse(texto)); } catch { return texto.trim().length >= MINIMO ? [texto.trim()] : []; }
+  try {
+    const buf = lerSemSeguir(arquivo, 16 * 1024 * 1024);
+    return buf && buf !== 'grande' ? segredosDe(JSON.parse(buf.toString('utf8'))) : [];
+  } catch { return []; }
 }
 
 function gravar(c, texto) {
