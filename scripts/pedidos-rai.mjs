@@ -333,7 +333,7 @@ function pegar() {
     let recusa = null;
     if (!SLUG.test(slug)) recusa = 'slug inválida';
     else if (base(slug) === 'index') recusa = `a página inicial do site é montada da página ${FONTE_DA_INICIAL}: peça a mudança na ${FONTE_DA_INICIAL}; ao publicar, a página inicial muda junto`;
-    else if ((d.tipo === 'arquivar' && slug === FONTE_DA_INICIAL) || (d.tipo === 'mover' && origem === FONTE_DA_INICIAL)) recusa = `a ${FONTE_DA_INICIAL} monta a página inicial do site; tirar ou mover essa página é com o Raphael`;
+    else if ((d.tipo === 'arquivar' && slug === FONTE_DA_INICIAL) || (d.tipo === 'mover' && origem === FONTE_DA_INICIAL)) recusa = `a ${FONTE_DA_INICIAL} monta a página inicial do site: tirá-la do ar ou movê-la derrubaria a página inicial. Mude o conteúdo dela pela prévia; trocar de onde a página inicial vem é estrutura do site`;
     else if (!TIPOS.includes(d.tipo)) recusa = `tipo de pedido desconhecido: ${String(d.tipo).slice(0, 40)}`;
     else if (GUARDADA.test(slug) || GUARDADA.test(origem ?? '')) recusa = 'versão guardada de uma troca não vai ao ar nem é editada';
     else if (d.tipo === 'promover') recusa = 'publicar uma prévia é só pelo botão Publicar dela, no app (a pessoa confere e clica)';
