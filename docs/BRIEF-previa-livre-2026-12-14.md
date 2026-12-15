@@ -147,12 +147,36 @@ repetidos, ficaram 3 altos, 11 médios e 7 baixos. Pasta: `/Users/raphaelmartins
   - Publicar sem IA.
 - Tempos corrigidos: o Publicar mede 6 a 7 s depois de pego, e não 40 a 60 s.
 
-## Resultado no ar (14/12/2026, 23h46)
+## Resultado no ar (14/12/2026, 23h46 a 00h05)
 
-- Pedido pela conversa até a prévia: 12 s (frase da drb; antes 141 s). Pelo campo do painel: 8 a 11 s.
-- Publicar real na exu-em-casa: 9 s do clique ao ar. "Voltar como estava": 7 s. Nas duas, o ouvinte acordou o executor
-  (não o relógio de 30 min).
+- Pedido pela conversa: rascunho gravado em 10 a 13 s; resposta do Raí inteira, com o link, e prévia aberta em 20 s
+  (antes 141 s). Pelo campo do painel: 8 a 11 s.
+- Publicar real na exu-em-casa (página sem link de compra), do clique ao "publicado" no registro: 8 a 9 s.
+  "Voltar como estava": 7 s. O ouvinte acordou o executor em todas (não o relógio de 30 min).
+- Publicar e logo pedir outro ajuste: o painel trava "Pedir ajuste" enquanto a publicação corre; terminada, o ajuste
+  novo parte da página já publicada e publica de volta (provado).
+- Foto anexada na conversa: entrou no rascunho em 24 s, publicou (foto abre no site) e "Voltar como estava" tirou a
+  página e a foto (endereço da foto dá 404). Achado: foto em lugar novo passava da largura do celular; a regra do editor
+  agora copia o estilo das fotos da página ou limita à largura.
 - Defeito achado na prova: o Cloudflare embaralha o e-mail a cada acesso e a marca da página do ar nunca batia nas 8
   páginas com e-mail (todo Publicar era recusado). A marca agora ignora esse código, nos dois lados (edge e servidor).
+- A exu-em-casa terminou idêntica à original (git sem diferença).
 - drb: rascunho versão 2 com "Veja o que você terá EM mãos", esperando o clique de quem pediu. `drb_aprovacao` fora do ar.
-- Não provado de ponta a ponta: foto anexada na conversa até o ar (provado numa cópia do site no servidor e em teste).
+
+## Riscos para o dono decidir (depois da entrega, 15/12/2026)
+
+Recomendação em todos: aceitar como está, salvo o 7.
+
+1. Publicar sem trava de código (decisão do dono, 14/12). Fica a conferência do texto, do link de compra e da página do ar.
+2. Duas pessoas ajustando a mesma prévia no mesmo segundo: um dos ajustes pode se perder.
+3. Prévia descartada no meio de um ajuste: o painel mostra erro até alguém clicar Descartar.
+4. Cabeçalho da tela cheia no computador: conferido no código, sem foto.
+5. Quando o pedido escreve um texto com maiúsculas definidas, a IA que edita fixa a caixa no elemento; se depois o
+   texto sai, a fixação fica (visto na exu-em-casa e desfeito).
+6. O Raí escreve a menção do Slack (`<@…>`) na resposta dentro do app (antigo).
+7. O envio do app à segunda hospedagem (Cloudflare, fechada por padrão) falha porque a Cloudflare recusa o acesso
+   guardado, desde 09/12. O endereço que a equipe usa não depende dela. Recomendo renovar o acesso quando for abrir.
+8. Entrou na lista de armazenamentos liberados a pasta dos anexos do chat (`team-agent-files`), além da prévia: estava
+   fora da lista de efeitos e é o que deixa a foto anexada chegar ao rascunho.
+9. Baixos: `?previa=X_aprovacao&origem=Y` publica Y sobre X (o selo mostra antes do clique); trocar só o endereço
+   do e-mail, mantendo o link, não muda a marca.
