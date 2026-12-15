@@ -146,3 +146,13 @@ repetidos, ficaram 3 altos, 11 médios e 7 baixos. Pasta: `/Users/raphaelmartins
   - um publicador só;
   - Publicar sem IA.
 - Tempos corrigidos: o Publicar mede 6 a 7 s depois de pego, e não 40 a 60 s.
+
+## Resultado no ar (14/12/2026, 23h46)
+
+- Pedido pela conversa até a prévia: 12 s (frase da drb; antes 141 s). Pelo campo do painel: 8 a 11 s.
+- Publicar real na exu-em-casa: 9 s do clique ao ar. "Voltar como estava": 7 s. Nas duas, o ouvinte acordou o executor
+  (não o relógio de 30 min).
+- Defeito achado na prova: o Cloudflare embaralha o e-mail a cada acesso e a marca da página do ar nunca batia nas 8
+  páginas com e-mail (todo Publicar era recusado). A marca agora ignora esse código, nos dois lados (edge e servidor).
+- drb: rascunho versão 2 com "Veja o que você terá EM mãos", esperando o clique de quem pediu. `drb_aprovacao` fora do ar.
+- Não provado de ponta a ponta: foto anexada na conversa até o ar (provado numa cópia do site no servidor e em teste).
