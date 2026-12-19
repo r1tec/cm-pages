@@ -1,5 +1,12 @@
 # Chat nas páginas estáticas
 
+**Decisão de 19/12/2026.** Todas as páginas da Contém Magia ficam sem o chat
+incorporado, inclusive cópias de aprovação e variações. Não reinstalar o widget
+ao importar ou restaurar uma página. Preservar os links de compra, o repasse
+dos parâmetros, a medição e os links independentes de suporte.
+
+O restante deste documento é o histórico da instalação anterior.
+
 **Atualização posterior:** a regressão geral foi relacionada à troca do GTM
 durante a migração. O dono autorizou carregá-lo na primeira interação ou em até
 5 segundos. Essa decisão substitui a preservação do GTM imediato mencionada
@@ -20,7 +27,7 @@ após 12 segundos desde a navegação, manter checkout/UTM e acordeão funcionan
 preservar o conteúdo, não atrasar GTM/pixels. Falha do fornecedor não pode impedir
 leitura ou compra. Tempo de download do fornecedor varia com a conexão.
 
-## Padrão para próximas páginas
+## Padrão antigo de instalação
 
 - Origem: WordPress `https://crhishmxlb.wpdns.site/drb/`.
 - Loader público: `https://widgets.leadconnectorhq.com/loader.js`.

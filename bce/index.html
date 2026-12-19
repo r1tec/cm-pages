@@ -231,64 +231,6 @@
  items.forEach(function(d){d.addEventListener('toggle',function(){
    if(d.open){items.forEach(function(o){if(o!==d)o.open=false;});}});});});}
  if(document.readyState!='loading')init();else addEventListener('DOMContentLoaded',init);})();</script>
-<script id="cm-chat-loader">
-(function () {
-  var widgetId = '6a0dfb5754c6962db0f8155c';
-  var chatDelay = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches ? 7000 : 5000;
-  var connection = navigator.connection;
-  if (connection && (connection.saveData || /^(slow-)?2g$/.test(connection.effectiveType))) chatDelay = 10000;
-  window.setTimeout(function () {
-    if (document.querySelector('chat-widget, script[data-widget-id="' + widgetId + '"]')) return;
-    var script = document.createElement('script');
-    script.src = 'https://widgets.leadconnectorhq.com/loader.js';
-    script.async = true;
-    script.setAttribute('data-resources-url', 'https://beta.leadconnectorhq.com/chat-widget/loader.js');
-    script.setAttribute('data-widget-id', widgetId);
-    script.addEventListener('load', function () {
-      var attempts = 0;
-      var ready = window.setInterval(function () {
-        var widget = document.querySelector('chat-widget');
-        var root = widget && widget.shadowRoot;
-        if (!root || !root.querySelector('#lc_text-widget--btn')) {
-          if (++attempts >= 150) window.clearInterval(ready);
-          return;
-        }
-        window.clearInterval(ready);
-        var style = document.createElement('style');
-        var appIcon = new URL('assets/whatsapp-app.png', document.baseURI).href;
-        style.textContent = '#lc_text-widget--btn{width:60px;height:60px;padding:0;border-radius:14px!important;background:transparent!important;overflow:visible;box-shadow:0 2px 8px #0003}' +
-          '#lc_text-widget--btn .widget-open-icon{display:block!important;width:60px;height:60px;border-radius:14px;background:center/cover no-repeat url("' + appIcon + '")}' +
-          '#lc_text-widget--btn .widget-open-icon svg{visibility:hidden}' +
-          '#lc_text-widget--btn .widget-close-icon{display:none!important}' +
-          '#lc_text-widget--btn::after{content:"1";position:absolute;top:-8px;right:-8px;width:24px;height:24px;box-sizing:border-box;border:0;border-radius:50%;background:#ff3b30;color:white;font:400 16px/24px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:center;pointer-events:none;box-shadow:0 1px 3px #0002}' +
-          '#lc_text-widget--btn.active::after,:host([data-cm-chat-seen]) #lc_text-widget--btn::after{display:none}';
-        root.appendChild(style);
-        root.addEventListener('click', function (event) {
-          if (event.composedPath().some(function (node) { return node.id === 'lc_text-widget--btn'; })) widget.setAttribute('data-cm-chat-seen', '');
-        });
-      }, 200);
-      window.setInterval(function () {
-        if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        var widget = document.querySelector('chat-widget');
-        var root = widget && widget.shadowRoot;
-        var icon = root && root.querySelector('#lc_text-widget--btn:not(.active) .widget-open-icon');
-        if (!icon || !icon.animate) return;
-        icon.style.transformOrigin = 'center';
-        icon.style.transformBox = 'fill-box';
-        icon.animate([
-          { transform: 'rotate(0deg)' },
-          { transform: 'translateX(-2px) rotate(-14deg)' },
-          { transform: 'translateX(2px) rotate(14deg)' },
-          { transform: 'translateX(-1px) rotate(-10deg)' },
-          { transform: 'translateX(1px) rotate(10deg)' },
-          { transform: 'rotate(0deg)' }
-        ], { duration: 560, easing: 'ease-in-out' });
-      }, 5000);
-    });
-    document.body.appendChild(script);
-  }, Math.max(0, chatDelay - performance.now()));
-})();
-</script>
 </body></html>
 <!-- Page optimized by LiteSpeed Cache @2026-08-27 18:06:46 -->
 
