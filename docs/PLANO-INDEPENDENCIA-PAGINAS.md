@@ -1,6 +1,14 @@
 # Páginas independentes · Contém Magia · 19/12/2026
 
-Proposta para aprovação. O objetivo cobre tudo que chega ao visitante, inclusive código, arquivos, metadados e navegação. Manter o histórico interno e as cópias de segurança. Nenhuma alteração no ar nesta etapa.
+## Resultado publicado em 19/12/2026
+
+- Os seis rascunhos mantêm os IDs e o conteúdo original. Ao mudar o estado, o editor filtrou o conteúdo. A restauração pelas revisões recuperou os seis hashes anteriores. A lista pública passou de 14 para 8.
+- Os seis caminhos deram 404 sem Location nas 72 combinações de domínio e URL (Edu com e sem www, LP e Contém Magia, sem barra, com barra e com parâmetro). A home do Edu e a de LP apontam para a central. Em LP, 14 destinos estáticos mantiveram o parâmetro de campanha. O painel e a API de administração continuam operacionais.
+- Os 11 HTMLs publicados coincidiram com os arquivos preparados na comparação direta na hospedagem. No navegador, os 11 abriram em celular e computador sem solicitar a origem antiga no teste com terceiros bloqueados. Na BPA, a largura excedeu a tela de 390 px em 3 px. O HTML entregue pela rede de distribuição não é idêntico byte a byte ao da hospedagem. Os sete destinos foram confirmados na resposta pública.
+- Varredura pública de 27 rotas, home, robots.txt e sitemap sem marcas pesquisadas. Os registros de dezembro disponíveis em LP tinham 431 requisições GET aos seis caminhos, sem parâmetros de campanha ou origem externa identificada. Isso não comprova ausência de links em anúncios, bios ou e-mails externos. Nenhuma campanha foi alterada.
+- Reversão local em .build/reserva19 e .build/rotas-lp-rncwybz8. O comando ./publicar.sh --rotas-lp confere somente as regras da conta LP, sem espelhamento.
+
+## Plano aprovado e diagnóstico anterior
 
 ## O que encontrei
 

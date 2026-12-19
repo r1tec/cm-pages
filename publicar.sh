@@ -24,6 +24,7 @@ if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
 Uso: ./publicar.sh [slug ...]
      ./publicar.sh --build /caminho/do/build slug
      ./publicar.sh --despublicar [--aplicar] slug ...
+  ./publicar.sh --rotas-lp [--aplicar]  (só regras da hospedagem antiga)
 
 Reutiliza builds atuais preparados por preparar.py. Sem build atual, prepara
 uma vez; não roda conferência visual nem PageSpeed automaticamente.
@@ -126,6 +127,11 @@ trava_design() {
   done < <(git log --format='%h|%ae|%an' origin/main..HEAD)
 }
 trava_design
+
+if [ "${1:-}" = "--rotas-lp" ]; then
+  shift
+  exec python3 rotas_lp.py "$@"
+fi
 
 # Tira do ar: cópia local conferida, apaga a pasta remota, limpa o cache e o noindex.
 if [ "${1:-}" = "--despublicar" ]; then

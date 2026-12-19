@@ -1,7 +1,18 @@
 # WordPress LP. As paginas estaticas continuam na conta original.
 DirectoryIndex index.php
+ErrorDocument 404 "Página não encontrada"
 <IfModule mod_rewrite.c>
 RewriteEngine On
+RewriteRule ^(?:iat|t3x|wmpp-obrigado|6-edb|6-edb-obrigado|drb-vsl)/?$ - [R=404,L,NC]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteCond %{QUERY_STRING} !(^|&)(preview|rest_route|elementor-preview|customize_changeset_uuid)= [NC]
+RewriteRule ^(?:index\.php)?$ https://contemmagia.com.br/ [R=302,L]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteRule ^(?:wp-)?sitemap(?:-[a-z0-9-]+)?\.xml$ https://contemmagia.com.br/sitemap.xml [R=302,L]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteRule ^robots\.txt$ https://contemmagia.com.br/robots.txt [R=302,L]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteRule ^(bpa|bco|mpp|bce|coe|drb|mce|mpg|ecm-26|ecm-26-v1|bpv)/?$ https://contemmagia.com.br/$1/ [R=302,L]
 RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://lp.eduparmeggiani.com%{REQUEST_URI} [R=302,L]
 RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$

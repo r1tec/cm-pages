@@ -1,5 +1,5 @@
 # BEGIN CM migration eduparmeggiani.com
-# Insert before the existing WordPress block in public_html/.htaccess.
+# Inserido pelo gerador da raiz.
 # The same published static files serve both domains; no duplicate page uploads.
 <IfModule mod_rewrite.c>
 RewriteEngine On
@@ -14,17 +14,11 @@ RewriteCond %{HTTP_HOST} ^(?:www\.)?eduparmeggiani\.com(?::[0-9]+)?$ [NC]
 RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
 RewriteRule ^(bpa|eba|fsa|gdp|mce)(?:/(.*))?$ https://contemmagia.com.br/$1/$2 [R=301,L]
 
-# Old pages confirmed in the WordPress sitemap. Query strings are retained.
-# Never change POST requests into GET redirects.
 RewriteCond %{HTTP_HOST} ^(?:www\.)?eduparmeggiani\.com(?::[0-9]+)?$ [NC]
 RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
-RewriteRule ^(iat|t3x|wmpp-obrigado|6-edb|6-edb-obrigado|drb-vsl)/?$ https://lp.eduparmeggiani.com/$1/ [R=302,L]
+RewriteRule ^$ https://contemmagia.com.br/ [R=302,L]
 
-RewriteCond %{HTTP_HOST} ^(?:www\.)?eduparmeggiani\.com(?::[0-9]+)?$ [NC]
-RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
-RewriteRule ^$ https://lp.eduparmeggiani.com/ [R=302,L]
-
-# Missing assets must return 404, not the unrelated WordPress in this root.
+# Arquivos ausentes respondem 404.
 RewriteCond %{HTTP_HOST} ^(?:www\.)?eduparmeggiani\.com(?::[0-9]+)?$ [NC]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
