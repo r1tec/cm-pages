@@ -2,7 +2,73 @@
 
 **Entrevista concluída · 20/12/2026 · [Como funciona sem nomes fixos no código](#quem-faz-o-quê) · [Decisões](#16-entrevista)**
 
-**Exemplo de uma semana.** Chegam um vídeo e três prints da mesma experiência. A automação propõe uma ficha. Benício confere a seleção do lote e entrega. Raphael vê «20 histórias · 17 selecionadas · 3 internas» e aprova na tarefa. Benício confere a prévia e publica as 17. Os três relatos internos ficam fora da busca pública.
+## Receita de um depoimento, do Drive ao site
+
+**Este é o passo a passo proposto.** O Raiz1 já tem tarefas, lotes, documentos e aprovação. O que leva a marca **Novo** ainda precisa ser construído ou configurado. Os exemplos são fictícios.
+
+Imagine que uma aluna mandou um vídeo e três prints contando como fez a primeira prática de benzimento. Vamos acompanhar essa história dentro de uma semana com outras 19.
+
+### 1 · Quem recebeu salva uma vez
+
+No computador, a pessoa do atendimento abre **Google Drive → Drives compartilhados → Contém Magia → _conteúdo → Entrada de depoimentos**. Clica em **Novo → Upload de arquivo**, seleciona o vídeo e os três prints e espera o envio terminar. Acabou a parte dela. Não precisa renomear, criar uma tarefa, preencher um formulário ou chamar o Raí.
+
+**Novo** · Vamos configurar a pasta de entrada e acompanhar também as pastas já identificadas. Se o vídeo já estiver, por exemplo, em «ECM / entrevistas», ele pode ficar lá. Para os cinco anos anteriores, começamos diretamente pelo passo 2. Ninguém precisa reenviar o acervo.
+
+### 2 · O sistema prepara a ficha e o trabalho de Benício
+
+**Novo** · A rotina do servidor encontra os arquivos no Drive. A IA ouve o vídeo, transcreve a fala, lê os prints e sugere que os quatro materiais contam a mesma história. Se houver dúvida, deixa para Benício conferir. Ele pode corrigir o agrupamento.
+
+Em **Raiz1 → Projetos → Docs** fica o lote «Depoimentos · semana de 21/12». Dentro dele há uma ficha por experiência. Os arquivos originais continuam no Drive. Na ficha deste exemplo, Benício encontra estes dados.
+
+| O que aparece | Exemplo |
+|---|---|
+| Título sugerido | Como perdi o medo da primeira prática |
+| Resumo da equipe | A aluna explica por que adiou o primeiro exercício e o que a ajudou a começar. |
+| Categoria e assuntos | Primeiros passos · insegurança · prática de benzimento |
+| Curso mencionado | A confirmar. O sistema não atribui um curso pela pasta. |
+| Material | Vídeo original, trecho de 02:14 a 02:48, transcrição completa e três prints |
+| Sugestão para o site | Escola · texto e um print com o nome oculto. Vídeo e outros dois prints ficam internos. |
+
+O sistema usa o modelo **Lote de depoimentos** uma vez. O lote tem duas tarefas. A rotina coloca **ORGANIZAR** em **Fazer** e mantém **PUBLICAR** em espera. Só a primeira aparece agora no trabalho de Benício. Vinte histórias continuam sendo duas tarefas de rotina.
+
+### 3 · Benício escolhe o que Raphael vai conferir
+
+1. Abre **Início → Meu trabalho**. Em **Hoje** ou **Próximas**, conforme o prazo, abre **ORGANIZAR · Depoimentos · semana de 21/12** e clica em **Iniciar**.
+2. No documento vinculado à tarefa, clica em **Abrir doc → Lote**. Abre a história pelo título. Em **Conteúdo**, compara a fala com o original, corrige título e resumo e espera **Salvo às…**. A correção fica em Docs. O arquivo do Drive mantém o nome.
+3. **Novo** · Na lista do lote, confere o que será exibido em **Escola**, **Edu** ou **Só interno**. Abre a prévia da história para ver exatamente qual texto, imagem ou trecho irá ao site. Se o print ainda mostra o nome, deixa o print fora da seleção até corrigir a cópia pública.
+4. **Novo** · Desmarca três histórias, confere **12 Escola · 5 Edu · 3 internas** e clica em **Salvar seleção**. Ao reabrir o lote, vê a mesma seleção. Nada foi publicado.
+5. Volta à tarefa e clica em **Entregar**. No comentário obrigatório, escreve «Separei 12 histórias para a escola e 5 para o Edu. Deixei 3 internas.» e confirma. A mesma tarefa passa para **Em aprovação**.
+
+### 4 · Raphael aprova ou devolve
+
+Raphael entra em **Início → Meu trabalho → Decidir**, abre **ORGANIZAR · Depoimentos · semana de 21/12** e clica em **Abrir doc → Lote**. Vê o resumo da entrega e, na prévia proposta, o que a visitante verá em cada site. Os três itens internos ficam identificados à parte.
+
+- **Se concordar**, volta à tarefa e clica em **Aprovar**. A seleção fica aprovada, ainda fora do ar.
+- **Se precisar corrigir**, na faixa da tarefa clica em **Voltar status**, escolhe **Fazendo**, escreve «No primeiro relato, use só o texto. O print ainda identifica a aluna.» e confirma em **Voltar**. Benício vê o motivo em **Alterações**, corrige a mesma ficha, salva a seleção e entrega de novo. Não se abre outra tarefa de revisão.
+
+### 5 · Benício publica a versão aprovada
+
+**Novo** · Depois da aprovação de Raphael, o sistema libera **PUBLICAR** para **Fazer**. Se não houver nenhuma história selecionada, não há o que enviar.
+
+1. Benício abre **Início → Meu trabalho → PUBLICAR · Depoimentos · semana de 21/12**, clica em **Iniciar** e abre o lote vinculado.
+2. **Novo** · Confere a prévia aprovada, os dois endereços e a contagem. Clica em **Publicar 17 histórias** uma vez. O servidor envia 12 para a escola e 5 para o Edu. Se alguém alterou a seleção ou o conteúdo depois da aprovação, o envio para e mostra o que precisa voltar a Raphael.
+3. **Novo** · O servidor testa as páginas e devolve os links. Benício vê «17 publicadas · 3 internas», abre o resultado e clica em **Concluir** na tarefa. Não há outra aprovação. Se uma publicação falhar, a tarefa fica aberta e mostra o que falta repetir, sem duplicar as demais.
+
+### 6 · A visitante encontra a história
+
+Em **contemmagia-avaliacoes.com.br**, ela digita «medo de começar», abre **Como perdi o medo da primeira prática** e lê o relato e o print protegido. Não vê as anotações, o Drive, o vídeo interno nem os outros prints. Quando houver uma história complementar sobre o professor, um link leva a **eduparmeggiani-avaliacoes.com.br**.
+
+Ao tocar em **Contar minha experiência**, ela fala em privado com o atendimento. Se mandar um depoimento, a equipe volta ao passo 1.
+
+### 7 · A equipe reaproveita ou retira a história
+
+- **Para encontrar depois**, abrir **Projetos → Docs → Buscar no texto…** e digitar «primeira prática». Abrir a ficha para achar a fala em 02:14 e a referência do original. O lote pode estar encerrado.
+- **Para retirar**, o responsável abre a ficha e usa a ação proposta **Retirar do site**. O sistema suspende a exibição, informa onde a história apareceu e registra a conferência urgente. O pedido não espera o lote seguinte.
+- **Para trocar quem faz**, o gestor abre **Projetos → Modelos → Lote de depoimentos**, troca o executor ou aprovador e salva o modelo. A mudança vale para os próximos lotes. Os antigos preservam o histórico.
+
+**Onde entra o Raí?** A qualquer momento, alguém pode perguntar «Raí, quais tarefas de depoimentos estão em aprovação?». O Raí ajuda a localizar o trabalho. Não é preciso começar a semana pedindo que ele leia o Drive. A rotina automática e os comandos de seleção e publicação ainda serão implementados.
+
+---
 
 | Decisão do dono | Efeito na operação |
 |---|---|
@@ -109,7 +175,7 @@ Hoje é possível achar a campanha e perder a história. Nos 61 registros encont
 | Parte | O que já existe | O que esta obra precisa entregar |
 |---|---|---|
 | Projetos › Modelos | Modelo por empresa com tipo, lote, executor, aprovadores e dependências. | Configurar «Lote de depoimentos». Na Contém Magia, ORGANIZAR tem Benício como executor e Raphael como aprovador. PUBLICAR tem Benício como executor e lista explícita de aprovadores vazia. Não pedir aprovação duas vezes. |
-| Projetos › Docs e Tarefas | Lote, documento, título, corpo, busca, produtos, Entregar, Pedir ajustes e Aprovar. | Uma ficha por experiência e o recorte público de cada lote. Primeiro testar com os campos existentes. Manter cadastros e histórico da empresa. |
+| Projetos › Docs e Tarefas | Lote, documento, título, corpo, busca, produtos, Entregar, Voltar status e Aprovar. | Uma ficha por experiência e o recorte público de cada lote. Primeiro testar com os campos existentes. Manter cadastros e histórico da empresa. |
 | Automação no servidor | A integração com Drive é da empresa. A sincronização atual trata uma pasta por lote e pode alterar nomes de arquivos. | Acompanhar as fontes configuradas em leitura, inclusive subpastas e atalhos permitidos, sem adotar originais. Identificar repetidos, retomar falhas e aplicar o modelo uma vez por lote. Não depender do Mac do dono para a rotina. |
 | Leitura assistida por IA | O uso atual em criativos aproveita o começo da fala. | Transcrever o material inteiro, ler prints, localizar trechos e propor classificação. As orientações de leitura podem ser uma skill reutilizável. Ela não escolhe a pessoa, não aprova nem publica. |
 | Raí | A equipe já pode pedir consultas de tarefas e documentos. Exemplo «Raí, quais tarefas de depoimentos estão em aprovação?». | Usar as consultas existentes. Nenhum comando novo de chat é necessário para o ciclo funcionar. Não interpretar uma conversa como aprovação de uma ficha. |
@@ -138,14 +204,14 @@ Um vídeo salvo em «ECM / entrevistas» e um atalho na entrada identificam o me
 |---|---|---|
 | Entrou um arquivo | Detecção, leitura e sugestão automáticas. Sem tarefa só para executar processamento. | Arquivo de origem, formato, transcrição ou texto do print, trecho com tempo, título, resumo, categoria, assuntos, produto e sugestão de destino. |
 | Primeiro trabalho humano do lote | **ORGANIZAR** · «Depoimentos · semana de 21/12». Vincular o lote como entrega. | Distinguir experiência de pedido de suporte, propaganda e cópia. Identificar aluna ou parceria quando possível. Conferir fala, dados expostos e produto. A equipe ajusta a sugestão, marca os destinos e deixa 3 de 20 internos. |
-| Seleção pronta | **Benício entrega → Raphael aprova** na mesma tarefa ORGANIZAR. **Pedir ajustes** devolve a mesma entrega. | «20 histórias · 17 selecionadas · 3 internas». Só a versão final aprovada pode seguir. Conferir a decisão registrada por Raphael para aquela versão, não apenas o estado final. Não criar tarefas REVISAR e APROVAR em paralelo. |
+| Seleção pronta | **Benício entrega → Raphael aprova** na mesma tarefa ORGANIZAR. **Voltar status** com motivo devolve a mesma entrega. | «20 histórias · 17 selecionadas · 3 internas». Só a versão final aprovada pode seguir. Conferir a decisão registrada por Raphael para aquela versão, não apenas o estado final. Não criar tarefas REVISAR e APROVAR em paralelo. |
 | Seleção aprovada | **PUBLICAR** · «Depoimentos · semana de 21/12». Benício executa, sem novo aprovador. Vincular ao lote e depender de ORGANIZAR. | Conferir prévia e acionar «Publicar 17 histórias». Verificar endereços, busca e arquivos. Só então concluir a publicação. Zero selecionadas dispensa publicar, resolvendo eventual tarefa já aberta com o motivo. |
 | Falta um original ou edição | Só com entrega distinta, usar **COLETAR** ou **EDITAR** existente e vincular à história. | «Recuperar original do trecho 02:14». Se já existe tarefa, acrescentar o dado nela. |
 | Retirada | Suspender de imediato e registrar **PUBLICAR** · «Retirar história do ar» como urgente para quem publica ou seu substituto de plantão, com prazo no mesmo dia. | Conferir página, cópias, links e caches. Não esperar o fechamento semanal. |
 
 A primeira entrada que exige trabalho abre o lote da semana e aplica o modelo uma única vez. Se já fechou, abre o próximo lote ao receber o primeiro item novo. O executor de ORGANIZAR responde pela entrada e por falhas desde a chegada, inclusive antes de abrir o lote. Se só chegaram duplicatas resolvidas, não criar tarefa. Conferir pendências às terças e sextas, com prazo para ORGANIZAR na próxima conferência. PUBLICAR fica em Organizar até aprovação de uma seleção não vazia, com prazo ajustado ao liberar para Fazer, até o próximo dia útil. Se nenhuma história foi selecionada, anular só a publicação pendente com motivo e preservar a organização concluída.
 
-O modelo dá às duas tarefas o título do lote. ORGANIZAR e PUBLICAR distinguem o trabalho. O título acima é ilustrativo. As tarefas nascem em Organizar. Definir prazos reais ao planejar o lote, sem confundir a data de criação com o vencimento. Cada tarefa humana tem executor, prazo, entrega e, quando cabível, aprovador. Reaproveitar o modelo e verificar a situação antes de criar. Nenhum lote vazio. A pasta pode receber material todos os dias. Manter pendências anteriores com o respectivo responsável. O estoque continua pesquisável depois de a tarefa terminar.
+O modelo dá às duas tarefas o título do lote. ORGANIZAR e PUBLICAR distinguem o trabalho. O título acima é ilustrativo. As tarefas nascem em Organizar. A rotina precisa liberar a primeira para Fazer ao abrir o lote, pois o estado Organizar não aparece na fila habitual de Meu trabalho. Definir prazos reais ao planejar o lote, sem confundir a data de criação com o vencimento. Cada tarefa humana tem executor, prazo, entrega e, quando cabível, aprovador. Reaproveitar o modelo e verificar a situação antes de criar. Nenhum lote vazio. A pasta pode receber material todos os dias. Manter pendências anteriores com o respectivo responsável. O estoque continua pesquisável depois de a tarefa terminar.
 
 **Aprovar e publicar têm efeitos diferentes.** A dependência no Projetos avisa, sozinha não impede publicação antecipada. No envio real, conferir a aprovação final e a seleção na versão que recebeu a decisão. Uma alteração posterior volta para aprovação antes de substituir a versão pública. Não usar a etapa «Publicado» como prova de que o arquivo subiu. Falha parcial deixa a tarefa aberta, identifica o que faltou e permite retomar.
 
@@ -303,6 +369,8 @@ Referências do Raiz1 na main indicada na seção 2. Escala e versão mínima na
 - Consulta de 20/12 em Acessos da escola. Benício e Raphael ativos, ambos com edição de Projetos e Tráfego. Não há indicação de que seja preciso criar novo papel. A execução precisa comprovar a permissão efetiva no projeto e na publicação, sem usar credenciais de uma pessoa para representar outra.
 
 ### O que o Projetos já resolve
+
+Conferência do tutorial no código do Raiz1 em 20/12. Menus em src/config/navigation.ts:427,475–492. Em src/components/pm, consultar pmMeuTrabalhoRegras.ts:14–16 para a fila, PmTarefaDialog.tsx:1863–1867 e :2218–2229 para documentos e ações, pmConcluir.tsx:94 para o comentário de entrega, PmFaixaDeStatus.tsx:270–305 e PmTarefaDialog.tsx:2327–2329 para devolver com motivo, PmDocumentoEditorArea.tsx:1889–1894 para o salvamento e PmDocsTab.tsx:1051 para a busca. Os controles de seleção, prévia de histórias e publicação são propostas a validar na construção.
 
 Consulta direta em 20/12/2026. A [tarefa COLETAR do 10EDB](https://app.raiz1.com.br/?tarefa=9017e864-df10-4684-8c95-cb6881969a13) está aprovada e ligada ao [documento Seleção de depoimentos](https://app.raiz1.com.br/projetos/3a02be34-fda9-4664-be0c-123899299f93/docs/b76064e0-478c-4621-8f2e-d76a22893fdf). Não inferir aprovação individual do estado final da tarefa. A empresa tem cinco modelos, três de lote. «Lote Criativos» tem duas tarefas. Não existe modelo de depoimentos na consulta. Os tipos ORGANIZAR, COLETAR, EDITAR, PUBLICAR e APROVAR já existem. O fluxo usa o botão Aprovar, sem outra tarefa de revisão.
 
