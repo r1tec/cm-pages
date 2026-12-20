@@ -1,15 +1,19 @@
 # Depoimentos da Contém Magia e do Edu Parmeggiani
 
-**Entrevista · 20/12/2026 · [Decisões e segunda rodada](#16-entrevista)**
+**Entrevista concluída · 20/12/2026 · [Como funciona sem nomes fixos no código](#quem-faz-o-quê) · [Decisões](#16-entrevista)**
+
+**Exemplo de uma semana.** Chegam um vídeo e três prints da mesma experiência. A automação propõe uma ficha. Benício confere a seleção do lote e entrega. Raphael vê «20 histórias · 17 selecionadas · 3 internas» e aprova na tarefa. Benício confere a prévia e publica as 17. Os três relatos internos ficam fora da busca pública.
 
 | Decisão do dono | Efeito na operação |
 |---|---|
 | Priorizar SEO e permitir links entre os dois sites | Um endereço principal por história. A escola trata dos cursos e da experiência da aluna. Edu trata de como ensina. Quando o conteúdo for complementar, um aponta para o outro. |
 | Começar só pelo Google Drive | Cobrir os materiais da escola e do Edu disponíveis no Drive. Nenhuma outra fonte será mapeada nesta etapa. |
 | Tratar os depoimentos do Drive como autorizados pela escola | Nem pedido individual nem tarefa de comprovação. Manter o original e preservar a identidade nos prints da versão pública. A autorização informada pela escola e a escolha de exibir são decisões distintas. |
+| Receber novidades do Drive | Pasta «Entrada de depoimentos» e acompanhamento das pastas já mapeadas, sem mover os originais. |
+| Aprovar e publicar em lote no Projetos | Um documento por história. Tarefas pelas entregas do lote. Aprovar na tarefa existente e publicar só a seleção. |
 | Receber relatos pelo atendimento oficial | «Contar minha experiência» abre o atendimento em privado. Não haverá comentário público na estreia. |
 
-**Uma ficha por experiência, um lote para organizar o trabalho.** Quem recebe o depoimento salva no Drive. A equipe encontra a história depois, mesmo sem lembrar a aluna, a data ou a campanha. A visitante pode procurar uma experiência parecida com a sua.
+**Uma ficha por experiência, um lote para organizar o trabalho.** Quem recebe um relato novo o salva no Drive. Se ele já está lá, não precisa copiá-lo. A equipe encontra a história depois, mesmo sem lembrar a aluna, a data ou a campanha. A visitante pode procurar uma experiência parecida com a sua.
 
 **A unidade é uma experiência.** A mesma aluna pode ter duas experiências diferentes. Um depoimento com vídeo original, áudio, três cortes e um print continua sendo uma história com seis materiais se todos documentam aquele mesmo episódio. Um vídeo de uma roda de alunas pode originar várias histórias, cada uma com seu trecho e seu contexto.
 
@@ -27,11 +31,11 @@ Origem no Orca, conversa `cbeaa143-365c-456e-88b8-46f193a1b770`, falas de 20/12 
 
 ## 0. Regras de negócio que assumi
 
-- R8 e R9 · Uma história por experiência, com versões, fontes e usos ligados. Um lote distribui trabalho e pode ser encerrado sem afetar a busca.
+- R8 · Uma história por experiência, com versões, fontes e usos ligados. Um lote distribui trabalho e pode ser encerrado sem afetar a busca.
 - R10 e R14 · A automação sugere, a equipe revisa e a ficha registra a origem. Não pedir novo consentimento no fluxo. Não confundir a declaração da escola com um comprovante individual.
 - R11 e R12 · Só sai a versão pública revisada. Retirar interrompe a distribuição. O histórico interno obedece ao alcance do pedido de exclusão.
 - R13 · Os filtros transitórios não criam páginas para o Google. A qualidade da leitura vale mais que a quantidade de endereços.
-- A rotina de entrada e a seleção pública em lote estão na segunda rodada da seção 16.
+- Proponho usar ORG para o acervo permanente e um modelo por empresa com duas tarefas habituais por lote. Conferência de entrada proposta às terças e sextas, publicação até o dia útil seguinte à aprovação. A divisão de responsabilidades foi definida pelo dono.
 
 ## 1. A ideia em uma frase
 
@@ -50,7 +54,7 @@ Levantamento de 20/12, Raiz1 main `ce5f3ff74`, consultas agregadas de leitura em
 | Site | Em 29 arquivos index.html versionados, 7 citam depoimentos. Há pelo menos 5 imagens nomeadas assim em bpv e 10edb. | Comparar o arquivo publicado com o original. Pode haver imagens com outros nomes. |
 | Atendimento | Em 30 dias, 2.939 entradas de WhatsApp direto e 13.398 de grupos da CM. Há caixa de suporte fora do CRM. GHL e GoKollab são canais da escola. | Uma tarefa por mensagem criaria trabalho inútil. Uma busca por “depoimento” perde elogios espontâneos. |
 | Organização anterior | «Planejamento Depoimentos dos Alunos», ECM, 13 tarefas de entrega e 4 versões. Sem arquivos indexados ou URLs nas versões consultadas. | Retomar a trilha das entregas. O documento de planejamento não comprova o destino dos arquivos. |
-| Moderação | Academy pausada em 19/12. A regra antiga das aulas mostrava à autora o próprio texto mesmo recusado. Na comunidade, a regra era diferente. Webinários têm 17 pendências e 1 aprovado na CM. | Aproveitar a regra de aula e a experiência da fila. Não reativar a Academy nem importar discussões privadas. |
+| Moderação | Academy pausada em 19/12. A regra antiga das aulas mostrava à autora o próprio texto mesmo recusado. Na comunidade, a regra era diferente. Webinários têm 17 pendências e 1 aprovado na CM. | Não reativar a Academy nem importar discussões privadas. |
 
 **Recorte da etapa.** A raiz do Drive compartilhado Contém Magia tem 24 itens na consulta de 20/12, incluindo _produtos, _conteúdo, _comercial e _projeto mkt. O acervo também pode ter material em arquivos do Edu e pastas compartilhadas no Drive. A conta dá acesso a outros negócios. Restringir a busca aos materiais da escola e do professor. Os 25 textos acima são uma amostra. Faltam contar histórias, arquivos sem nome descritivo, duplicatas, lacunas de acesso e trechos em gravações.
 
@@ -98,19 +102,52 @@ Hoje é possível achar a campanha e perder a história. Nos 61 registros encont
 
 ## 7. O que passa a ser possível
 
-### Rotina da equipe
+### Quem faz o quê
 
-| Momento | Quem faz | O que acontece depois |
+**O processo deve funcionar com o chat fechado.** O Raiz1 guarda o estado do trabalho, os responsáveis e as decisões. A automação executa o que pode ser repetido. A IA sugere uma leitura do material. O Raí pode consultar os registros a pedido da equipe, com a permissão de quem pediu.
+
+| Parte | O que já existe | O que esta obra precisa entregar |
 |---|---|---|
-| A visitante escolhe «Contar minha experiência» | Atendimento oficial | Receber em privado. Se for depoimento, a equipe salva o material no Drive, sem copiar a conversa inteira. Não integrar o histórico do atendimento nesta etapa. |
-| Chega um arquivo ao Drive | Automação | Registrar a origem uma vez, conferir duplicatas e devolver «Recebido» ou «Já está no acervo». Falha aparece em «Precisa de atenção». |
-| Começa a triagem | Curadoria de conteúdo | Separar experiência, pedido de suporte, propaganda, duplicata e material sem contexto. Não desviar reclamações do atendimento. Identificar aluna, ex-aluna, parceiro ou desconhecido quando comprovável. |
-| Há conteúdo novo | Equipe de leitura assistida | Extrair texto dos prints, transcrever integralmente áudio e vídeo com tempos, observar textos e cenas que mudam o sentido. Distinguir entrevistador, professora e aluna. Propor título, resumo, assuntos e trecho curto. |
-| Fecha o lote | Curador titular, com substituto | Comparar com o original, revisar trechos, nomes e ressalvas. Confirmar produto. Classificar «Só interno» ou «Pronto para exibir». Nenhuma etapa de coleta de autorização. |
-| Há uma versão pronta | Editor | Conferir destino e prévia, escolher o que exibir ou retirar. Guardar onde saiu. Um anúncio novo segue o fluxo de Criativos e aponta para a história. |
-| Alguém pede retirada | Atendimento e editor | Suspender imediatamente os usos afetados, localizar cópias e avisar os responsáveis. Confirmar retirada em cada destino. |
+| Projetos › Modelos | Modelo por empresa com tipo, lote, executor, aprovadores e dependências. | Configurar «Lote de depoimentos». Na Contém Magia, ORGANIZAR tem Benício como executor e Raphael como aprovador. PUBLICAR tem Benício como executor e lista explícita de aprovadores vazia. Não pedir aprovação duas vezes. |
+| Projetos › Docs e Tarefas | Lote, documento, título, corpo, busca, produtos, Entregar, Pedir ajustes e Aprovar. | Uma ficha por experiência e o recorte público de cada lote. Primeiro testar com os campos existentes. Manter cadastros e histórico da empresa. |
+| Automação no servidor | A integração com Drive é da empresa. A sincronização atual trata uma pasta por lote e pode alterar nomes de arquivos. | Acompanhar as fontes configuradas em leitura, inclusive subpastas e atalhos permitidos, sem adotar originais. Identificar repetidos, retomar falhas e aplicar o modelo uma vez por lote. Não depender do Mac do dono para a rotina. |
+| Leitura assistida por IA | O uso atual em criativos aproveita o começo da fala. | Transcrever o material inteiro, ler prints, localizar trechos e propor classificação. As orientações de leitura podem ser uma skill reutilizável. Ela não escolhe a pessoa, não aprova nem publica. |
+| Raí | A equipe já pode pedir consultas de tarefas e documentos. Exemplo «Raí, quais tarefas de depoimentos estão em aprovação?». | Usar as consultas existentes. Nenhum comando novo de chat é necessário para o ciclo funcionar. Não interpretar uma conversa como aprovação de uma ficha. |
+| Publicação | O servidor de páginas já recebe pedidos, aplica prévias e confere o resultado. O destino Publicar de Docs por si só não envia páginas. | Ligar a seleção aprovada ao publicador do projeto. Só o comando explícito de publicar, dado pelo responsável com permissão, envia o material conferido. A tarefa conclui depois da prova no ar. |
 
-**Quando cria tarefa.** Uma tarefa «Revisar depoimentos da semana» ao entrar o primeiro item pendente, associada ao lote. Mostrar itens e exceções na mesma tarefa. Sem entrada, sem tarefa. Só criar outra quando outra pessoa precisa agir, por exemplo «Recuperar o original» ou «Corrigir áudio sem som», sem duplicar a pendência. Retirada é urgente, independente do lote. A tarefa fecha com cada item resolvido ou com pendência atribuída e prazo. Revisar a fila duas vezes por semana e conferir fontes esquecidas mensalmente.
+**O que muda sem mexer no código**
+
+- Responsáveis, aprovadores e sequência de tarefas são escolhas no modelo de cada empresa. Os nomes acima são valores da Contém Magia. A rotina lê os vínculos de pessoa do modelo, sem procurar pelo texto «Benício», «Raphael» ou por um identificador de pessoa escrito no programa. As tarefas já abertas mantêm as atribuições originais até mudança explícita.
+- O projeto, o modelo, a pasta de entrada, as demais fontes e os destinos são referências configuradas para a empresa. Nem a sigla ORG, o nome de pasta, o título do documento ou o domínio devem servir de chave no fluxo. Usar o cadastro de Drive, os vínculos do Projetos e a configuração de destinos do publicador. O vínculo que faltar deve ser descrito e provado antes de acrescentar um campo. A instalação de um domínio exige também configurar hospedagem e DNS.
+- O programa tem regras comuns. Uma empresa não lê dados de outra. Uma versão sem aprovação não sai. O caminho de publicação deve ser o destino autorizado pelo servidor, nunca um endereço digitado numa ficha. Se faltar uma referência, mostrar a pendência ao gestor. Não escolher uma pessoa, empresa ou domínio de reserva.
+- Roteiro de aceitação em ambiente de teste. Trocar o executor no modelo, manter o lote anterior, criar o próximo e verificar que as duas tarefas novas vão à nova pessoa. Renomear a pasta de entrada e o modelo sem perder o vínculo. Repetir com outra empresa e provar que não surgem pessoas, histórias ou destinos da Contém Magia. Nenhum teste precisa alterar código ou publicar conteúdo privado.
+
+### Como o Drive fica
+
+Manter as pastas atuais. Acrescentar apenas «Entrada de depoimentos» na área de conteúdo do Drive Contém Magia, usando uma pasta existente equivalente se houver. Quem atende salva o arquivo ali ou cria um atalho. Quem já grava em pastas de cursos ou eventos pode continuar onde está. Acompanhar as mudanças das pastas mapeadas, inclusive subpastas. Não pedir renomeação, mover cinco anos de arquivos ou criar uma árvore por produto, formato, ano e tema. A classificação fica no Raiz1.
+
+**O título é da ficha.** Ler as fontes sem renomear, mover ou gerenciar os arquivos. Guardar no documento restrito as referências necessárias, com identificação do arquivo e do trecho. Não transformar a raiz da escola nem uma pasta de produção em pasta gerenciada do lote. Manter os lotes sem vínculo gerenciado com os originais. Se o funcionamento automático de Projetos criar uma pasta própria de trabalho, mantê-la separada das fontes e fora da reimportação.
+
+Um vídeo salvo em «ECM / entrevistas» e um atalho na entrada identificam o mesmo arquivo. Outra cópia física sugere comparação. Se houver dúvida, conservar ambas até a conferência. Um novo conteúdo com o mesmo nome não herda a publicação do anterior. Repetir a leitura de uma pasta não reabre o lote aprovado. Novidades posteriores seguem para o próximo lote.
+
+### Como fica no Projetos
+
+**Mora em: Projetos › Modelos** para configurar «Lote de depoimentos». **Mora em: Projetos › Docs** para localizar e abrir o lote e as histórias. As ações da equipe ficam em **Projetos › Tarefas**. Usar o projeto ativo [ORG](https://app.raiz1.com.br/projetos/485eaad9-2167-4002-9f0b-a45b5b601500) para o trabalho que atravessa campanhas, respeitando o acesso de cada participante. As tarefas contêm o título do lote e um vínculo para a entrega. Os relatos e referências ficam na ficha restrita. Não alargar permissões de ORG para acomodar material privado. Manter cada tarefa e sua entrega no mesmo projeto. Se houver documento ligado a outra campanha, referenciá-lo sem movê-lo ou modificar as tarefas antigas.
+
+| Quando | Ação no Raiz1 | Exemplo de entrega |
+|---|---|---|
+| Entrou um arquivo | Detecção, leitura e sugestão automáticas. Sem tarefa só para executar processamento. | Arquivo de origem, formato, transcrição ou texto do print, trecho com tempo, título, resumo, categoria, assuntos, produto e sugestão de destino. |
+| Primeiro trabalho humano do lote | **ORGANIZAR** · «Depoimentos · semana de 21/12». Vincular o lote como entrega. | Distinguir experiência de pedido de suporte, propaganda e cópia. Identificar aluna ou parceria quando possível. Conferir fala, dados expostos e produto. A equipe ajusta a sugestão, marca os destinos e deixa 3 de 20 internos. |
+| Seleção pronta | **Benício entrega → Raphael aprova** na mesma tarefa ORGANIZAR. **Pedir ajustes** devolve a mesma entrega. | «20 histórias · 17 selecionadas · 3 internas». Só a versão final aprovada pode seguir. Conferir a decisão registrada por Raphael para aquela versão, não apenas o estado final. Não criar tarefas REVISAR e APROVAR em paralelo. |
+| Seleção aprovada | **PUBLICAR** · «Depoimentos · semana de 21/12». Benício executa, sem novo aprovador. Vincular ao lote e depender de ORGANIZAR. | Conferir prévia e acionar «Publicar 17 histórias». Verificar endereços, busca e arquivos. Só então concluir a publicação. Zero selecionadas dispensa publicar, resolvendo eventual tarefa já aberta com o motivo. |
+| Falta um original ou edição | Só com entrega distinta, usar **COLETAR** ou **EDITAR** existente e vincular à história. | «Recuperar original do trecho 02:14». Se já existe tarefa, acrescentar o dado nela. |
+| Retirada | Suspender de imediato e registrar **PUBLICAR** · «Retirar história do ar» como urgente para quem publica ou seu substituto de plantão, com prazo no mesmo dia. | Conferir página, cópias, links e caches. Não esperar o fechamento semanal. |
+
+A primeira entrada que exige trabalho abre o lote da semana e aplica o modelo uma única vez. Se já fechou, abre o próximo lote ao receber o primeiro item novo. O executor de ORGANIZAR responde pela entrada e por falhas desde a chegada, inclusive antes de abrir o lote. Se só chegaram duplicatas resolvidas, não criar tarefa. Conferir pendências às terças e sextas, com prazo para ORGANIZAR na próxima conferência. PUBLICAR fica em Organizar até aprovação de uma seleção não vazia, com prazo ajustado ao liberar para Fazer, até o próximo dia útil. Se nenhuma história foi selecionada, anular só a publicação pendente com motivo e preservar a organização concluída.
+
+O modelo dá às duas tarefas o título do lote. ORGANIZAR e PUBLICAR distinguem o trabalho. O título acima é ilustrativo. As tarefas nascem em Organizar. Definir prazos reais ao planejar o lote, sem confundir a data de criação com o vencimento. Cada tarefa humana tem executor, prazo, entrega e, quando cabível, aprovador. Reaproveitar o modelo e verificar a situação antes de criar. Nenhum lote vazio. A pasta pode receber material todos os dias. Manter pendências anteriores com o respectivo responsável. O estoque continua pesquisável depois de a tarefa terminar.
+
+**Aprovar e publicar têm efeitos diferentes.** A dependência no Projetos avisa, sozinha não impede publicação antecipada. No envio real, conferir a aprovação final e a seleção na versão que recebeu a decisão. Uma alteração posterior volta para aprovação antes de substituir a versão pública. Não usar a etapa «Publicado» como prova de que o arquivo subiu. Falha parcial deixa a tarefa aberta, identifica o que faltou e permite retomar.
 
 **Lote histórico** por fonte e período, por exemplo «ECM · entrevistas · 2024 · 01». **Lote corrente** por semana de entrada. Classificar uma vez, encontrar de muitos jeitos. Só o responsável pelo vocabulário cria um assunto novo depois de verificar se outro já cobre o caso.
 
@@ -149,7 +186,7 @@ R2 (seu) Organizar em lotes, ler vídeo, áudio, texto e print. Abrir a ficha e 
 
 R3 (seu) Buscar por título, categoria, assunto, curso e escola toda. Um relato útil a dois produtos aparece nas duas buscas sem cópia.
 
-R4 (seu) Receber material novo de forma contínua. Quem guardou encontra o item ou a indicação de que ele já existia, com responsável pelo passo seguinte.
+R4 (seu) Receber o que entrar na pasta dedicada e detectar mudanças nas demais pastas mapeadas no Drive da escola e do Edu. O mesmo vídeo e um atalho para ele geram uma só entrada.
 
 R5 (seu) A página é uma extensão do estoque. Ligar e desligar visibilidade por destino sem destruir o original. Ações editoriais preservam campanhas e documentos anteriores.
 
@@ -159,7 +196,7 @@ R7 (seu) «Contar minha experiência» abre o atendimento oficial privado. Verif
 
 R8 (assumido) Uma experiência aceita vários formatos e usos. Nova sincronização não duplica ficha ou tarefa. União de histórias diferentes pode ser desfeita.
 
-R9 (assumido) Uma tarefa por lote com trabalho real. Cada exceção tem dono e prazo. A busca não depende do lote continuar aberto.
+R9 (seu) Toda ação humana tem tarefa no próprio Projetos, vinculada à entrega. Aprovar ou pedir ajustes na mesma tarefa. Não criar uma segunda tarefa para revisar.
 
 R10 (assumido) Automatizar a preparação e conferir fidelidade, contexto, destino e privacidade da versão apresentada ao público. Nenhum comprovante individual obrigatório.
 
@@ -173,8 +210,17 @@ R14 (seu) Tratar o depoimento existente no Drive da escola como autorizado pela 
 
 R15 (seu) Escolher a distribuição pelo valor para buscas e permitir ligações entre domínios. Uma visitante consegue ir do relato sobre o curso ao conteúdo complementar sobre a didática do Edu e voltar ao contexto da escola.
 
+R16 (seu) Usar o cadastro, os modelos, tarefas, lotes e Docs atuais. Só aceitar um campo adicional se o teste com dados existentes demonstrar a necessidade e a especificação identificar o que falta.
+
+R17 (seu) Conferir a seleção antes de publicar em lote. Em 20 histórias, desmarcar 3 e publicar as outras 17. Nenhuma das 3 sai em arquivos, busca ou mapa. Uma nova tentativa não duplica nada.
+
+R18 (seu) Benício organiza e entrega. Raphael aprova na própria tarefa. Benício publica o lote aprovado. Se Raphael pedir ajustes, a seleção não vai ao ar até a nova aprovação. A publicação da mesma seleção não pede uma segunda aprovação.
+
+R19 (seu) Nenhum responsável fixo no código. Trocar a pessoa no modelo muda os próximos lotes sem alterar os antigos. A configuração da Contém Magia não vira regra de outras empresas.
+
 ## 9. Casos de borda
 
+- O mesmo arquivo pode ser parte de uma história ou de muitas. Testar seis fontes de uma história, duas histórias na mesma gravação e um atalho para o vídeo. Ao editar título, mover uma ficha entre lotes ou arquivar o lote, provar que nome, conteúdo, local e permissões do original não mudaram. Manter a localização da fala por tempo.
 - Um corte pode omitir uma ressalva. Conferir o antes e depois. Trecho ilegível recebe «[inaudível]» ou «[ilegível]». Uma fala jamais é completada pela IA.
 - Print com nome, avatar, telefone ou terceiro. Preparar uma cópia com esses dados ocultos e aplicar o mesmo cuidado ao texto pesquisável. Não editar o original. Não atrasar o inventário por esse tratamento de exibição.
 - Evitar identificar terceiros e expor detalhes pessoais sem relação com a experiência. Não transformar uma fala sobre saúde ou fé em promessa. Se o próprio material trouxer uma recusa explícita de divulgação, mantê-lo interno.
@@ -184,7 +230,7 @@ R15 (seu) Escolher a distribuição pelo valor para buscas e permitir ligações
 
 ## 10. Decisões de contexto
 
-Cada empresa controla seu acervo, permissões e destinos. Administrador indica equipe e substitutos. Quem atende pode enviar e acompanhar sua entrada. Curadoria lê fontes sob sua responsabilidade e corrige. Editor designado libera cada destino. Visualizador só consulta o que lhe foi liberado. Ser superadmin ou poder ver o documento não libera uso editorial. Permissões de projeto particular e empresa continuam valendo. Nenhuma mudança em compra, tráfego, verba ou checkout.
+Cada empresa controla seu acervo, permissões e destinos. Testar a leitura de um colega sem acesso à ficha por busca, tarefa e anexo, além do acesso por outra empresa e pela página pública. O índice comum de arquivos do lote não tem a mesma proteção de um documento oculto. Não copiar para ele nomes, texto, links ou miniaturas particulares. Nem a lista de tarefas nem as notificações devem revelar esses dados. Administrador indica equipe e substitutos. Quem atende pode enviar e acompanhar sua entrada. Curadoria lê fontes sob sua responsabilidade e corrige. Editor designado libera cada destino. Visualizador só consulta o que lhe foi liberado. Ser superadmin ou poder ver o documento não libera uso editorial. Permissões de projeto particular e empresa continuam valendo. Nenhuma mudança em compra, tráfego, verba ou checkout.
 
 **Comentários.** O [plugin de comentários do Facebook](https://support.edirectory.com/article/57-how-to-configure-facebook-comments-on-your-edirectory-website) foi encerrado em 10/02/2026. A [Meta](https://developers.facebook.com/docs/plugins/) mantém incorporações de conteúdo. O [Instagram oEmbed](https://developers.facebook.com/docs/graph-api/reference/instagram-oembed/) exibe uma publicação. Isso não fornece a fila de comentários independente que a escola quer.
 
@@ -200,11 +246,11 @@ Mapear outros canais, ler mensagens no atendimento, importar do CRM, varrer rede
 
 | Nível | Resultado | Entregas e peças estimadas | Custo e limite |
 |---|---|---|---|
-| 1 · Acervo e páginas | R1–R15. Histórico do Drive, entrada contínua, busca, publicação e retirada nos dois destinos, link de atendimento. | 4 entregas. Estender Docs. 1 modelo público para dois domínios com lista e detalhe. Previsão de 0–2 tabelas novas, 2 rotinas e 0–1 função de servidor. | Sem nova assinatura proposta. Revisão, processamento e hospedagem a medir. Sem varredura de outros canais ou conversa pública. |
+| 1 · Acervo e páginas | R1–R19. Histórico do Drive, entrada contínua, busca, publicação e retirada nos dois destinos, link de atendimento. | 4 entregas. Estender Docs. 1 modelo público para dois domínios com lista e detalhe. 1 modelo configurado com tipos atuais, 2 rotinas a estender (entrada e envio), 0 novas telas internas ou tipos de tarefa previstos. Validar necessidade de persistência adicional para versões públicas antes de criar campos. | Sem nova assinatura proposta. Revisão, processamento e hospedagem a medir. Sem varredura de outros canais ou conversa pública. |
 
 **Custo de trabalhar o estoque.** Simulação para dimensionar, sem cotação. Em 30 histórias, se 10 vídeos tiverem 6 minutos e a checagem editorial consumir 5 minutos por história, serão 60 + 150 minutos, 3h30, além de localizar originais no Drive. Medir minutos e custo por formato antes de extrapolar.
 
-Testar primeiro no Mac com [Whisper](https://github.com/openai/whisper) e [leitura de imagens do sistema](https://developer.apple.com/documentation/vision/recognizing-text-in-images), sem tarifa por minuto de API. Validar qualidade em português, tempo e capacidade, sem enviar originais privados a um serviço novo. Verificar armazenamento e transferência de vídeo. Não contar como grátis o que ainda não foi medido. Não contratar serviço por esta proposta.
+Para o piloto, testar no Mac com [Whisper](https://github.com/openai/whisper) e [leitura de imagens do sistema](https://developer.apple.com/documentation/vision/recognizing-text-in-images), sem tarifa por minuto de API. Validar qualidade em português, tempo e capacidade, sem enviar originais privados a um serviço novo. Medir o custo de executar a rotina no servidor, armazenamento e transferência de vídeo. Antes da entrega, provar uma entrada com o Mac desligado ou fora do fluxo. Não contar como grátis o que ainda não foi medido. Não contratar serviço por esta proposta.
 
 ### Ordem de trabalho e equipe
 
@@ -213,9 +259,9 @@ Eu coordeno o inventário, o padrão editorial, o desenvolvimento, as provas e a
 | Entrega | Depende de | Frente, escopo e prova real |
 |---|---|---|
 | A · Inventário e piloto | Entrevista fechada e aprovação | Pesquisa e curadoria percorrem o Drive. Entregam mapa, 30 histórias variadas se disponíveis, originais, duplicatas, lacunas, horas e custo. Comparar manualmente uma amostra com as fontes. |
-| B · Organização e rotina | Convenções do piloto A | Equipe Raiz1 estende Docs, lotes e tarefas. Leitores de vídeo, áudio e imagem preparam os itens. Editor revisa. Provar com uma entrada nova, repetição e pasta sem acesso. Processar o histórico em lotes sem interromper a entrada nova. |
-| C · Leitura pública | Começa junto de A com exemplos seguros. Integra após B | Design, páginas e busca modelam lista e história. Testar no celular, teclado, leitor de tela, rede lenta, vídeo e transcrição. Só integrar material liberado. |
-| D · Publicação e continuidade | B e C | Operação e revisão independente conferem privacidade, hospedagem, links, busca, retirada e retorno de nova entrada. Provar o primeiro lote no ar e fechar a reconciliação histórica antes de declarar a obra entregue. |
+| B · Organização e rotina | Convenções do piloto A | Equipe Raiz1 estende Docs, lotes e tarefas. Leitores de vídeo, áudio e imagem preparam os itens. Editor revisa. Provar com uma entrada nova, repetição, pasta sem acesso e lote sem publicações. Conferir aprovação, pedido de ajustes e prazos nas tarefas reais. Processar o histórico em lotes sem interromper a entrada nova. |
+| C · Leitura pública | Começa junto de A com exemplos seguros. Integra após B | Design, páginas e busca modelam lista e história. Testar no celular, teclado, leitor de tela, rede lenta, vídeo e transcrição. Só integrar material liberado. A seleção editorial segue a aprovação de Raphael. |
+| D · Publicação e continuidade | B e C | Operação e revisão independente conferem privacidade, hospedagem, links, busca, retirada e retorno de nova entrada. Provar a seleção aprovada por Raphael e publicada por Benício no ar e fechar a reconciliação histórica antes de declarar a obra entregue. |
 
 **Como fechar os cinco anos no Drive.** Percorrer o Drive compartilhado da Contém Magia e as demais pastas da escola e do Edu acessíveis pelo Drive. Registrar pasta, período, arquivos, atalhos e responsável. Incluir gravações, pastas de edição, documentos, PDFs e imagens com nomes genéricos. Preservar a árvore original e seguir atalhos sem contar duas vezes. Combinar nome, contexto da pasta, texto, imagem e áudio. Conferir amostras dos descartes e, se houver padrão de perda, rever o grupo inteiro. Registrar a posição de leitura para retomar sem recomeçar.
 
@@ -241,12 +287,29 @@ Referências do Raiz1 na main indicada na seção 2. Escala e versão mínima na
 | Decisão | Evidência e limite |
 |---|---|
 | Estender Docs | Candidato existente: pm_documentos, supabase/migrations/20260723001530_pm_gestor_projetos_schema.sql:79 — não serve sozinho porque a etapa de produção não define a exibição no site. Título, tipo, versão e lote já têm lugar. Usar um tipo «Depoimento» e o formato no material. |
-| Estender arquivos | Candidato existente: pm_lote_arquivo, supabase/migrations/20260920210000_pm_lote_arquivo.sql:14 — não serve sozinho porque classifica vídeo, imagem ou ignorado em lote de criativo. Verificar áudio, texto, texto de print e vários trechos. A leitura em supabase/functions/pm-criativo-ia/index.ts:373 usa o começo. |
-| Ampliar assuntos e reaproveitar produtos | Candidato existente: src/hooks/usePmDocsComplementoDaLista.ts:11 — não serve sozinho porque traz assuntos do lote de criativos. src/hooks/usePmDocumentoProdutoVinculo.ts:7 já liga um documento a um produto. Aplicar assuntos à história e preservar o uso atual. |
+| Estender arquivos | Candidato existente: pm_lote_arquivo, supabase/functions/pm-drive-sync/index.ts:794–821 — não serve sozinho porque a leitura atual ignora subpastas, limita a listagem a três páginas e associa o arquivo dentro do lote. A rotina já aceita arquivos gerais em lotes comuns (supabase/migrations/20260926163000_pm_conceito_6_3_sincronizar_pasta.sql:18). Reusar a leitura e percorrer todas as páginas com retomada, distinguir cópias entre pastas e agrupar por experiência antes de formar itens. A leitura em supabase/functions/pm-criativo-ia/index.ts:373 usa o começo. |
+| Reaproveitar assuntos e produtos | Candidato existente: src/hooks/usePmDocsComplementoDaLista.ts:11 — não serve sozinho porque os itens leem assuntos do lote. src/hooks/usePmDocumentoProdutoVinculo.ts:7 já liga um documento a um produto. Aplicar assuntos à história e preservar o uso atual. |
 | Separar estoque e exposição | Candidato existente: src/components/pm/PmDocsTab.tsx:537 — não serve porque a privacidade de Docs controla acesso interno. Mínimo é selecionar versão e destino com retirada independente. |
 | Ligar tarefas sem outra lista | src/integrations/supabase/types.ts:13761 já liga tarefa e documento. Reaproveitar executor e prazo. Criativos tem recorte próprio em src/components/pm/PmCriativosTab.tsx:7. Não contaminar o estoque de anúncios com originais. |
 | Estender páginas | Candidato existente: sobre/index.html:46 — não serve como acervo pesquisável em dois domínios. Reaproveitar estrutura estática, central/index.html:250, sobre/index.html:71 e adaptar o destino isolado de publicar.sh:237 e raiz.py:66. |
 | Moderação fora da estreia | Candidato existente: supabase/migrations/20260602151215_e0820404-4280-458d-91d3-3920dbbdd555.sql:74 — não serve porque depende da Academy pausada por 20261219231500_academy_dormant.sql:35. src/hooks/useWebinarChatInbox.ts:307 aprova para roteiro de sessão. Não alterar essas rotinas. |
+
+**Por que a origem fica só para leitura.** supabase/functions/pm-drive-sync/index.ts:427–440 pode renomear arquivos gerenciados de acordo com o título do item. supabase/migrations/20261017093000_secure_projects.sql:44–57 trata o índice de lotes com escopo distinto de registros privados. O índice comum não serve para arquivar originais privados. A mesma fonte pode aparecer em mais de uma ficha apenas por referência, sem alterar o índice de criativos.
+
+### O que já existe para o Raí e para o servidor
+
+- Raiz1, supabase/functions/team-agent/tools.ts:421 e :931, consultas e tarefas por identidade. supabase/functions/pm-drive-config/index.ts:12 configura o Drive por empresa. Candidato existente: pm-drive-sync, supabase/functions/pm-drive-sync/index.ts:794 — não serve sozinho para descoberta histórica de múltiplas pastas, subpastas e atalhos. Reutilizar a conexão sem ampliar acesso nem alterar o comportamento de sincronização dos criativos.
+- cm-pages, docs/PEDIDOS-RAI.md:3 e :24, scripts/servidor/controlador.mjs:442 e publicar.sh:237. Candidato existente: publicação de prévia por quem tem acesso — não serve sozinha para selecionar relatos, conferir aprovação do lote e distribuir entre dois domínios. Usar o servidor e o caminho oficial de publicação. O plano não concede permissão de publicação a uma IA.
+- Consulta de 20/12 em Acessos da escola. Benício e Raphael ativos, ambos com edição de Projetos e Tráfego. Não há indicação de que seja preciso criar novo papel. A execução precisa comprovar a permissão efetiva no projeto e na publicação, sem usar credenciais de uma pessoa para representar outra.
+
+### O que o Projetos já resolve
+
+Consulta direta em 20/12/2026. A [tarefa COLETAR do 10EDB](https://app.raiz1.com.br/?tarefa=9017e864-df10-4684-8c95-cb6881969a13) está aprovada e ligada ao [documento Seleção de depoimentos](https://app.raiz1.com.br/projetos/3a02be34-fda9-4664-be0c-123899299f93/docs/b76064e0-478c-4621-8f2e-d76a22893fdf). Não inferir aprovação individual do estado final da tarefa. A empresa tem cinco modelos, três de lote. «Lote Criativos» tem duas tarefas. Não existe modelo de depoimentos na consulta. Os tipos ORGANIZAR, COLETAR, EDITAR, PUBLICAR e APROVAR já existem. O fluxo usa o botão Aprovar, sem outra tarefa de revisão.
+
+- **Modelo** · src/components/pm/PmAplicarModeloDialog.tsx:2 também permite aplicar o modelo a um documento existente. Em supabase/migrations/20260929090000_pm_tarefa_de_modelo_nasce_organizar.sql:230–252, tipo definido usa o título do documento e prazo do dia. src/components/pm/PmModeloEditor.tsx:10 e :470 já dá lote, executor, aprovadores e dependência. src/hooks/usePmModelosDoc.ts:25 diz que a dependência avisa. src/components/pm/pmConcluir.tsx:48 e PmTarefaDialog.tsx:870 distinguem concluir, entregar e aprovar. Quando só o executor aprova, a conclusão é direta. PmSeloDaTarefaDoLote.tsx:32 permite pedir ajustes.
+- **Docs** · Em supabase/migrations/20261022112000_pm_doc_type_base_type.sql:9, reaproveitar tipo configurável «Depoimento» com base Documento. O formato vem do arquivo. Título no título, resumo, transcrição e minutagem no corpo pesquisável, originais referenciados no Drive, cursos no vínculo de produto. Não criar tipos separados por mídia.
+- **Assuntos** · Correção do levantamento inicial. supabase/migrations/20260930200100_pm_assuntos_em_todo_lote.sql:37 permite assuntos em qualquer lote e os impede no item. Testar primeiro a classificação no corpo da história e a busca existente. Testar um lote misto de dez temas em buscas públicas e internas. Se não distinguir duas histórias do mesmo lote ao filtrar por tema, estender o suporte individual com escopo controlado e sem mudar a herança dos criativos. Nunca atribuir todos os assuntos do lote a cada história.
+- **Exibição** · src/components/pm/pmDestinoDosDocs.ts:284 oferece o destino Publicar. Ele não prova a entrega em domínio próprio nem guarda sozinho o recorte publicado. Só acrescentar o mínimo que faltar para distinguir versão, destino, seleção, publicação efetiva e retirada. Conferir que nenhum dado privado saiu junto.
 
 ## 14. A objeção mais forte à forma, e a resposta
 
@@ -271,20 +334,32 @@ Eduardo, na conversa indicada no início, mensagem que começa com «o que for m
 3. «Se temos no nosso drive, entao ela é autorizada.» e «Se for um print a gente coloca preservando o nome da pessoa» — R10, R11 e R14. Substitui a exigência de prova e pedidos de autorização. Tratamento de prints só na cópia pública.
 4. «Receber relatos em privado pelo atendimento oficial, sem comentários públicos na estreia.» — R7. Sai o segundo nível de escopo.
 
-### Segunda rodada · entrada e publicação
+### Segunda rodada · respondida em 20/12/2026
 
-**5. Depois da varredura, como entram os novos materiais?** Recomendo **A** para não depender de todos lembrarem da pasta certa.
+Eduardo, mensagem «Quero a opcao 1, mas veja» e «pode ser a opcao 1. fiquei curioso se vc está usando nosso sistema de projetos». Substitui a tarefa «Revisar depoimentos da semana» e a ideia de triagem em lista própria.
 
-- **A** · A equipe pode usar uma pasta «Entrada de depoimentos». A rotina também detecta novidades nas pastas da escola e do Edu já cobertas no Drive. Exemplo, um vídeo salvo em «ECM / entrevistas» aparece na triagem sem precisar mover o arquivo. Pode haver candidatos para descartar.
-- **B** · Só processar a pasta de entrada. Menos triagem, mas o vídeo de ECM só entra se alguém o colocar ali ou criar um atalho.
+5. Entrada dedicada mais monitoramento das pastas da escola e do Edu já mapeadas. Pode sugerir melhoria de organização. R4.
+6. Conferir a seleção e publicar em lote. «reaproveitando o maximo possivel. somente criar campos nos docs se for necessario» e «nao existe tarefa revisar, mas sim aprovar, ela já é suficiente entende?» — R5, R9, R16 e R17. Usar o comando Aprovar na própria tarefa de entrega.
 
-**6. O que acontece depois que um lote é revisado?** Recomendo **A** para evitar uma segunda revisão de cada relato e manter controle sobre o que aparece.
+### Terceira rodada · respondida em 20/12/2026
 
-- **A** · A equipe confere a seleção proposta e publica o lote de uma vez, podendo desmarcar histórias. Exemplo, de 20 prontas, seleciona 17 e guarda 3 para uso interno.
-- **B** · Tudo que a equipe marcar como revisado já entra no site, salvo o que tiver sido marcado «Só interno». Menos um passo, com efeito público imediato ao revisar.
-- **C** · Só exibir histórias escolhidas uma a uma. Maior controle com mais trabalho para a equipe.
+7. Eduardo, resposta à pergunta de atribuição «Benício organiza e entrega. Raphael aprova na própria tarefa. Benício publica o lote aprovado.» Fica a opção com aprovador distinto no ato de organizar a seleção, sem nova tarefa de revisão ou segunda aprovação ao publicar. R18.
 
-A entrevista ainda não autoriza construção. Após fechar o escopo, revisar a proposta no Tribunal antes de pedir o sim.
+Complemento do dono «medo de como vc vai fazer isso, quero entender bem se vc nao vai fazer hardcode com essas coisas. sao skills? é o Rai que vai fazer?» R19 e seção 7. A atribuição pertence ao modelo da escola. O fluxo não depende de uma conversa. A leitura assistida e o envio ao site têm funções e permissões separadas.
+
+As decisões de produto estão registradas. Esta entrevista não cria tarefas, não comunica ninguém e não aprova construção. O sim ao nível 1 autoriza projetar, construir, configurar o fluxo no Raiz1 e entregar os sites conforme esse escopo. Não substitui a aprovação de conteúdo por Raphael nem a ação de publicação de Benício.
+
+## Revisão cruzada (20/12/2026)
+
+[Veredito do Tribunal](../tmp/tribunal/depoimentos-20261220-1043/VEREDITO.md) · Refutação padrão, dois críticos e juiz independente.
+
+- Originais somente para leitura, sem renomeação por título da ficha.
+- Isolamento de fontes privadas em relação ao índice geral de lotes e teste de acesso.
+- Uma experiência com vários arquivos ou uma gravação com várias experiências. Leitura paginada com retomada.
+- Prazos ajustados e liberação de PUBLICAR só para seleção aprovada. Provar o caso com zero selecionadas.
+- Quem publica responde pela retirada urgente, quem organiza responde pela chegada.
+- Teste de assuntos diferentes num mesmo lote antes de propor alteração em Docs.
+- Corrigida a premissa sobre lotes comuns. Já aceitam arquivos e o tipo cadastrado pela empresa.
 
 ## Anexos
 
