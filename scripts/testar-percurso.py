@@ -34,6 +34,13 @@ class Contrato(unittest.TestCase):
         with self.assertRaises(ValueError):
             montar(link, GTM_SCRIPT.replace(GTM_ID,'GTM-OUTRO123'))
 
+    def test_observador_sem_rota_so_na_entrada_do_proprio_funil(self):
+        html = montar(link).replace(", route='/exemplo'",'').replace(
+            "path===route", "location.pathname==='/'+slug||location.pathname==='/'+slug+'/'")
+        self.assertEqual(analisar('exemplo',html),{('exemplo',False)})
+        with self.assertRaises(ValueError):
+            analisar('exemplo/2',html)
+
     def test_bio_e_excecao(self):
         previa = _rastreamento_final(montar(link), 'exemplo_aprovacao')
         self.assertFalse(analisar('exemplo_aprovacao',previa))

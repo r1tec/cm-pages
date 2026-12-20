@@ -20,7 +20,7 @@ def diario(repo):
                         'cloudflare/page-test-gate/src'],check=True)
         subprocess.run(['tar','-xf',copia,'-C',tmp],check=True)
         return json.loads(subprocess.check_output(
-            ['node', Path(tmp)/'docs/percurso-mpg/diario.mjs', SITE['empresa']], timeout=200))
+            ['node', Path(tmp).resolve()/'docs/percurso-mpg/diario.mjs', SITE['empresa']], timeout=200))
 
 
 def rotas():
@@ -34,8 +34,6 @@ def rotas():
 
 def alvos(dados):
     for rota in rotas():
-        if rota in MAPA['sem_checkout'] and rota not in ('link','cfa'):
-            continue
         yield (rota, BASE+'/'+rota+'/',None,None)
         if rota in MAPA['espelhos']:
             yield (rota, EDU+'/'+rota+'/',None,None)

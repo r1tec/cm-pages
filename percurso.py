@@ -107,7 +107,14 @@ def analisar(rota, html):
     if html.count('track-page-journey') != 1 or len({s for s,_ in destinos}) != 1:
         raise ValueError('jornada ausente ou ambígua')
     slug = next(iter(destinos))[0]
-    if not any(f"slug='{slug}', route='/{rota}'" in s and 'track-page-journey' in s for s in pagina.scripts):
+    def corresponde(s):
+        if 'track-page-journey' not in s:
+            return False
+        # No primeiro observador, o único caminho possível era o do funil.
+        return (f"slug='{slug}', route='/{rota}'" in s or
+                (rota == slug and f"var slug='{slug}', journey=null" in s and
+                 "location.pathname==='/'+slug||location.pathname==='/'+slug+'/'" in s))
+    if not any(corresponde(s) for s in pagina.scripts):
         raise ValueError('jornada aponta para outro caminho ou funil')
     return destinos
 
