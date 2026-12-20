@@ -1,6 +1,8 @@
 # Depoimentos da Contém Magia e do Edu Parmeggiani
 
-**Entrevista concluída · 20/12/2026 · [Como funciona sem nomes fixos no código](#quem-faz-o-quê) · [Decisões](#16-entrevista)**
+**Proposta em avaliação · 20/12/2026** · [Abrir a simulação interativa](https://claude.ai/artifact/JZicCTX5d6Z64i1UqhuA9a#play-15dd8cd198dd) · [As oito respostas](DEPOIMENTOS-guia.md) · [Decisões](#16-entrevista)
+
+Na simulação, troque a primeira história de **Escola** para **Só interno**. A prévia da escola perde uma história e o acervo conserva todas. O restante desta receita mostra quem faz cada etapa na operação proposta.
 
 ## Receita de um depoimento, do Drive ao site
 
@@ -16,7 +18,7 @@ No computador, a pessoa do atendimento abre **Google Drive → Drives compartilh
 
 ### 2 · O sistema prepara a ficha e o trabalho de Benício
 
-**Novo** · A rotina do servidor encontra os arquivos no Drive. A IA ouve o vídeo, transcreve a fala, lê os prints e sugere que os quatro materiais contam a mesma história. Se houver dúvida, deixa para Benício conferir. Ele pode corrigir o agrupamento.
+**Novo** · Na chamada horária que já existe, o servidor consulta o que mudou nas pastas configuradas. A IA ouve o vídeo, transcreve a fala, lê os prints e sugere que os quatro materiais contam a mesma história. Se houver dúvida, deixa para Benício conferir. Ele pode corrigir o agrupamento.
 
 Em **Raiz1 → Projetos → Docs** fica o lote «Depoimentos · semana de 21/12». Dentro dele há uma ficha por experiência. Os arquivos originais continuam no Drive. Na ficha deste exemplo, Benício encontra estes dados.
 
@@ -35,8 +37,8 @@ O sistema usa o modelo **Lote de depoimentos** uma vez. O lote tem duas tarefas.
 
 1. Abre **Início → Meu trabalho**. Em **Hoje** ou **Próximas**, conforme o prazo, abre **ORGANIZAR · Depoimentos · semana de 21/12** e clica em **Iniciar**.
 2. No documento vinculado à tarefa, clica em **Abrir doc → Lote**. Abre a história pelo título. Em **Conteúdo**, compara a fala com o original, corrige título e resumo e espera **Salvo às…**. A correção fica em Docs. O arquivo do Drive mantém o nome.
-3. **Novo** · Na lista do lote, confere o que será exibido em **Escola**, **Edu** ou **Só interno**. Abre a prévia da história para ver exatamente qual texto, imagem ou trecho irá ao site. Se o print ainda mostra o nome, deixa o print fora da seleção até corrigir a cópia pública.
-4. **Novo** · Desmarca três histórias, confere **12 Escola · 5 Edu · 3 internas** e clica em **Salvar seleção**. Ao reabrir o lote, vê a mesma seleção. Nada foi publicado.
+3. **Novo** · Na lista do lote, usa a coluna **Exibição**, logo depois do título. Seleciona **Escola**, **Edu** ou **Só interno** em cada linha que precisar de ajuste. A caixa à esquerda continua reservada a ações em massa. Abre a prévia da história para ver exatamente qual texto, imagem ou trecho irá ao site. Se o print ainda mostra o nome, deixa o print fora da seleção até corrigir a cópia pública.
+4. **Novo** · Deixa três histórias em **Só interno**, confere **12 Escola · 5 Edu · 3 internas** e clica em **Salvar seleção**. Ao reabrir o lote, vê a mesma seleção. Nada foi publicado.
 5. Volta à tarefa e clica em **Entregar**. No comentário obrigatório, escreve «Separei 12 histórias para a escola e 5 para o Edu. Deixei 3 internas.» e confirma. A mesma tarefa passa para **Em aprovação**.
 
 ### 4 · Raphael aprova ou devolve
@@ -101,7 +103,7 @@ Origem no Orca, conversa `cbeaa143-365c-456e-88b8-46f193a1b770`, falas de 20/12 
 - R10 e R14 · A automação sugere, a equipe revisa e a ficha registra a origem. Não pedir novo consentimento no fluxo. Não confundir a declaração da escola com um comprovante individual.
 - R11 e R12 · Só sai a versão pública revisada. Retirar interrompe a distribuição. O histórico interno obedece ao alcance do pedido de exclusão.
 - R13 · Os filtros transitórios não criam páginas para o Google. A qualidade da leitura vale mais que a quantidade de endereços.
-- Proponho usar ORG para o acervo permanente e um modelo por empresa com duas tarefas habituais por lote. Conferência de entrada proposta às terças e sextas, publicação até o dia útil seguinte à aprovação. A divisão de responsabilidades foi definida pelo dono.
+- Proponho usar ORG para o acervo permanente e um modelo por empresa com duas tarefas habituais por lote. Detecção horária aproveitando o agendamento existente, conferência humana proposta às terças e sextas, publicação até o dia útil seguinte à aprovação. A divisão de responsabilidades foi definida pelo dono.
 
 ## 1. A ideia em uma frase
 
@@ -278,7 +280,7 @@ R15 (seu) Escolher a distribuição pelo valor para buscas e permitir ligações
 
 R16 (seu) Usar o cadastro, os modelos, tarefas, lotes e Docs atuais. Só aceitar um campo adicional se o teste com dados existentes demonstrar a necessidade e a especificação identificar o que falta.
 
-R17 (seu) Conferir a seleção antes de publicar em lote. Em 20 histórias, desmarcar 3 e publicar as outras 17. Nenhuma das 3 sai em arquivos, busca ou mapa. Uma nova tentativa não duplica nada.
+R17 (seu) Conferir a seleção antes de publicar em lote. Em 20 histórias, deixar 3 em Só interno e publicar as outras 17. Nenhuma das 3 sai em arquivos, busca ou mapa. Uma nova tentativa não duplica nada.
 
 R18 (seu) Benício organiza e entrega. Raphael aprova na própria tarefa. Benício publica o lote aprovado. Se Raphael pedir ajustes, a seleção não vai ao ar até a nova aprovação. A publicação da mesma seleção não pede uma segunda aprovação.
 
@@ -312,7 +314,7 @@ Mapear outros canais, ler mensagens no atendimento, importar do CRM, varrer rede
 
 | Nível | Resultado | Entregas e peças estimadas | Custo e limite |
 |---|---|---|---|
-| 1 · Acervo e páginas | R1–R19. Histórico do Drive, entrada contínua, busca, publicação e retirada nos dois destinos, link de atendimento. | 4 entregas. Estender Docs. 1 modelo público para dois domínios com lista e detalhe. 1 modelo configurado com tipos atuais, 2 rotinas a estender (entrada e envio), 0 novas telas internas ou tipos de tarefa previstos. Validar necessidade de persistência adicional para versões públicas antes de criar campos. | Sem nova assinatura proposta. Revisão, processamento e hospedagem a medir. Sem varredura de outros canais ou conversa pública. |
+| 1 · Acervo e páginas | R1–R19. Histórico do Drive, entrada contínua, busca, publicação e retirada nos dois destinos, link de atendimento. | 4 entregas. Estender Docs. 1 modelo público para dois domínios com lista e detalhe. 1 modelo configurado com tipos atuais, 2 rotinas a estender (entrada e envio), 0 novas telas internas ou tipos de tarefa previstos. Validar no piloto dois campos fora de Docs e uma tabela de publicação. Manter zero cron novo. | Sem nova assinatura proposta. Revisão, processamento e hospedagem a medir. Sem varredura de outros canais ou conversa pública. |
 
 **Custo de trabalhar o estoque.** Simulação para dimensionar, sem cotação. Em 30 histórias, se 10 vídeos tiverem 6 minutos e a checagem editorial consumir 5 minutos por história, serão 60 + 150 minutos, 3h30, além de localizar originais no Drive. Medir minutos e custo por formato antes de extrapolar.
 
@@ -379,6 +381,40 @@ Consulta direta em 20/12/2026. A [tarefa COLETAR do 10EDB](https://app.raiz1.com
 - **Assuntos** · Correção do levantamento inicial. supabase/migrations/20260930200100_pm_assuntos_em_todo_lote.sql:37 permite assuntos em qualquer lote e os impede no item. Testar primeiro a classificação no corpo da história e a busca existente. Testar um lote misto de dez temas em buscas públicas e internas. Se não distinguir duas histórias do mesmo lote ao filtrar por tema, estender o suporte individual com escopo controlado e sem mudar a herança dos criativos. Nunca atribuir todos os assuntos do lote a cada história.
 - **Exibição** · src/components/pm/pmDestinoDosDocs.ts:284 oferece o destino Publicar. Ele não prova a entrega em domínio próprio nem guarda sozinho o recorte publicado. Só acrescentar o mínimo que faltar para distinguir versão, destino, seleção, publicação efetiva e retirada. Conferir que nenhum dado privado saiu junto.
 
+### Proposta mínima para validar com os dados do piloto
+
+Base conferida novamente no Raiz1 em f6c99fa63. Uma conexão ativa de Drive na consulta, cinco modelos na escola, dois domínios, 25 textos na amostra e cinco anos ainda por contar. Começar com até 30 histórias. A proposta não é uma migração aprovada. Cada acréscimo depende de reproduzir a limitação no piloto e falhar a tentativa de reaproveitamento equivalente.
+
+**1 · Configuração.** candidato existente: pm_modelo_peca, src/integrations/supabase/types.ts:13192–13204 e src/components/pm/PmModeloEditor.tsx:110–123,554–559 — não serve porque o briefing é texto que se copia para a entrega e os itens são tarefas. Guardar ali um caminho solto, credencial ou permissão seria frágil. Mínimo proposto, um campo opcional `configuracao_acervo` no modelo, com referências validadas a projeto, pasta de entrada, raízes acompanhadas e destinos permitidos para a empresa. Reusar os vínculos do modelo para pessoas, aprovadores e dependências. Reusar `briefing` para as instruções editoriais livres. O leitor toma as instruções do modelo escolhido no servidor, nunca de uma instrução encontrada no material. Não criar um gerenciador de skills. O provedor de IA configurado por empresa já é consultado em supabase/functions/_shared/ai-provider.ts:260–287. Uma regra editorial de uma empresa não vira instrução global.
+
+**2 · Retomada.** candidato existente: pm_drive_config, src/integrations/supabase/types.ts:12850–12860 e supabase/functions/pm-drive-config/index.ts:138–161 — não serve porque guarda a conexão e as pastas principais, sem posição de leitura. Mínimo proposto, um campo de controle `estado_leitura_acervo` protegido contra edição pelo formulário e leitura indevida, com posição por escopo, versão das raízes e última execução concluída. Nenhuma credencial nele. Preservar o Drive da empresa. Não tornar uma pasta externa de terceiro uma nova conexão implícita. Confirmar acesso à origem e ao alvo de cada atalho. Se a conta técnica não alcançar uma fonte do Edu visível à equipe, registrar a lacuna e tratá-la com a identidade já autorizada para aquela fonte, sem alargar o acesso às demais empresas.
+
+- Reaproveitar a chamada horária de pm-drive-reconcile-diario em supabase/migrations/20260920240000_criativo_sem_arquivo_e_cadencias.sql:67–71. As 24 chamadas observadas em 24 horas comprovam o agendamento. Não comprovam processamento de nenhum depoimento. A conferência atual em supabase/functions/pm-drive-reconcile/index.ts:119–152,416–435 trabalha com itens conhecidos. Separar a descoberta da conferência de nomes e pastas, respeitar a simulação sem gravação e controlar o tempo de execução. Processar mídia fora da chamada horária. Não reativar a varredura removida de pm-drive-retentar, supabase/functions/pm-drive-sync/index.ts:645–668.
+- Tomar o marcador de mudanças antes da primeira listagem. Percorrer todas as páginas, inclusive pastas movidas para dentro do escopo. Consumir as alterações posteriores com changes.list, filtrando por empresa e raiz antes de guardar material. Não avançar enquanto a página não estiver registrada. Em interrupção, repetir sem duplicar. Em perda do marcador, reconciliar só o escopo afetado. Nada de varredura histórica por hora.
+- No inventário, guardar um registro restrito por trecho do levantamento em Docs com identificador do arquivo real, revisão, origem, situação e referências para história e intervalo. O controle de leitura guarda posições, nunca o catálogo todo. Processar em série por origem e conferir identidade na empresa antes de gravar. Atalho aponta para o original. Mesma revisão não volta à leitura. Outra revisão não substitui as decisões anteriores. Validar reinício no meio da página, reentrada simultânea e consulta entre lotes com os volumes encontrados. Se o custo ou a proteção falhar, rever a persistência com os números medidos antes de ampliar.
+
+**3 · Publicação.** candidato existente: pm_documento_marco e pm_documentos.publicado_em, supabase/migrations/20261004000300_pm_message_stage_guard.sql:407–431 e 20260922150000_pm_san_build10_cadastro_sem_buraco.sql:99–107 — não serve porque uma etapa de um documento e uma data não provam quais versões de vários itens foram incluídas, o domínio atendido nem o resultado de uma retirada parcial. A ativação de campanha em 20261004000700_pm_message_activation.sql:197–237 tem outro efeito. Mínimo proposto, uma tabela privada `pm_publicacao_documento` para os itens selecionados. Sem cópia completa de história ou nova tabela de tarefas.
+
+| Campos propostos | Necessidade demonstrável |
+|---|---|
+| app_company_id, documento_id, destino_id | Isolar empresas, localizar o site e retirar o conteúdo certo. Referências precisam pertencer à mesma empresa. |
+| versao_id, entrega_versao_id | Localizar a versão da ficha e a seleção fechada no lote ligadas à decisão da tarefa. A entrega guarda os recortes públicos e as referências a cópias de mídia conferidas. |
+| estado, url, atualizado_em, erro | Distinguir pendente, publicada, falha e retirada. Mostrar o endereço e a falha resumida, sem dados da aluna. Retentar só o necessário. |
+
+Usar como chave a combinação empresa, entrega, história e destino. Uma operação repetida para a mesma entrega deve devolver o resultado anterior. Impedir que uma entrega antiga republicada desfaça uma retirada. Só interno é uma escolha no documento, sem registro público. Uma publicação anterior continua identificável durante uma tentativa de atualização. O mecanismo de retirada prevalece e bloqueia novas tentativas antigas. O histórico de quem decidiu e quem publicou usa a tarefa e a auditoria já existentes.
+
+**Sem novas colunas em Docs.** candidato existente: pm_lote_arquivo.leitura, supabase/functions/_shared/pm-leitura-do-arquivo.ts:21–23, supabase/migrations/20260930160000_pm_leitura_no_sincronizar.sql:8–9 e 20260930200000_pm_apagar_item_mantem_arquivo.sql:84–95 — não serve porque a leitura aproveita os primeiros 30 segundos, tem limite de 4.000 caracteres e pode desaparecer ao desvincular o item. Reusar o corpo estruturado privado e pm_documento_versao, 20260725210000_pm_documentos_editor.sql:73–81 e 20261004000300_pm_message_stage_guard.sql:613–620. Usar versão marcada para a primeira extração e a entrega. Autosaves são podados após 30 dias em 20260801200000_pm_poda_autosaves.sql:23–25. Impedir que a edição normal ou nova leitura substitua o original. Versões acompanham a vida da ficha, sem promessa de retenção após exclusão do documento. A busca em 20261022112000_pm_doc_type_base_type.sql:250–256 usa texto atual. Testar uma frase aos 12 minutos e além de 4.000 caracteres, correção do excerto, fechamento e reabertura do lote.
+
+**Publicador comum.** candidato existente: domínio de venda e propriedade de busca, supabase/migrations/20261123190000_page_test.sql:17–20 e 20261020111405_seo_gsc_collection.sql:19–29 — não serve porque cada cadastro tem sua finalidade e não representa os dois destinos desta empresa. Reusar o servidor de páginas com configuração de destinos por empresa, vinculada ao projeto de envio já verificado. A referência do modelo seleciona apenas um destino dessa lista. Configuração técnica controlada no servidor, sem cadastro duplicado de DNS no Raiz1. Não aceitar endereço ou caminho livre da IA, da ficha ou do navegador. Verificar a permissão de publicação da identidade solicitante, supabase/functions/team-agent/index.ts:307–320,343–362. Estender o caminho oficial ./publicar.sh com página explícita e destino isolado. Não usar o domínio padrão na falta de configuração. Testar outra empresa com um site, outra com nenhum, acesso direto cruzado e tentativa de trocar destino após aprovação. Uma empresa sem destino não ganha tarefa de publicar sem conteúdo.
+
+### Referências para a simulação
+
+Guia STYLEGUIDE.md:401,510,537 e .claude/rules/styleguide-pm.md:13. Tema escuro Ardósia em index.html:82 e src/index.css:175–215,388–407. Referência real docs/pm-lote-mensagens/provas/fotos/preview-8080-lote-vazio.png. Em src/components/pm, pmLoteColunas.ts:85, PmLoteItens.tsx:1014, pmColunasDeDoc.tsx:247, pmConstants.ts:682–733 e PmTabelaTrabalho.tsx:2767. No lote de documentos manter seleção em massa, Etapa, Título, Tipo, Dono, Deadline e Link. Inserir apenas Exibição após Título para este uso. A ficha, a prévia, a publicação e a configuração estendem as áreas existentes. Os controles para trocar de pessoa e reiniciar pertencem só à simulação.
+
+Prova no Orca em 20/12/2026, [fotos e roteiro](DEPOIMENTOS-guia.md). Comparei lado a lado a aba real com a simulação em Ardósia escuro. Corrigi o fundo, as larguras, o posicionamento dos controles e a ficha que cortava no painel mais estreito. As 19 declarações do tema no canvas batem com as do pacote gerado do Raiz1. As capturas do Orca têm perfil de cor incorporado e pequenas diferenças de arredondamento em relação à referência. A 1.440 px, os primeiros títulos e as três opções cabem. No painel de 1.081 px a tabela conserva a largura com rolagem lateral e os títulos longos ficam abreviados até abrir a ficha. Os comentários começam recolhidos. A barra de simulação fica acima do lote.
+
+Com 20 histórias fictícias, trocar Escola por Só interno resultou em 11, 5 e 4. No ciclo de 17 selecionadas, retirar a mídia da primeira ficha deixou só o texto na prévia da escola. Entregar encaminhou ORGANIZAR ao aprovador. Conferi as abas de 12 e 5, simulei Aprovar, Publicar 17 histórias e o retorno com três internas. Também exercitei a devolução com motivo, nova entrega e reinício na lógica da simulação. Esses testes não demonstram persistência, permissões ou integração com o Drive. Nenhum envio real.
+
 ## 14. A objeção mais forte à forma, e a resposta
 
 Depois de cinco anos, o perigo é criar uma ficha perfeita que ninguém preenche. O atendimento faz um gesto e segue trabalhando. Curadoria resolve em lote. Se no piloto for preciso escolher oito campos ao chegar um print, simplificar a entrada. Se a pessoa precisar saber o nome do arquivo para achar uma boa história, refazer a classificação.
@@ -414,6 +450,10 @@ Eduardo, mensagem «Quero a opcao 1, mas veja» e «pode ser a opcao 1. fiquei c
 7. Eduardo, resposta à pergunta de atribuição «Benício organiza e entrega. Raphael aprova na própria tarefa. Benício publica o lote aprovado.» Fica a opção com aprovador distinto no ato de organizar a seleção, sem nova tarefa de revisão ou segunda aprovação ao publicar. R18.
 
 Complemento do dono «medo de como vc vai fazer isso, quero entender bem se vc nao vai fazer hardcode com essas coisas. sao skills? é o Rai que vai fazer?» R19 e seção 7. A atribuição pertence ao modelo da escola. O fluxo não depende de uma conversa. A leitura assistida e o envio ao site têm funções e permissões separadas.
+
+### Quarta rodada · dúvidas de 20/12/2026
+
+Eduardo perguntou pela rotina sem novo cron, guarda da transcrição, tarefa humana, simulação de Exibição, publicação por empresa, inventário inicial, necessidade de campos e skill em texto. [Respostas e roteiro do teste](DEPOIMENTOS-guia.md). A seção 13 registra o que ainda depende de prova. A revisão cruzada abaixo corresponde à proposta anterior à simulação.
 
 As decisões de produto estão registradas. Esta entrevista não cria tarefas, não comunica ninguém e não aprova construção. O sim ao nível 1 autoriza projetar, construir, configurar o fluxo no Raiz1 e entregar os sites conforme esse escopo. Não substitui a aprovação de conteúdo por Raphael nem a ação de publicação de Benício.
 
