@@ -1,5 +1,7 @@
 # Depoimentos da Contém Magia e do Edu Parmeggiani
 
+> **Arquivado em 20/12/2026.** Para consultar a proposta atual, abra o [plano 2.0](../../BRIEF-depoimentos-2.0.md). O texto abaixo é o registro histórico.
+
 **Proposta em avaliação · 20/12/2026** · [Abrir a simulação interativa](https://claude.ai/artifact/JZicCTX5d6Z64i1UqhuA9a#play-15dd8cd198dd) · [As oito respostas](DEPOIMENTOS-guia.md) · [Decisões](#16-entrevista)
 
 Na simulação, troque a primeira história de **Escola** para **Só interno**. A prévia da escola perde uma história e o acervo conserva todas. O restante desta receita mostra quem faz cada etapa na operação proposta.
@@ -459,7 +461,7 @@ As decisões de produto estão registradas. Esta entrevista não cria tarefas, n
 
 ## Revisão cruzada (20/12/2026)
 
-[Veredito do Tribunal](../tmp/tribunal/depoimentos-20261220-1043/VEREDITO.md) · Refutação padrão, dois críticos e juiz independente.
+[Veredito do Tribunal](../../../tmp/tribunal/depoimentos-20261220-1043/VEREDITO.md) · Refutação padrão, dois críticos e juiz independente.
 
 - Originais somente para leitura, sem renomeação por título da ficha.
 - Isolamento de fontes privadas em relação ao índice geral de lotes e teste de acesso.

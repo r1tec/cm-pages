@@ -1,5 +1,7 @@
 # Avaliações da Escola Contém Magia
 
+> **Arquivado em 20/12/2026.** Para consultar a proposta atual, abra o [plano 2.0](../../BRIEF-depoimentos-2.0.md). O texto abaixo é o registro histórico.
+
 Proposta para aprovação • 20/12/2026 • [Reel de referência, 0:39 a 1:09](https://www.instagram.com/reel/DhD4RPNhGD5/)
 
 Quem pesquisa “Contém Magia é confiável?” deve conseguir ler o que alunas viveram, ouvir suas palavras e conferir a origem. O endereço recomendado é **contemmagiaavaliacoes.com.br**, disponível na consulta ao Registro.br em 20/12. Reservar com DNS padrão.

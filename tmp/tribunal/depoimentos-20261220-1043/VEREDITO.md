@@ -1,6 +1,6 @@
 # Veredito · Depoimentos · 20/12/2026
 
-Revisão do [brief](../../../docs/BRIEF-depoimentos.md) antes de construir. Três riscos altos evitáveis e três médios exigiram ajuste. Uma hipótese rejeitada, uma ressalva informativa e uma prova reforçada. Sem incidente constatado. Revisão documental, sem novas ações em produção.
+Revisão do [brief](../../../docs/arquivo/depoimentos-1.0/BRIEF-depoimentos.md) antes de construir. Três riscos altos evitáveis e três médios exigiram ajuste. Uma hipótese rejeitada, uma ressalva informativa e uma prova reforçada. Sem incidente constatado. Revisão documental, sem novas ações em produção.
 
 ## O que muda
 

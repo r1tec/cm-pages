@@ -1,5 +1,7 @@
 # Depoimentos · oito respostas antes de construir
 
+> **Arquivado em 20/12/2026.** Para consultar a proposta atual, abra o [plano 2.0](../../BRIEF-depoimentos-2.0.md). O texto abaixo é o registro histórico.
+
 [Abrir a simulação interativa](https://claude.ai/artifact/JZicCTX5d6Z64i1UqhuA9a#play-15dd8cd198dd) · [Receita completa e plano](BRIEF-depoimentos.md) · Proposta de 20/12/2026
 
 **Para testar em um minuto**, abra a simulação, clique em Escola ao lado do primeiro título e troque para Só interno. Confira que a lista ainda tem 20 histórias. Só 16 vão para os sites. Clique em Reiniciar e siga o item 4 para simular a entrega e a aprovação.
