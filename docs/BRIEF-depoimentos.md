@@ -1,39 +1,37 @@
 # Depoimentos da Contém Magia e do Edu Parmeggiani
 
-**Entrevista 1 · 20/12/2026 · [Ir às quatro decisões](#16-pendências)**
+**Entrevista · 20/12/2026 · [Decisões e segunda rodada](#16-entrevista)**
 
-| Decisão | A · minha recomendação | B · alternativa |
-|---|---|---|
-| 1. Onde a visitante lê? | Dois sites com focos próprios, sem repetir histórias inteiras | Um site com seção do Edu |
-| 2. Onde procurar os relatos antigos? | Incluir conversas profissionais e grupos da escola com acesso autorizado | Ler apenas mensagens já separadas pela equipe |
-| 3. O que fazer sem autorização comprovada? | Preparar pedidos individuais para a equipe priorizar | Manter interno sem pedir autorização |
-| 4. Como a visitante participa? | Enviar seu relato em privado ao atendimento | Também comentar publicamente após moderação |
+| Decisão do dono | Efeito na operação |
+|---|---|
+| Priorizar SEO e permitir links entre os dois sites | Um endereço principal por história. A escola trata dos cursos e da experiência da aluna. Edu trata de como ensina. Quando o conteúdo for complementar, um aponta para o outro. |
+| Começar só pelo Google Drive | Cobrir os materiais da escola e do Edu disponíveis no Drive. Nenhuma outra fonte será mapeada nesta etapa. |
+| Tratar os depoimentos do Drive como autorizados pela escola | Nem pedido individual nem tarefa de comprovação. Manter o original e preservar a identidade nos prints da versão pública. A autorização informada pela escola e a escolha de exibir são decisões distintas. |
+| Receber relatos pelo atendimento oficial | «Contar minha experiência» abre o atendimento em privado. Não haverá comentário público na estreia. |
 
-Uma resposta como «1A, 2B, 3A, 4A» define as preferências da entrevista. Os exemplos e efeitos de cada escolha estão na seção 16.
+**Uma ficha por experiência, um lote para organizar o trabalho.** Quem recebe o depoimento salva no Drive. A equipe encontra a história depois, mesmo sem lembrar a aluna, a data ou a campanha. A visitante pode procurar uma experiência parecida com a sua.
 
-**Minha recomendação é que a equipe guarde histórias e saiba quais pode usar.** Quando chegar um áudio, quem atende precisa fazer uma única coisa, marcar «Guardar como depoimento». A equipe de conteúdo encontra a história depois, mesmo sem lembrar o nome da aluna, a data ou a campanha. Quem visita o site pode procurar uma experiência parecida com a sua.
-
-**A unidade é uma experiência.** A mesma aluna pode ter duas experiências diferentes. Um depoimento com vídeo original, áudio, três cortes e um print continua sendo uma história com seis materiais se todos documentam aquele mesmo episódio. Um vídeo de uma roda de alunas pode originar várias histórias, cada uma com seu trecho e sua permissão.
+**A unidade é uma experiência.** A mesma aluna pode ter duas experiências diferentes. Um depoimento com vídeo original, áudio, três cortes e um print continua sendo uma história com seis materiais se todos documentam aquele mesmo episódio. Um vídeo de uma roda de alunas pode originar várias histórias, cada uma com seu trecho e seu contexto.
 
 | Quando alguém pergunta… | A resposta está em… |
 |---|---|
 | O que falta fazer esta semana? | Lote de trabalho com responsável e pendências |
 | O que temos sobre o medo de começar? | Busca nas histórias por situação, título, assunto e fala |
-| Qual trecho usar na divulgação de um curso? | História com trecho, minuto, produto e permissão para aquele uso |
+| Qual trecho usar na divulgação de um curso? | História com trecho, minuto, produto e usos anteriores |
 | Onde está o original? | Fonte e arquivos ligados à história |
 | O que a visitante consegue ler? | Versões liberadas para cada destino |
 
-**Começar por aqui.** Fazer o mapa de todas as fontes, testar 30 histórias variadas e usar o mesmo conjunto para desenhar a leitura pública em paralelo. Ajustar a organização antes de percorrer os cinco anos. O piloto serve para aprender e medir. A entrega inclui fechar o inventário e tratar o restante.
+**Primeiro passo depois da aprovação.** Fazer o inventário no Drive, testar 30 histórias variadas e usar o mesmo conjunto para desenhar a leitura pública em paralelo. Ajustar a organização antes de percorrer o restante dos cinco anos. O piloto serve para aprender e medir. O compromisso é fechar o inventário do Drive.
 
 Origem no Orca, conversa `cbeaa143-365c-456e-88b8-46f193a1b770`, falas de 20/12 «perfeito agora que já temos o dominio», «QUAL A MELHOR FORMA DE ORGANIZAR ISSO» e «benchmarkin rapido». [Reel](https://www.instagram.com/reel/DhD4RPNhGD5/) aos 39–69 segundos. Esta proposta substitui o limite inicial de 12 avaliações e 3 vídeos do [plano anterior](PLANO-AVALIACOES.md). Nenhuma publicação ou mudança no Raiz1 nesta fase.
 
 ## 0. Regras de negócio que assumi
 
 - R8 e R9 · Uma história por experiência, com versões, fontes e usos ligados. Um lote distribui trabalho e pode ser encerrado sem afetar a busca.
-- R10 · A automação sugere e o responsável editorial confere a fidelidade. Captar ou transcrever não concede permissão.
+- R10 e R14 · A automação sugere, a equipe revisa e a ficha registra a origem. Não pedir novo consentimento no fluxo. Não confundir a declaração da escola com um comprovante individual.
 - R11 e R12 · Só sai a versão pública revisada. Retirar interrompe a distribuição. O histórico interno obedece ao alcance do pedido de exclusão.
 - R13 · Os filtros transitórios não criam páginas para o Google. A qualidade da leitura vale mais que a quantidade de endereços.
-- As quatro escolhas em aberto estão na seção 16. Recomendações ainda não são decisões do dono.
+- A rotina de entrada e a seleção pública em lote estão na segunda rodada da seção 16.
 
 ## 1. A ideia em uma frase
 
@@ -41,7 +39,7 @@ Organizar evidências de experiências desde a chegada até cada reutilização,
 
 ## 2. O que já existe no sistema
 
-Levantamento de 20/12, Raiz1 main `ce5f3ff74`, consultas agregadas de leitura em produção, amostra do Drive e arquivos do cm-pages. [Inventários automáticos anexos](#anexos). Os números abaixo se sobrepõem.
+Levantamento de 20/12, Raiz1 main `ce5f3ff74`, consultas agregadas de leitura em produção, amostra do Drive e arquivos do cm-pages. [Inventários automáticos anexos](#anexos). Os números abaixo se sobrepõem. O levantamento anterior fora do Drive aparece aqui apenas como referência de capacidade. Não haverá nova varredura, importação ou conciliação de outras fontes nesta fase.
 
 | Onde | Observação | Consequência |
 |---|---|---|
@@ -54,7 +52,7 @@ Levantamento de 20/12, Raiz1 main `ce5f3ff74`, consultas agregadas de leitura em
 | Organização anterior | «Planejamento Depoimentos dos Alunos», ECM, 13 tarefas de entrega e 4 versões. Sem arquivos indexados ou URLs nas versões consultadas. | Retomar a trilha das entregas. O documento de planejamento não comprova o destino dos arquivos. |
 | Moderação | Academy pausada em 19/12. A regra antiga das aulas mostrava à autora o próprio texto mesmo recusado. Na comunidade, a regra era diferente. Webinários têm 17 pendências e 1 aprovado na CM. | Aproveitar a regra de aula e a experiência da fila. Não reativar a Academy nem importar discussões privadas. |
 
-**O que falta contar.** Arquivos que ninguém chamou de depoimento, trechos em aulas e lives, duplicatas entre ferramentas, permissões, históricos incompletos e material que só existe em canais pessoais. Não há contagem confiável de histórias únicas ainda.
+**Recorte da etapa.** A raiz do Drive compartilhado Contém Magia tem 24 itens na consulta de 20/12, incluindo _produtos, _conteúdo, _comercial e _projeto mkt. O acervo também pode ter material em arquivos do Edu e pastas compartilhadas no Drive. A conta dá acesso a outros negócios. Restringir a busca aos materiais da escola e do professor. Os 25 textos acima são uma amostra. Faltam contar histórias, arquivos sem nome descritivo, duplicatas, lacunas de acesso e trechos em gravações.
 
 ## 3. Como o mercado resolve
 
@@ -63,8 +61,8 @@ Levantamento de 20/12, Raiz1 main `ce5f3ff74`, consultas agregadas de leitura em
 | [Alura](https://www.alura.com.br/depoimentos) | Separa por área e resume a trajetória antes do vídeo. Para nós, oferecer também a entrada por dúvida de quem ainda desconhece os cursos. |
 | [Codecademy](https://www.codecademy.com/resources/blog/?p=6824) | O título conta a mudança e a entrevista mostra como a pessoa encontrou tempo. Usar cenas concretas em vez de «Depoimento 34». |
 | [Shopify](https://www.shopify.com/case-studies) | Busca, filtros, contagem e acesso ao caso completo. Mostrar primeiro os filtros úteis à visitante. |
-| [Senja](https://support.senja.io/how-to-search-filter-and-sort-testimonials-kmwn2) e [consentimento](https://support.senja.io/how-to-collect-consent-to-use-testimonials-6yx6m) | Tratar assuntos, origem e permissão como decisões separadas. No histórico importado, ausência de autorização fica explícita. |
-| [Testimonial](https://testimonial.to/guide/articles/add-to-wall-of-love) | Um gesto inclui ou remove o relato do mural. Aplicar depois de conferir a versão autorizada. |
+| [Senja](https://support.senja.io/how-to-search-filter-and-sort-testimonials-kmwn2) | Separar origem, assunto e situação editorial. A escola já definiu a regra para o Drive. |
+| [Testimonial](https://testimonial.to/guide/articles/add-to-wall-of-love) | Um gesto inclui ou remove o relato do mural. Aplicar depois de conferir a versão pública. |
 
 **A melhor ideia para a escola** é fazer a pergunta da visitante virar uma porta de entrada. Exemplo ilustrativo, «Quero aprender, mas tenho medo de fazer errado». Essa busca precisa achar uma fala sobre insegurança mesmo que a aluna nunca tenha dito “medo”. Começar com termos equivalentes revisados pela equipe e busca no texto. Medir falhas antes de contratar outra busca.
 
@@ -77,7 +75,7 @@ Capacidade: organizar, localizar e liberar conteúdo por finalidade. Palavra do 
 | (dono) Acervo | Chegou material de uma empresa | Vincular ou abrir história, inclusive sem produto | 1 |
 | (dono) Divulgação | Equipe pesquisa por produto ou escola | Encontrar trecho e origem, ver onde pode usar | 1 |
 | (dono) Site | Editor libera uma versão em um destino | Atualizar página, busca e mapa do site | 1 |
-| (proposta) Participação | Leitora envia comentário | Revisar antes de expor a terceiros | 2 |
+| (dono) Participação | Visitante toca em «Contar minha experiência» | Abrir o atendimento oficial em privado. A equipe salva no Drive o relato recebido. | 1 |
 
 | Dado | Dono e variação | Obrigatoriedade |
 |---|---|---|
@@ -85,15 +83,14 @@ Capacidade: organizar, localizar e liberar conteúdo por finalidade. Palavra do 
 | (dono) Título, resumo e assuntos | História. Uma categoria principal e até três assuntos sugeridos inicialmente. | Exigidos na revisão. |
 | (proposta) Situação inicial, experiência e mudança relatada | História. Cada afirmação volta ao trecho original. | Só quando a pessoa contou. |
 | (dono) Produto e escola | Vínculo da história. Separar «curso que fez» de «serve para divulgar». | Vários usos possíveis. «A confirmar» é diferente de «Escola toda». |
-| (proposta) Autorização, comprovante, restrições, validade e retirada | Pessoa, material, finalidade e canal. Texto, nome, voz e imagem avaliados separadamente. | Sem prova suficiente, uso externo bloqueado. |
+| (dono) Autorização informada pela escola para o acervo do Drive | Regra da Contém Magia para este projeto, vinculada à origem. Se houver restrição ou retirada expressa, respeitá-la. | Sem comprovante individual obrigatório nem solicitação de contato. |
 | (proposta) Versão exibida, destino, endereço e estado | Publicação da história, por domínio. | Só se houver publicação. |
-| (proposta) Autor, visibilidade e decisão | Comentário de um destino, separado do estoque. | Nível 2. |
 
 **Teste das três linhas.** Escola • experiência de aula • destino Contém Magia. Professor • didática • destino Edu. Outra empresa • atendimento • destino próprio. Mudar os nomes, responsáveis, cursos e domínios na configuração da empresa. Nenhum compartilhamento automático.
 
 ## 5. Pessoa e momento
 
-Caso real anonimizado. Um dos textos do Drive relata uma parceria com Edu. A revisão procura a gravação e o contexto. O registro entra como parceria, sem atribuir curso ou condição de aluna. Mesmo que interesse à página do professor, fica interno enquanto o uso não estiver comprovado. Se surgir um corte dessa gravação num anúncio, a equipe o associa à mesma origem.
+Caso real anonimizado. Um dos textos do Drive relata uma parceria com Edu. Procurar a gravação no próprio Drive. A ficha entra como parceria, sem atribuir curso ou condição de aluna. Pode ser relevante para o professor, mas não deve aparecer como avaliação de curso. Se outro arquivo do Drive contiver um corte dessa gravação, a equipe o associa à mesma história.
 
 ## 6. Jeito atual e o custo de não fazer
 
@@ -105,15 +102,15 @@ Hoje é possível achar a campanha e perder a história. Nos 61 registros encont
 
 | Momento | Quem faz | O que acontece depois |
 |---|---|---|
-| Chega uma mensagem, print, áudio ou link | Atendimento, social ou professor | «Guardar como depoimento» no atendimento. Para conteúdo de fora, enviar à pasta única de entrada no Drive ou colar o link em Docs. Preservar contexto, sem copiar conversa inteira. |
-| Entra um arquivo na pasta acompanhada ou um item é marcado | Automação | Registrar origem uma vez, conferir duplicatas e devolver «Recebido» ou «Já está no acervo». Link temporário pede cópia autorizada. Falha aparece em «Precisa de atenção». |
+| A visitante escolhe «Contar minha experiência» | Atendimento oficial | Receber em privado. Se for depoimento, a equipe salva o material no Drive, sem copiar a conversa inteira. Não integrar o histórico do atendimento nesta etapa. |
+| Chega um arquivo ao Drive | Automação | Registrar a origem uma vez, conferir duplicatas e devolver «Recebido» ou «Já está no acervo». Falha aparece em «Precisa de atenção». |
 | Começa a triagem | Curadoria de conteúdo | Separar experiência, pedido de suporte, propaganda, duplicata e material sem contexto. Não desviar reclamações do atendimento. Identificar aluna, ex-aluna, parceiro ou desconhecido quando comprovável. |
 | Há conteúdo novo | Equipe de leitura assistida | Extrair texto dos prints, transcrever integralmente áudio e vídeo com tempos, observar textos e cenas que mudam o sentido. Distinguir entrevistador, professora e aluna. Propor título, resumo, assuntos e trecho curto. |
-| Fecha o lote | Curador titular, com substituto | Comparar com o original, revisar trechos, nomes e ressalvas. Confirmar produto e permissão. Marcar «Só interno», «Falta autorização» ou «Liberado para…». |
-| Há uso permitido | Editor | Escolher versão e destino, conferir prévia e marcar «Exibir». Guardar onde saiu. Um anúncio novo segue o fluxo de Criativos e aponta para a história. |
+| Fecha o lote | Curador titular, com substituto | Comparar com o original, revisar trechos, nomes e ressalvas. Confirmar produto. Classificar «Só interno» ou «Pronto para exibir». Nenhuma etapa de coleta de autorização. |
+| Há uma versão pronta | Editor | Conferir destino e prévia, escolher o que exibir ou retirar. Guardar onde saiu. Um anúncio novo segue o fluxo de Criativos e aponta para a história. |
 | Alguém pede retirada | Atendimento e editor | Suspender imediatamente os usos afetados, localizar cópias e avisar os responsáveis. Confirmar retirada em cada destino. |
 
-**Quando cria tarefa.** Uma tarefa «Revisar depoimentos da semana» ao entrar o primeiro item pendente, associada ao lote. Mostrar itens e exceções na mesma tarefa. Sem entrada, sem tarefa. Só criar outra quando outra pessoa precisa agir, por exemplo «Recuperar o original» ou «Conferir autorização», sem duplicar a pendência. Retirada é urgente, independente do lote. A tarefa fecha com cada item resolvido ou com pendência atribuída e prazo. Revisar a fila duas vezes por semana e conferir fontes esquecidas mensalmente.
+**Quando cria tarefa.** Uma tarefa «Revisar depoimentos da semana» ao entrar o primeiro item pendente, associada ao lote. Mostrar itens e exceções na mesma tarefa. Sem entrada, sem tarefa. Só criar outra quando outra pessoa precisa agir, por exemplo «Recuperar o original» ou «Corrigir áudio sem som», sem duplicar a pendência. Retirada é urgente, independente do lote. A tarefa fecha com cada item resolvido ou com pendência atribuída e prazo. Revisar a fila duas vezes por semana e conferir fontes esquecidas mensalmente.
 
 **Lote histórico** por fonte e período, por exemplo «ECM · entrevistas · 2024 · 01». **Lote corrente** por semana de entrada. Classificar uma vez, encontrar de muitos jeitos. Só o responsável pelo vocabulário cria um assunto novo depois de verificar se outro já cobre o caso.
 
@@ -127,26 +124,26 @@ Exemplo inventado para explicar a organização, nunca para publicação.
 > Curso citado · A confirmar  |  Uso sugerido · Escola toda
 > Origem · Entrevista em vídeo  |  Trecho · 02:14–02:48
 > Resumo editorial · A aluna descreve a dúvida que a impedia de começar e como repetiu a primeira atividade.
-> Texto autorizado para o site da escola · Sim  |  Voz, imagem e anúncios · Não
-> Exibir na escola · Desligado  |  Exibir no Edu · Indisponível
+> Origem · Drive da Contém Magia  |  Situação · Revisada<br>
+> Destino principal · Escola  |  Exibir · Desligado  |  Edu · Link relacionado se aplicável
 
-Começar com cinco categorias públicas a validar nos relatos reais. «Primeiros passos», «Como são as aulas», «Apoio e comunidade», «Prática no dia a dia» e «Experiências depois do curso». Internamente, buscar também por origem, ano, formato, pessoa autorizada, produto, permissão, material faltante e uso anterior. Se alguém pesquisar «iniciante», «começar do zero» também entra. Sem resultado, mostrar opção de remover filtros, sem inventar equivalências.
+Começar com cinco categorias públicas a validar nos relatos reais. «Primeiros passos», «Como são as aulas», «Apoio e comunidade», «Prática no dia a dia» e «Experiências depois do curso». Internamente, buscar também por origem, ano, formato, produto, destino de exibição, material faltante e uso anterior. Se alguém pesquisar «iniciante», «começar do zero» também entra. Sem resultado, mostrar opção de remover filtros, sem inventar equivalências.
 
 ### O que a visitante vê
 
 | Lugar | Exemplo literal, sujeito à entrevista |
 |---|---|
-| Escola | «Avaliações da Escola Contém Magia» · «Histórias selecionadas pela equipe da escola, com autorização de quem contou.» |
+| Escola | «Avaliações da Escola Contém Magia» · «Histórias selecionadas pela equipe da escola.» |
 | Edu | «Como é aprender com Edu Parmeggiani?» · «Experiências com as aulas e a didática do professor.» Relação com a escola explícita. |
 | Busca | «Qual é a sua dúvida?» · «Ex.: consigo começar sem experiência?» · «Assunto», «Curso», «Formato», «Limpar filtros». |
-| Resultado | «Como ela começou a praticar mesmo com medo de errar» · «Ler a história». Exibir «Ouvir» ou «Assistir» só com mídia autorizada. |
+| Resultado | «Como ela começou a praticar mesmo com medo de errar» · «Ler a história». Exibir «Ouvir» ou «Assistir» só com mídia selecionada para o site. |
 | História | «Resumo da equipe» separado de «Nas palavras da aluna». Origem e data quando disponíveis, «Ver transcrição», «Mais histórias sobre este assunto», «Pedir correção ou retirada», «Contar minha experiência» pelo atendimento oficial. |
 | Vazio | «Não encontramos relatos com esses filtros. Ver todos os assuntos.» |
-| Participação opcional | «Comentar esta história» · «A equipe revisa antes de publicar. Você pode acompanhar seu comentário em privado.» |
+| Participação | «Contar minha experiência» · «Seu relato vai para a equipe em uma conversa privada.» |
 
 ## 8. Regras que valem sempre
 
-R1 (seu) Inventariar o histórico inteiro. Para cada fonte e período, mostrar o que entrou, o que se repetiu, o que não é relato, o que falta acessar e a quem cabe resolver.
+R1 (seu) Inventariar todos os depoimentos da escola e do Edu encontrados no Google Drive. Por pasta e período, mostrar o que entrou, repetições, descartes e acessos pendentes. Não mapear outras fontes agora.
 
 R2 (seu) Organizar em lotes, ler vídeo, áudio, texto e print. Abrir a ficha e localizar a fala ou imagem que fundamenta título, transcrição, resumo e assunto.
 
@@ -158,13 +155,13 @@ R5 (seu) A página é uma extensão do estoque. Ligar e desligar visibilidade po
 
 R6 (seu) Proporcionar leitura leve, pesquisável e descoberta pelo Google nos dois domínios. Conferir os conteúdos públicos individualmente e medir o que foi indexado.
 
-R7 (seu) Avaliar comentários moderados e visão privada da autora. Se incluídos, testar com autora, desconhecida e moderador, inclusive após recusa.
+R7 (seu) «Contar minha experiência» abre o atendimento oficial privado. Verificar nos dois sites a ausência de postagem automática, formulário de comentário público e fila de moderação.
 
 R8 (assumido) Uma experiência aceita vários formatos e usos. Nova sincronização não duplica ficha ou tarefa. União de histórias diferentes pode ser desfeita.
 
 R9 (assumido) Uma tarefa por lote com trabalho real. Cada exceção tem dono e prazo. A busca não depende do lote continuar aberto.
 
-R10 (assumido) Automatizar a preparação. Revisar a fidelidade e a autorização antes de liberar. Clipe sem contexto, permissão duvidosa e dados sensíveis ficam restritos.
+R10 (assumido) Automatizar a preparação e conferir fidelidade, contexto, destino e privacidade da versão apresentada ao público. Nenhum comprovante individual obrigatório.
 
 R11 (assumido) Só a versão liberada chega ao site, inclusive arquivos, busca, miniaturas, legendas, metadados e mapas. Alterar texto ou mídia exige nova revisão da versão.
 
@@ -172,11 +169,15 @@ R12 (assumido) Ao retirar, bloquear também endereço direto e arquivos público
 
 R13 (assumido) Cada história publicável tem um endereço principal ou integra uma seleção temática coerente, com link para o trecho. Não gerar páginas vazias por filtro.
 
+R14 (seu) Tratar o depoimento existente no Drive da escola como autorizado pela escola para o projeto. Nenhum bloqueio por falta de comprovante, tarefa ou contato para pedir autorização. Em prints, preservar a identidade na versão pública e manter a fonte interna intacta.
+
+R15 (seu) Escolher a distribuição pelo valor para buscas e permitir ligações entre domínios. Uma visitante consegue ir do relato sobre o curso ao conteúdo complementar sobre a didática do Edu e voltar ao contexto da escola.
+
 ## 9. Casos de borda
 
 - Um corte pode omitir uma ressalva. Conferir o antes e depois. Trecho ilegível recebe «[inaudível]» ou «[ilegível]». Uma fala jamais é completada pela IA.
-- Um print inclui telefone, avatar ou outra pessoa. Preparar cópia pública limpa, conferir também o texto extraído e manter o original privado. Nome abreviado não basta se o relato identifica alguém.
-- Relato sobre fé, saúde, menor ou terceiro identificável exige revisão específica. Não transformar experiência pessoal em promessa. Autorização para anúncio antigo não se estende ao novo site.
+- Print com nome, avatar, telefone ou terceiro. Preparar uma cópia com esses dados ocultos e aplicar o mesmo cuidado ao texto pesquisável. Não editar o original. Não atrasar o inventário por esse tratamento de exibição.
+- Evitar identificar terceiros e expor detalhes pessoais sem relação com a experiência. Não transformar uma fala sobre saúde ou fé em promessa. Se o próprio material trouxer uma recusa explícita de divulgação, mantê-lo interno.
 - Duas alunas dizem algo parecido. Similaridade sugere, a equipe confirma. Arquivo renomeado ou repetido em outra pasta mantém as origens. Link quebrado entra na fila. Reprocessar preserva correções humanas.
 - Curso antigo ou desconhecido continua pesquisável internamente. Não associar a um produto atual só pela semelhança do nome.
 - Falha de atualização mantém a última versão válida, exceto retirada, que exige bloqueio imediato e conferência de acesso. O resultado em buscadores externos pode demorar a desaparecer.
@@ -187,24 +188,23 @@ Cada empresa controla seu acervo, permissões e destinos. Administrador indica e
 
 **Comentários.** O [plugin de comentários do Facebook](https://support.edirectory.com/article/57-how-to-configure-facebook-comments-on-your-edirectory-website) foi encerrado em 10/02/2026. A [Meta](https://developers.facebook.com/docs/plugins/) mantém incorporações de conteúdo. O [Instagram oEmbed](https://developers.facebook.com/docs/graph-api/reference/instagram-oembed/) exibe uma publicação. Isso não fornece a fila de comentários independente que a escola quer.
 
-Se houver comentários, começar só com texto, uma conversa por história, sem anexos ou respostas encadeadas. Autora identificada por acesso privado verificado, sem CPF público. «Em análise · só você e a equipe veem», «Publicado» ou «Não publicado · só você e a equipe veem». Esses estados privados ficam fora da página compartilhada. Moderador registra motivo e pode retirar. Bloquear abuso e repetição. Aceitar críticas pertinentes, barrar exposição de terceiros, ataques, spam e dados pessoais. «Contar minha experiência» é outra finalidade e requer autorização própria. Não converter comentários em depoimentos por padrão.
+**Decisão da estreia.** O botão abre o canal já usado pela equipe, sem incorporar a conversa na página. Sem login, estados de moderação ou criador de comentários nesta entrega.
 
 ## 11. Fora de escopo
 
-Reativar a Academy, criar uma rede social, mover os originais de cinco anos, copiar todas as conversas particulares para Docs, disparar pedidos em massa, criar outro gerenciador de projetos, avaliar alunas por nota ou apresentar curadoria da escola como avaliação independente. Nenhuma compra de plataforma agora.
+Mapear outros canais, ler mensagens no atendimento, importar do CRM, varrer redes, fazer pedidos de autorização, reativar a Academy, construir comentários públicos, mover os originais ou criar outro gerenciador de projetos. Não apresentar a curadoria da escola como avaliação independente. Nenhuma compra de plataforma agora.
 
 ## 12. Menor versão sobre a base
 
-**Recomendo o nível 1.** Ele cobre o acervo histórico e futuro e a publicação. Comentários só valem a operação adicional se houver interesse em conversa pública. Estimativas para comparar escopos, sujeitas à conferência técnica depois da entrevista.
+**Escopo único para a estreia.** O estoque e a publicação compartilham as mesmas fichas. A escolha de receber novos relatos em privado elimina a necessidade de construir a moderação.
 
 | Nível | Resultado | Entregas e peças estimadas | Custo e limite |
 |---|---|---|---|
-| 1 · Acervo e páginas | R1–R6, R8–R13 e análise de R7. Histórico, entrada contínua, busca e retirada nos dois destinos. | 4 entregas. Estender Docs. 1 modelo público para dois domínios, com lista e detalhe. Previsão de 0–2 tabelas novas, 2 rotinas e 0–1 função de servidor. | Sem nova assinatura proposta. Revisão, processamento e hospedagem a medir. Sem conversa pública. |
-| 2 · Acrescenta comentários | Tudo do 1 e R7 em operação | +1 entrega. Previsão de 1 registro persistente de comentários, 1 função protegida, formulário e fila de revisão. | Exige moderador, proteção contra abuso e acesso privado. Testar entrega e custo do acesso antes da escolha. |
+| 1 · Acervo e páginas | R1–R15. Histórico do Drive, entrada contínua, busca, publicação e retirada nos dois destinos, link de atendimento. | 4 entregas. Estender Docs. 1 modelo público para dois domínios com lista e detalhe. Previsão de 0–2 tabelas novas, 2 rotinas e 0–1 função de servidor. | Sem nova assinatura proposta. Revisão, processamento e hospedagem a medir. Sem varredura de outros canais ou conversa pública. |
 
-**Custo de trabalhar o estoque.** Simulação para dimensionar, sem cotação. Em 30 histórias, se 10 vídeos tiverem 6 minutos e a checagem editorial consumir 5 minutos por história, serão 60 + 150 minutos, 3h30, além de localizar originais e resolver autorizações. Medir minutos e custo por formato antes de extrapolar. Comentários a 2 minutos por item acrescentariam 40 minutos para 20 por semana. A equipe precisa decidir quem executa essa rotina.
+**Custo de trabalhar o estoque.** Simulação para dimensionar, sem cotação. Em 30 histórias, se 10 vídeos tiverem 6 minutos e a checagem editorial consumir 5 minutos por história, serão 60 + 150 minutos, 3h30, além de localizar originais no Drive. Medir minutos e custo por formato antes de extrapolar.
 
-Testar primeiro no Mac com [Whisper](https://github.com/openai/whisper) e [leitura de imagens do sistema](https://developer.apple.com/documentation/vision/recognizing-text-in-images), sem tarifa por minuto de API. Validar qualidade em português, tempo e capacidade, sem enviar originais privados a um serviço novo. Verificar armazenamento, transferência de vídeo e eventual envio de acesso por e-mail. Não contar como grátis o que ainda não foi medido. Não contratar serviço por esta proposta.
+Testar primeiro no Mac com [Whisper](https://github.com/openai/whisper) e [leitura de imagens do sistema](https://developer.apple.com/documentation/vision/recognizing-text-in-images), sem tarifa por minuto de API. Validar qualidade em português, tempo e capacidade, sem enviar originais privados a um serviço novo. Verificar armazenamento e transferência de vídeo. Não contar como grátis o que ainda não foi medido. Não contratar serviço por esta proposta.
 
 ### Ordem de trabalho e equipe
 
@@ -212,21 +212,25 @@ Eu coordeno o inventário, o padrão editorial, o desenvolvimento, as provas e a
 
 | Entrega | Depende de | Frente, escopo e prova real |
 |---|---|---|
-| A · Inventário e piloto | Entrevista fechada e aprovação | Pesquisa e curadoria percorrem as fontes. Entregam mapa, 30 histórias variadas se disponíveis, originais, duplicatas, faltas, permissões, horas e custo. Comparar manualmente uma amostra com as fontes. |
-| B · Organização e rotina | Convenções do piloto A | Equipe Raiz1 estende Docs, lotes e tarefas. Leitores de vídeo, áudio e imagem preparam os itens. Editor revisa. Provar com uma entrada nova, repetição e erro de permissão. Processar o histórico em lotes sem interromper a entrada nova. |
+| A · Inventário e piloto | Entrevista fechada e aprovação | Pesquisa e curadoria percorrem o Drive. Entregam mapa, 30 histórias variadas se disponíveis, originais, duplicatas, lacunas, horas e custo. Comparar manualmente uma amostra com as fontes. |
+| B · Organização e rotina | Convenções do piloto A | Equipe Raiz1 estende Docs, lotes e tarefas. Leitores de vídeo, áudio e imagem preparam os itens. Editor revisa. Provar com uma entrada nova, repetição e pasta sem acesso. Processar o histórico em lotes sem interromper a entrada nova. |
 | C · Leitura pública | Começa junto de A com exemplos seguros. Integra após B | Design, páginas e busca modelam lista e história. Testar no celular, teclado, leitor de tela, rede lenta, vídeo e transcrição. Só integrar material liberado. |
 | D · Publicação e continuidade | B e C | Operação e revisão independente conferem privacidade, hospedagem, links, busca, retirada e retorno de nova entrada. Provar o primeiro lote no ar e fechar a reconciliação histórica antes de declarar a obra entregue. |
-| E · Participação, nível 2 | B e C | Moderação e segurança conferem envio, duplicação, recusa, aprovação e retirada com sessões separadas e tentativa de acesso entre empresas. |
 
-**Como fechar os cinco anos.** Mapear por empresa, fonte, ano e responsável. Abrir pastas e subpastas do Drive, compartilhados, material de produção, arquivos de Docs e lotes, anúncios e seus cortes, páginas antigas e atuais, pesquisas, avaliações, aulas, lives, redes, suporte, grupos, e-mail e portal, dentro dos acessos e escolhas da entrevista. Combinar nomes, vínculos e conteúdo. Conferir amostras dos negativos, inclusive arquivos de nome genérico. Quando uma amostra revelar um padrão perdido, rever o grupo inteiro. Registrar a última posição para retomar sem recomeçar.
+**Como fechar os cinco anos no Drive.** Percorrer o Drive compartilhado da Contém Magia e as demais pastas da escola e do Edu acessíveis pelo Drive. Registrar pasta, período, arquivos, atalhos e responsável. Incluir gravações, pastas de edição, documentos, PDFs e imagens com nomes genéricos. Preservar a árvore original e seguir atalhos sem contar duas vezes. Combinar nome, contexto da pasta, texto, imagem e áudio. Conferir amostras dos descartes e, se houver padrão de perda, rever o grupo inteiro. Registrar a posição de leitura para retomar sem recomeçar.
 
-Para cada fonte, conciliar **itens encontrados = fontes de histórias + cópias + descartes justificados + pendentes**. Contar histórias únicas à parte. Um arquivo com três pessoas é uma fonte. Informar períodos indisponíveis, limites de histórico e fonte sem acesso. Não declarar inventário completo com buracos escondidos. Ao encerrar, entregar a relação do que existe, do que se pode usar e de onde falta permissão.
+Para cada fonte, conciliar **itens encontrados = fontes de histórias + cópias + descartes justificados + pendentes**. Contar histórias únicas à parte. Um arquivo com três pessoas é uma fonte. Informar períodos indisponíveis, limites de histórico e fonte sem acesso. Não declarar inventário completo com buracos escondidos. Ao encerrar, entregar a relação do que existe, do que se pode usar e dos arquivos inacessíveis ou incompletos.
 
 ### Como alcançar o objetivo do Reel
 
-1. Antes da estreia, registrar as buscas «Contém Magia é confiável?», «Contém Magia avaliações», «Edu Parmeggiani é confiável?» e dúvidas reais da pesquisa. Comparar também o site oficial. Os servidores foram aceitos no Registro.br, mas na consulta das 09h28 ainda aparecia a delegação anterior. Conferir propagação, hospedagem isolada, certificado, www e endereço principal antes de publicar.
+1. Antes da estreia, registrar as buscas «Contém Magia é confiável?», «Contém Magia avaliações», «Edu Parmeggiani é confiável?» e dúvidas reais da pesquisa. Comparar também o site oficial. Os servidores foram aceitos no Registro.br, mas na consulta das 10h33 ainda aparecia a delegação anterior. Conferir propagação, hospedagem isolada, certificado, www e endereço principal antes de publicar.
 2. Entregar texto no HTML, navegação por links mesmo sem usar a busca, paginação, títulos claros, datas, contexto, identificação da curadoria e canal de contato. Links nas páginas institucionais e nas páginas oficiais do professor quando disponíveis. Manter páginas de venda preservadas.
 3. Uma história substancial pode ter endereço próprio. Prints breves entram em seleções úteis com transcrição e contexto. Nada de repetir a mesma história integralmente em dois sites ou criar milhares de combinações de filtros. [Política de páginas semelhantes](https://developers.google.com/search/docs/essentials/spam-policies).
+
+   **Distribuição recomendada.** Publicar a história completa em um único endereço. Em contemmagia-avaliacoes.com.br, reunir aulas, cursos, comunidade e suporte. Em eduparmeggiani-avaliacoes.com.br, reunir relatos sobre o professor, método e didática quando houver conteúdo próprio. Se inicialmente as mesmas histórias servirem aos dois, concentrar a íntegra na escola e direcionar temporariamente o domínio do Edu à seleção «Aprender com Edu» até haver conteúdo próprio, sem página intermediária vazia.
+
+   **Links de ida e volta.** Da escola, «Veja como o Edu explica as primeiras práticas». Do Edu, «Leia como as alunas recebem apoio depois da aula». Usar links reais, visíveis e relevantes ao assunto. Remover indicações quando o destino sair do ar. Validar o endereço principal, os links e o mapa de cada site. [Links úteis](https://developers.google.com/search/docs/crawling-indexing/links-crawlable) e [consolidação de conteúdo duplicado](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls).
+
 4. Para vídeo central, dar página de reprodução com capa, duração, legenda e texto. Não baixar vídeos na lista. Imagens leves, dimensões reservadas e mídia sob demanda. [Orientação de vídeo do Google](https://developers.google.com/search/docs/appearance/video). Não prometer estrelas de [avaliações da própria organização](https://developers.google.com/search/docs/appearance/structured-data/review-snippet).
 5. Gerar mapa por domínio, revisar bloqueios de indexação e Cloudflare, permitir rastreamento público pelo Google e pelo [OAI-SearchBot](https://developers.openai.com/api/docs/bots). Verificar propriedades no Search Console, inspecionar amostras e investigar exclusões. O link oficial ajuda na descoberta. [O Google não garante rastreamento, indexação ou exibição](https://developers.google.com/search/docs/appearance/ai-features). Tampouco há garantia de ultrapassar o Reclame Aqui ou de receber citação no ChatGPT.
 
@@ -236,13 +240,13 @@ Referências do Raiz1 na main indicada na seção 2. Escala e versão mínima na
 
 | Decisão | Evidência e limite |
 |---|---|
-| Estender Docs | Candidato existente: pm_documentos, supabase/migrations/20260723001530_pm_gestor_projetos_schema.sql:79 — não serve sozinho porque a etapa de produção não indica permissão. Título, tipo, versão e lote já têm lugar. Usar um tipo «Depoimento» e o formato no material. |
-| Estender arquivos | Candidato existente: pm_lote_arquivo, supabase/migrations/20260920210000_pm_lote_arquivo.sql:14 — não serve sozinho porque classifica vídeo, imagem ou ignorado em lote de criativo. Verificar áudio, texto, origem fora do Drive e vários trechos. A leitura em supabase/functions/pm-criativo-ia/index.ts:373 usa o começo. |
+| Estender Docs | Candidato existente: pm_documentos, supabase/migrations/20260723001530_pm_gestor_projetos_schema.sql:79 — não serve sozinho porque a etapa de produção não define a exibição no site. Título, tipo, versão e lote já têm lugar. Usar um tipo «Depoimento» e o formato no material. |
+| Estender arquivos | Candidato existente: pm_lote_arquivo, supabase/migrations/20260920210000_pm_lote_arquivo.sql:14 — não serve sozinho porque classifica vídeo, imagem ou ignorado em lote de criativo. Verificar áudio, texto, texto de print e vários trechos. A leitura em supabase/functions/pm-criativo-ia/index.ts:373 usa o começo. |
 | Ampliar assuntos e reaproveitar produtos | Candidato existente: src/hooks/usePmDocsComplementoDaLista.ts:11 — não serve sozinho porque traz assuntos do lote de criativos. src/hooks/usePmDocumentoProdutoVinculo.ts:7 já liga um documento a um produto. Aplicar assuntos à história e preservar o uso atual. |
-| Separar autorização e exposição | Candidato existente: src/components/pm/PmDocsTab.tsx:537 — não serve porque privacidade de Docs controla acesso interno. Mínimo é comprovar uso, versão e destino, com retirada independente. |
+| Separar estoque e exposição | Candidato existente: src/components/pm/PmDocsTab.tsx:537 — não serve porque a privacidade de Docs controla acesso interno. Mínimo é selecionar versão e destino com retirada independente. |
 | Ligar tarefas sem outra lista | src/integrations/supabase/types.ts:13761 já liga tarefa e documento. Reaproveitar executor e prazo. Criativos tem recorte próprio em src/components/pm/PmCriativosTab.tsx:7. Não contaminar o estoque de anúncios com originais. |
 | Estender páginas | Candidato existente: sobre/index.html:46 — não serve como acervo pesquisável em dois domínios. Reaproveitar estrutura estática, central/index.html:250, sobre/index.html:71 e adaptar o destino isolado de publicar.sh:237 e raiz.py:66. |
-| Moderação opcional | Candidato existente: supabase/migrations/20260602151215_e0820404-4280-458d-91d3-3920dbbdd555.sql:74 — não serve porque depende da Academy pausada por 20261219231500_academy_dormant.sql:35. src/hooks/useWebinarChatInbox.ts:307 aprova para roteiro de sessão. Reaproveitar regra e controles, sem expor comentários internos. |
+| Moderação fora da estreia | Candidato existente: supabase/migrations/20260602151215_e0820404-4280-458d-91d3-3920dbbdd555.sql:74 — não serve porque depende da Academy pausada por 20261219231500_academy_dormant.sql:35. src/hooks/useWebinarChatInbox.ts:307 aprova para roteiro de sessão. Não alterar essas rotinas. |
 
 ## 14. A objeção mais forte à forma, e a resposta
 
@@ -251,36 +255,36 @@ Depois de cinco anos, o perigo é criar uma ficha perfeita que ninguém preenche
 ## 15. Como saberemos que funcionou
 
 - **Cobertura** · Balanço por fonte e ano, pendências visíveis e amostra de descartes revisada. Medir histórias únicas, liberadas e publicadas separadamente.
-- **Utilidade** · Dar 10 pedidos reais a alguém que não organizou o lote. Meta proposta de encontrar material adequado e autorizado em até 60 segundos em 8 de 10 casos com material disponível. Medir lacunas à parte.
+- **Utilidade** · Dar 10 pedidos reais a alguém que não organizou o lote. Meta proposta de encontrar material adequado e pronto para uso em até 60 segundos em 8 de 10 casos com material disponível. Medir lacunas à parte.
 - **Continuidade** · Ao fim da semana, zero entrada esquecida sem responsável. Acompanhar idade do item mais antigo e minutos gastos por história.
 - **Privacidade** · Zero material restrito acessível por endereço, download, busca ou domínio indevido. Uma retirada de teste precisa sumir da página, busca, mapa e cache controlado.
 - **Leitura e descoberta** · Medir busca sem resultado por termos agrupados sem registrar texto pessoal. Testar celular e carregamento sem vídeos antecipados. Nos dias 7, 30, 60 e 90, registrar URLs enviadas, indexadas e excluídas, consultas, impressões e cliques por domínio. Repetir perguntas de referência e guardar data e citações em IA como observação, sem atribuir causalidade.
 
-## 16. Pendências
+## 16. Entrevista
 
-### Entrevista 1 · quatro escolhas do dono
+### Primeira rodada · respondida em 20/12/2026
 
-**1. O que cada domínio representa?** Recomendo **A** para dar uma razão própria para visitar os dois.
+Eduardo, na conversa indicada no início, mensagem que começa com «o que for melhor para o SEO». As decisões abaixo substituem as alternativas da entrevista inicial.
 
-- **A** · Escola recebe «Como são as aulas e o suporte?». Edu recebe «Como o Edu explica e ensina?». Uma história tem um endereço principal. O outro site pode indicar o trecho e levar à íntegra. Se faltar material distinto, guardar o segundo domínio até haver seleção útil.
-- **B** · Concentrar tudo na escola, com a seção «Aprender com Edu». O domínio do professor leva a essa seção. Mais simples, sem acervo independente do professor.
+1. «o que for melhor para o SEO, mas podemos ter link de um para o outro certo?» — R6, R13 e R15. A distribuição depende do conteúdo distinto, com links úteis entre os dois destinos.
+2. «Podemos começar com tudo que for encontrado no google drive. sem mapear outras fontes por enquanto» — R1 e R4. Substitui a pesquisa em canais profissionais, grupos e demais fontes externas.
+3. «Se temos no nosso drive, entao ela é autorizada.» e «Se for um print a gente coloca preservando o nome da pessoa» — R10, R11 e R14. Substitui a exigência de prova e pedidos de autorização. Tratamento de prints só na cópia pública.
+4. «Receber relatos em privado pelo atendimento oficial, sem comentários públicos na estreia.» — R7. Sai o segundo nível de escopo.
 
-**2. Até onde investigar conversas antigas?** Recomendo **A** para recuperar relatos espontâneos sem formar uma segunda cópia de conversas.
+### Segunda rodada · entrada e publicação
 
-- **A** · Incluir na varredura histórica os canais profissionais diretos e grupos da escola acessíveis à equipe autorizada. Exemplo «Hoje consegui fazer sozinha» entra como pista privada com contexto mínimo. Para novas entradas, marcação pela equipe e pasta acompanhada.
-- **B** · Mapear os canais e períodos, mas ler só mensagens já separadas ou marcadas pela equipe. Reduz a exposição, com risco de deixar histórias antigas de fora.
+**5. Depois da varredura, como entram os novos materiais?** Recomendo **A** para não depender de todos lembrarem da pasta certa.
 
-**3. Como recuperar autorizações antigas?** Recomendo **A** para não abordar muita gente à toa. Nenhum contato será feito nesta entrevista.
+- **A** · A equipe pode usar uma pasta «Entrada de depoimentos». A rotina também detecta novidades nas pastas da escola e do Edu já cobertas no Drive. Exemplo, um vídeo salvo em «ECM / entrevistas» aparece na triagem sem precisar mover o arquivo. Pode haver candidatos para descartar.
+- **B** · Só processar a pasta de entrada. Menos triagem, mas o vídeo de ECM só entra se alguém o colocar ali ou criar um atalho.
 
-- **A** · Preparar uma tarefa para atendimento pedir autorização individual das histórias mais úteis, quando necessário. Exemplo «Podemos publicar este trecho em texto, sem seu nome, na página de avaliações da Contém Magia?». A equipe faz o contato. Enquanto não houver resposta comprovada, manter interno.
-- **B** · Utilizar externamente só o que já tiver autorização comprovada. Manter os demais no estoque restrito, sem criar pedidos de contato.
+**6. O que acontece depois que um lote é revisado?** Recomendo **A** para evitar uma segunda revisão de cada relato e manter controle sobre o que aparece.
 
-**4. Que participação a visitante deve ter na estreia?** Recomendo **A** para priorizar novas histórias e evitar uma segunda fila pública.
+- **A** · A equipe confere a seleção proposta e publica o lote de uma vez, podendo desmarcar histórias. Exemplo, de 20 prontas, seleciona 17 e guarda 3 para uso interno.
+- **B** · Tudo que a equipe marcar como revisado já entra no site, salvo o que tiver sido marcado «Só interno». Menos um passo, com efeito público imediato ao revisar.
+- **C** · Só exibir histórias escolhidas uma a uma. Maior controle com mais trabalho para a equipe.
 
-- **A** · «Contar minha experiência» leva ao atendimento oficial em privado. A equipe guarda o relato pelo fluxo normal. Sem discussão pública no começo.
-- **B** · Além do envio privado, «Comentar esta história» abre comentários moderados no site. A autora acompanha o próprio comentário mesmo recusado. A escola precisa manter a fila e decidir o prazo de resposta.
-
-Após as respostas, fechar as decisões que elas abrirem, conferir custos e submeter a proposta à revisão independente do Tribunal antes de pedir autorização para construir. A entrevista não autoriza a execução.
+A entrevista ainda não autoriza construção. Após fechar o escopo, revisar a proposta no Tribunal antes de pedir o sim.
 
 ## Anexos
 
