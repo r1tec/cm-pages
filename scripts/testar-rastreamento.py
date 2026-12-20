@@ -6,10 +6,24 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from rastreamento import GTM_SCRIPT, normalizar_gtm, meta_antecipado_na_pagina
+from rastreamento import GTM_SCRIPT, normalizar_gtm, meta_antecipado_na_pagina, instrumentar_jornada
 
 
 class RastreamentoTest(unittest.TestCase):
+    def test_jornada_exige_repasse_unico_e_opt_in(self):
+        raiz = Path(__file__).resolve().parent.parent
+        for slug in ('mpg', 'bce', 'bce/2'):
+            pasta = raiz / slug
+            html = (pasta / 'index.html').read_text(encoding='utf8')
+            if slug == 'bce/2':
+                self.assertEqual(instrumentar_jornada(html, pasta), html)
+                continue
+            self.assertEqual(instrumentar_jornada(html, pasta).count('track-page-journey'), 1)
+            for errado in (html + html, html.replace('open(n,', 'open(m,'),
+                           html.replace('function u(url)', 'function outro(url)')):
+                with self.assertRaises(ValueError):
+                    instrumentar_jornada(errado, pasta)
+
     def test_piloto_idempotente_e_reversivel(self):
         before = '<html><head>' + GTM_SCRIPT + '</head><body>Oferta</body></html>'
         after = normalizar_gtm(before, meta_antecipado=True)
@@ -47,6 +61,7 @@ class RastreamentoTest(unittest.TestCase):
             self.assertNotIn('window.__cmMetaCfg=', normalizar_gtm(html, meta_antecipado=True))
             for bad in ({'meta_pageview_antecipado': True, 'extra': 1},
                         {'meta_pageview_antecipado': True, 'meta_envio_leve': 'sim'},
+                        {'meta_pageview_antecipado': True, 'jornada_checkout': 1},
                         {'meta_pageview_antecipado': True, 'oferta': ' '},
                         {'oferta': 'x'}):
                 config.write_text(json.dumps(bad))

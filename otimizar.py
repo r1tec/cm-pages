@@ -14,7 +14,7 @@
 
 import sys, os, re, json, base64, gzip, shutil, subprocess, hashlib, tempfile
 import estatico
-from rastreamento import normalizar_gtm, meta_antecipado_na_pagina
+from rastreamento import normalizar_gtm, meta_antecipado_na_pagina, instrumentar_jornada
 
 CWEBP = shutil.which("cwebp")  # se existir, reencoda imagens para WebP (menor)
 DWEBP = shutil.which("dwebp")  # decodifica webp -> png (p/ reencodar do original)
@@ -683,6 +683,11 @@ def _podar_css_morto(html):
     return novo
 
 
+def _rastreamento_final(html, src_dir):
+    html = normalizar_gtm(html, meta_antecipado=meta_antecipado_na_pagina(src_dir))
+    return instrumentar_jornada(estatico.com_origem(html), src_dir)
+
+
 def main():
     if len(sys.argv) < 3:
         print("uso: python3 otimizar.py <pasta_origem> <pasta_saida>", file=sys.stderr)
@@ -718,7 +723,7 @@ def main():
             print(f"  fotos embutidas externalizadas: {inl['n']} imagens "
                   f"({inl['kb']}KB p/ inline-assets/)")
         with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
-            f.write(estatico.com_origem(normalizar_gtm(html_out, meta_antecipado=meta_antecipado_na_pagina(src_dir))))
+            f.write(_rastreamento_final(html_out, src_dir))
         _escrever_htaccess(out_dir)
         # Recomprime as imagens no build (fonte fica intocada). Repetível e seguro.
         recomprimir_assets_webp(src_dir, out_dir)
@@ -875,7 +880,7 @@ def main():
                     except Exception as e:
                         print(f"  AVISO: cores.json invalido ({e}); ignorado.", file=sys.stderr)
                 static_html = _aplicar_desempenho_config(static_html, src_dir, out_dir)
-                static_html = estatico.com_origem(normalizar_gtm(static_html, meta_antecipado=meta_antecipado_na_pagina(src_dir)))
+                static_html = _rastreamento_final(static_html, src_dir)
                 with open(index_path, "w", encoding="utf-8") as f:
                     f.write(static_html)
                 static_ok = True

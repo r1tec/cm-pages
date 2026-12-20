@@ -21,25 +21,29 @@ GTM_SCRIPT = (
 GTM_HEAD = "<!-- Google Tag Manager -->\n" + GTM_SCRIPT + "\n<!-- End Google Tag Manager -->\n"
 
 
-CONFIG_CHAVES = {"meta_pageview_antecipado": bool, "meta_envio_leve": bool, "oferta": str}
+CONFIG_CHAVES = {"meta_pageview_antecipado": bool, "meta_envio_leve": bool, "oferta": str,
+                 "jornada_checkout": bool}
 
 
-def meta_antecipado_na_pagina(pasta):
-    """Opt-in explícito por página; ausência mantém o carregador anterior.
-
-    Retorna False ou a configuração do carregador (dict, verdadeiro)."""
+def _configuracao(pasta):
     config = Path(pasta) / "rastreamento.json"
     if not config.exists():
-        return False
+        return {}
     data = json.loads(config.read_text(encoding="utf-8"))
     if (not isinstance(data, dict) or "meta_pageview_antecipado" not in data
             or set(data) - set(CONFIG_CHAVES)
             or any(type(v) is not CONFIG_CHAVES[k] for k, v in data.items())):
         raise ValueError("rastreamento.json: esperado meta_pageview_antecipado booleano; "
-                         "opcionais meta_envio_leve (booleano) e oferta (texto)")
+                         "opcionais meta_envio_leve e jornada_checkout (booleanos) e oferta (texto)")
     if data.get("oferta") is not None and not data["oferta"].strip():
         raise ValueError("rastreamento.json: oferta vazia")
-    if not data["meta_pageview_antecipado"]:
+    return data
+
+
+def meta_antecipado_na_pagina(pasta):
+    """Retorna False ou a configuração do carregador (dict, verdadeiro)."""
+    data = _configuracao(pasta)
+    if not data.get("meta_pageview_antecipado"):
         return False
     cfg = {}
     if data.get("meta_envio_leve"):
@@ -47,6 +51,83 @@ def meta_antecipado_na_pagina(pasta):
     if data.get("oferta"):
         cfg["oferta"] = data["oferta"]
     return cfg or {"antecipado": True}
+
+
+# Dentro da mesma função anônima do repasse. Nenhum estado em cookies ou storage.
+JORNADA_JS = r"""
+ var slug='__SLUG__', journey=null, clicked=false;
+ function checkout(x){
+   return x.origin==='https://'+H && !x.username && !x.password && x.pathname==='/c/'+slug;
+ }
+ function uuid(){
+   if(crypto.randomUUID)return crypto.randomUUID();
+   var b=crypto.getRandomValues(new Uint8Array(16));
+   b[6]=(b[6]&15)|64; b[8]=(b[8]&63)|128;
+   return Array.from(b,function(v,i){
+     return ([4,6,8,10].indexOf(i)>=0?'-':'')+('0'+v.toString(16)).slice(-2);
+   }).join('');
+ }
+ function record(stage,url){
+   try{
+     if(!journey || (stage==='click' && clicked))return;
+     var x=new URL(url), q=x.searchParams, ambiguous=false;
+     if(stage==='click'){
+       if(!checkout(x))return;
+       clicked=true;
+     }
+     function values(k){
+       var a=q.getAll(k);
+       if(a.some(function(v){return v!==a[0]}))ambiguous=true;
+       return a;
+     }
+     function id(k){
+       var a=values(k);
+       if(!a.length || !a[0])return null;
+       if(!/^[0-9]{5,24}$/.test(a[0])){ambiguous=true;return null}
+       return a.every(function(v){return v===a[0]})?a[0]:null;
+     }
+     var campaign=id('utm_campaign'), ad=id('utm_content'), fbclid=values('fbclid').some(Boolean);
+     var body=JSON.stringify({slug:slug,journey:journey,stage:stage,campaign:campaign,
+                              ad:ad,fbclid:fbclid,ambiguous:ambiguous});
+     var endpoint='https://iuqedjnslzmghbokmxov.supabase.co/functions/v1/track-page-journey';
+     try{
+       if(navigator.sendBeacon(endpoint,new Blob([body],{type:'text/plain'})))return;
+     }catch(e){}
+     fetch(endpoint,{method:'POST',body:body,keepalive:true,credentials:'omit'}).catch(function(){});
+   }catch(e){}
+ }
+ try{
+   if((location.origin==='https://contemmagia.com.br'||location.origin==='https://eduparmeggiani.com') &&
+      (location.pathname==='/'+slug||location.pathname==='/'+slug+'/')){
+     journey=uuid();
+     record('page',location.href);
+   }
+ }catch(e){}
+"""
+
+
+def instrumentar_jornada(html, pasta):
+    """Exige o repasse real em um único script e registra a URL entregue a open."""
+    if not _configuracao(pasta).get("jornada_checkout"):
+        return html
+    slug = Path(pasta).name
+    if slug not in ("mpg", "bce") or f'href="https://pay.contemmagia.com.br/c/{slug}"' not in html:
+        raise ValueError("Jornada sem página e checkout correspondentes")
+    inicio = "<script>(function(){var H='pay.contemmagia.com.br';"
+    scripts = [m for m in re.finditer(r"<script\b[^>]*>.*?</script>", html, re.S)
+               if m.group().startswith(inicio)]
+    repasse = "if(!x.searchParams.has(k))x.searchParams.set(k,v)"
+    retorno = "return x.toString()"
+    clique = "open(n,'_blank','noopener')"
+    if len(scripts) != 1 or any(scripts[0].group().count(k) != 1 for k in
+                                ("function u(url)", repasse, retorno, "var n=u(a.getAttribute('href')||a.href)", clique)):
+        raise ValueError("Repasse do checkout ausente ou ambíguo para a jornada")
+    script = scripts[0]
+    novo = script.group().replace(inicio, inicio + JORNADA_JS.replace("__SLUG__", slug))
+    novo = novo.replace(repasse, "if(k!=='r1j'&&!x.searchParams.has(k))x.searchParams.set(k,v)")
+    novo = novo.replace(retorno, "if(journey&&checkout(x))x.searchParams.set('r1j',journey);" + retorno)
+    novo = novo.replace(clique, clique + ";record('click',n)")
+    return html[:script.start()] + novo + html[script.end():]
 
 
 def normalizar_gtm(html, *, imediato=False, meta_antecipado=False):
