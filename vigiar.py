@@ -20,7 +20,8 @@ def diario(repo):
                         'cloudflare/page-test-gate/src'],check=True)
         subprocess.run(['tar','-xf',copia,'-C',tmp],check=True)
         return json.loads(subprocess.check_output(
-            ['node', Path(tmp).resolve()/'docs/percurso-mpg/diario.mjs', SITE['empresa']], timeout=200))
+            ['node', Path(tmp).resolve()/'docs/percurso-mpg/diario.mjs', SITE['empresa']],
+            cwd=tmp, timeout=200))
 
 
 def rotas():
