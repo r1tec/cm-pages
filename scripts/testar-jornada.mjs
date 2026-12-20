@@ -1,4 +1,4 @@
-// Após python3 preparar.py mpg e python3 preparar.py bce, rode node scripts/testar-jornada.mjs.
+// Rode python3 preparar.py para mpg, bce, bce/2 e gdp/2 antes de node scripts/testar-jornada.mjs.
 // Executa o script final isolado, sem carregar pixels nem abrir o checkout.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ const cm = 'https://contemmagia.com.br';
 const edu = 'https://eduparmeggiani.com';
 const pay = 'https://pay.contemmagia.com.br';
 
-async function visita(script, entrada, links, modo = 'beacon', crypto = webcrypto) {
+async function visita(script, entrada, links, modo = 'beacon', crypto = webcrypto, baseURI = entrada) {
   const botoes = links.map(href => ({
     href, getAttribute(k) { return this[k]; }, setAttribute(k, v) { this[k] = v; },
     closest() { return this; },
@@ -19,7 +19,7 @@ async function visita(script, entrada, links, modo = 'beacon', crypto = webcrypt
   const abertos = [], tentativas = [], envios = [], listeners = {};
   runInNewContext(script, {
     location: new URL(entrada), crypto, URL, URLSearchParams, Blob,
-    document: { readyState: 'complete', querySelectorAll: () => botoes },
+    document: { readyState: 'complete', baseURI, querySelectorAll: () => botoes },
     addEventListener(k, fn) { listeners[k] = fn; },
     open(...args) { abertos.push(args); },
     navigator: { sendBeacon(url, blob) {
@@ -106,4 +106,41 @@ for (const slug of ['mpg', 'bce']) {
   assert.equal(semCrypto.eventos.length, 0);
   assert.equal(semCrypto.urls[0].searchParams.get('utm_campaign'), '123456');
   console.log(slug, links.length, 'botões OK nos dois domínios, com e sem telemetria');
+}
+
+// O teste A/B entrega a filha no endereço da original, com <base href="/slug/2/">.
+for (const slug of ['gdp', 'bce']) {
+  const html = readFileSync(new URL('../.build/_filhas/' + slug + '/2/index.html', import.meta.url), 'utf8');
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map(m => m[1]).filter(s => s.includes(endpoint));
+  assert.equal(scripts.length, 1);
+  const links = [...html.matchAll(/<a\b[^>]* href="(https:\/\/pay\.contemmagia\.com\.br[^"]*)"/g)]
+    .map(m => {
+      const url = new URL(m[1]);
+      url.searchParams.set('trk_src', 'pt-teste123');
+      return url.href;
+    });
+  assert.ok(links.length);
+  const pai = cm + '/' + slug, filha = pai + '/2/';
+  for (const entrada of [pai, pai + '/', filha]) {
+    const {eventos, urls} = await visita(scripts[0], entrada + '?utm_campaign=123456&utm_content=987654&fbclid=teste',
+      links, 'beacon', webcrypto, filha);
+    assert.deepEqual(eventos.map(e => e.stage), ['page', 'click'], entrada);
+    assert.match(eventos[0].journey, uuid);
+    assert.equal(eventos[0].journey, eventos[1].journey);
+    for (const u of urls) {
+      assert.deepEqual(u.searchParams.getAll('r1j'), [eventos[0].journey]);
+      assert.equal(u.searchParams.get('trk_src'), 'pt-teste123');
+      assert.equal(u.searchParams.get('utm_campaign'), '123456');
+      assert.equal(u.searchParams.get('utm_content'), '987654');
+      assert.equal(u.searchParams.get('fbclid'), 'teste');
+    }
+  }
+  for (const [entrada, base] of [[pai, pai], [pai, pai + '/3/'], [pai, filha.replace(cm, edu)],
+                                [cm + '/fora/', filha], [pai + '/3/', filha]]) {
+    const {eventos, urls} = await visita(scripts[0], entrada, links, 'beacon', webcrypto, base);
+    assert.equal(eventos.length, 0);
+    assert.ok(urls.every(u => !u.searchParams.has('r1j')));
+  }
+  console.log(slug, links.length, 'botões OK na filha e na entrada do teste A/B');
 }

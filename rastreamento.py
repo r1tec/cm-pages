@@ -98,8 +98,12 @@ JORNADA_JS = r"""
    }catch(e){}
  }
  try{
+   // No teste A/B, a filha numérica pode aparecer na rota da mãe. O porteiro
+   // define a base exata da filha no mesmo domínio antes de entregar o HTML.
+   var path=location.pathname.replace(/\/$/,'');
+   var child=/^(\/[^/]+)\/[0-9]+$/.exec(route);
    if((location.origin==='https://contemmagia.com.br'||location.origin==='https://eduparmeggiani.com') &&
-      (location.pathname===route||location.pathname===route+'/')){
+      (path===route||(child&&path===child[1]&&document.baseURI===location.origin+route+'/'))){
      journey=uuid();
      if(!__BIO__)record('page',location.href);
    }
