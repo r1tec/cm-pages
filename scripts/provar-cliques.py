@@ -26,7 +26,7 @@ class Links(HTMLParser):
             self.bio = True
         href = campos.get('href') or ''
         if tag == 'a' and href.startswith('https://pay.contemmagia.com.br/'):
-            if not re.fullmatch(r'https://pay\.contemmagia\.com\.br/c/[a-z0-9][a-z0-9_-]*(?:[?#].*)?', href):
+            if not re.fullmatch(r'https://pay\.contemmagia\.com\.br/c/[a-z0-9][a-z0-9_-]*/?(?:[?#].*)?', href):
                 raise ValueError('destino de checkout incompatível')
             self.links.append(href)
 

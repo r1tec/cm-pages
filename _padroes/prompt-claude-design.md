@@ -78,3 +78,7 @@ ESTRUTURA
 
 Um aviso que se repete em páginas diferentes não é problema da página: é sinal
 de que falta uma linha neste prompt. Acrescente aqui.
+
+## Botões comerciais
+
+Use âncoras com o endereço HTTPS direto e confirmado do checkout. Inclua o destino e a oferta de cada botão na entrega. Não embuta redirecionamento em JavaScript, pixels, cookies ou identificadores fixos de campanha. O motor do site aplica a medição.

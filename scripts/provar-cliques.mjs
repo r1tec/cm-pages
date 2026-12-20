@@ -123,7 +123,7 @@ async function provar(indice, campanha, bloqueado) {
   for (const [i,stage] of ['page','click'].entries()) {
     const params = i ? q : url.searchParams;
     const {url:alvo,body} = r.eventos[i];
-    const evento = {slug:original.pathname.slice(3),journey:id,stage,
+    const evento = {slug:original.pathname.slice(3).replace(/\/$/,''),journey:id,stage,
       campaign:params.get('utm_campaign'),ad:params.get('utm_content'),
       fbclid:!!params.get('fbclid'),ambiguous:false};
     exigir(alvo === endpoint && isDeepStrictEqual(JSON.parse(body),evento), 'evento '+stage+' incorreto');

@@ -54,7 +54,7 @@ class RastreamentoTest(unittest.TestCase):
         html = ('<html><head>' + GTM_SCRIPT + '</head><body>' + link + '</body></html>').encode()
         remoto = '/public_html/oferta/2/index.html'
         arquivos = {remoto: html}
-        with tempfile.TemporaryDirectory() as pasta, patch.dict(os.environ, {
+        with patch('alinhar_gtm.provar'), patch('alinhar_gtm.conferir_no_ar'), tempfile.TemporaryDirectory() as pasta, patch.dict(os.environ, {
                 'FTP_HOST': 'local', 'FTP_USUARIO': 'teste', 'FTP_SENHA': 'teste'}, clear=True), \
                 patch('alinhar_gtm.ftplib.FTP_TLS') as conectar, contextlib.redirect_stdout(io.StringIO()):
             anterior = Path.cwd()

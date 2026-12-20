@@ -204,6 +204,9 @@ for slug in "${SITES[@]}"; do
   python3 preparar.py "$slug" --saida "$build" --snapshot "$publish_tmp/${slug//\//__}"
 done
 
+# Nenhum envio começa se uma página do lote perder o percurso ou a oferta.
+python3 percurso.py antes "$publish_tmp" "${SITES[@]}"
+
 # 5) Envia apenas os snapshots conferidos e limpa o cache dos destinos vigentes.
 for slug in "${SITES[@]}"; do
   slug="${slug%/}"
@@ -234,3 +237,4 @@ FTP
   echo "No ar: https://contemmagia.com.br/$slug"
   echo
 done
+python3 percurso.py depois "$publish_tmp" "${SITES[@]}"

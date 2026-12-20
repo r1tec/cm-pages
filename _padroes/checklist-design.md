@@ -44,3 +44,7 @@ FAQ, imagens, responsividade, checkout e pixels podem depender da exportação.
 Para página nova, seguir `.claude/skills/preparar-pagina/SKILL.md`.
 Publicação simples não exige PageSpeed; otimização segue sua meta e escopo.
 Chat somente por pedido explícito.
+
+## Antes da entrega comercial
+
+Registrar a finalidade, a rota e o funil. Conferir todos os botões, inclusive versão móvel e oferta alternativa, com docs/RASTREAMENTO-SEMPRE.md. A prévia não pode alterar atribuição real.

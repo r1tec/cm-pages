@@ -27,6 +27,9 @@ class Teste(unittest.TestCase):
     def test_variante_na_mae(self):
         self.conferir(HTML)
 
+    def test_barra_final(self):
+        self.conferir(HTML.replace('/c/gdp?', '/c/gdp/?'))
+
     def test_base_errada(self):
         self.conferir(HTML.replace('/gdp/2/', '/gdp/3/'), 'base da variante')
 

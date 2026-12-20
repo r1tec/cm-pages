@@ -180,6 +180,10 @@ class PublisherContract(unittest.TestCase):
             "shutil.copytree(sys.argv[1],sys.argv[2])\n")
         for name in ("verificar.py", "medir.py"):
             (self.root / name).write_text("raise RuntimeError('Não deve rodar no envio')\n")
+        (self.root / "percurso.py").write_text(
+            "import sys\nfrom pathlib import Path\n"
+            "assert all((Path(sys.argv[2])/s.rstrip('/').replace('/', '__')/'index.html').is_file() for s in sys.argv[3:])\n"
+            "if sys.argv[1]=='antes' and 'sem-oferta' in sys.argv[3:]:sys.exit(2)\n")
         for name in ("espelhar_edu.py", "limpar_cache.py"):
             (self.root / name).write_text("import sys\nfrom pathlib import Path\n"
                                           "with open(__file__+'.called','a') as f:f.write(' '.join(sys.argv[1:])+'\\n')\n")
@@ -203,6 +207,12 @@ class PublisherContract(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_lote_inteiro_barrado_antes_do_ftp(self):
+        shutil.copytree(self.root / 'demo', self.root / 'sem-oferta')
+        result = self.run_cli('bash','publicar.sh','demo','sem-oferta')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.root / 'mirror-lines').exists())
 
     def run_cli(self, *args):
         return subprocess.run(args, cwd=self.root, env=self.env, text=True, capture_output=True)

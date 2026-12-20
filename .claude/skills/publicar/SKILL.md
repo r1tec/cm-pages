@@ -71,3 +71,7 @@ e autorização ficam lá).
 
 Pedido de publicar vale até o fim da tarefa e entre sessões. Correção apontada
 pelo dono na página publicada republica no mesmo destino sem novo pedido.
+
+## Rastreamento de páginas comerciais
+
+Em página comercial, mesmo com mudança apenas visual, prove o percurso de todos os botões no pacote final conforme a seção do site. Confira inclusive ofertas antigas. Valide todo o lote antes do primeiro envio. Verifique versão pública, redirecionamento, espelhos e A/B na entrada real. Falha comprovada exige correção e nova prova. Não interrompa a compra em andamento nem altere a regra de pausa.

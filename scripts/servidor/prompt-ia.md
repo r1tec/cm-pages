@@ -33,3 +33,7 @@ pedido. Você não tem o `.env` do site, a chave do GitHub nem a porta do banco,
    Pedido ambíguo ou impossível: `recusado`, com o que faltou. Algo quebrou: `falhou`, com o erro.
 - Não instale programa nem escreva fora desta pasta e de /tmp.
 Fim: uma linha (página, decisão, detalhe).
+
+## Rastreamento da versão comercial
+
+Conserve os botões como âncoras diretas para o checkout aprovado, inclusive nas importações. Sem pixels herdados, redirecionamento em JavaScript ou parâmetros de campanha fixos. A validação do publicador cobre a versão final conforme docs/RASTREAMENTO-SEMPRE.md.

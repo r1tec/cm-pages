@@ -161,3 +161,7 @@ fidelidade: <ok | desvios corrigidos: ...>
 travas: <nenhuma | o que ficou e por quê>
 commit: <hash>
 ```
+
+## Verificação de importação
+
+Aplique RASTREAMENTO-SEMPRE.md. Compare os botões de compra da origem com os da versão pronta, inclusive no celular. Normalize links e valide a oferta na rota oficial antes da publicação.

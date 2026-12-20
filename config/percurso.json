@@ -1,0 +1,35 @@
+{
+  "funis": {
+    "bm26-vd": "bm26",
+    "ecm-26-v1": "ecm-26"
+  },
+  "sem_checkout": {
+    "link": "Bio com links para páginas de venda, suporte e redes sociais",
+    "central": "Catálogo",
+    "sobre": "Institucional",
+    "bm26": "Evento sem venda direta",
+    "cfa": "Pedidos indisponíveis, sem oferta cadastrada",
+    "como-agradar-exu": "Conteúdo editorial",
+    "exu-e-do-mal": "Conteúdo editorial",
+    "exu-em-casa": "Conteúdo editorial",
+    "quem-e-exu": "Conteúdo editorial"
+  },
+  "espelhos": [
+    "bce",
+    "coe",
+    "drb",
+    "mpg",
+    "ecm-26",
+    "ecm-26-v1",
+    "mpp",
+    "bco",
+    "bpv"
+  ],
+  "redirecionados": [
+    "bpa",
+    "eba",
+    "fsa",
+    "gdp",
+    "mce"
+  ]
+}

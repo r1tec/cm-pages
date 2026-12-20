@@ -116,3 +116,7 @@ Travas estruturais que permanecem:
 ## Regra de ouro
 Fidelidade é lei. Performance nunca justifica desvio visual. Decisão técnica é
 sua; escolha de negócio (texto, oferta, checkout, publicar) é do dono.
+
+## Verificação comercial vigente
+
+Siga RASTREAMENTO-SEMPRE.md desde a primeira preparação, inclusive ao importar. O carregador do GTM sozinho não comprova o percurso.

@@ -113,3 +113,7 @@ Slug novo no WordPress que ainda não esteja na tabela entra como "Não".
   a autorização do dono para push na `main` neste repositório; ele não roda git.
   Exceção: branch `design/*` nunca se junta à mão; entra só pelo PR aprovado
   (`scripts/aprovar-pr.sh`).
+
+## Percurso comercial obrigatório
+
+Consulte docs/RASTREAMENTO-SEMPRE.md em qualquer criação, importação, alteração, teste ou publicação. O motor prepara a jornada e o publicador confere o lote. O padrão é venda. Exceções e rotas que diferem do funil ficam em config/percurso.json. Verifique campanhas, origem de retorno, oferta ativa, checkout e teste A/B sem alterar a pausa. Não aprove códigos de anúncio inventados nem retire a validação para publicar.

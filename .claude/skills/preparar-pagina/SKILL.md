@@ -57,3 +57,7 @@ Agrupe correções no preview e reaproveite as provas da mesma versão; não
 republique nem remeça a cada microajuste. Meta de nota vem do pedido, não do
 fluxo. Defina o próximo passo pelo que falta no aceite, não por uma sequência
 fixa de ferramentas.
+
+## Rastreamento de páginas comerciais
+
+Na criação do zero, importação, duplicação, promoção ou restauração, identifique antes a função da página, o domínio, a rota final, cada oferta e cada botão, inclusive o fixo de celular. Use links HTTPS diretos e verificáveis. Remova scripts de origem conflitantes. O motor do site instala o padrão definido na seção do site. Se o link não for reconhecido, normalize-o e teste de novo. A prévia fica sem coleta real e a promoção exige nova preparação na rota oficial.

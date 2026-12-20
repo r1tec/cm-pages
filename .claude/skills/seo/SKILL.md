@@ -57,3 +57,7 @@ aplicado pelo `seo.py` dentro do `preparar.py`: nunca edite título, descrição
   inventado (ganho nulo ou risco).
 - Republicar página cujo build diverge do que está no ar sem conferir o corpo
   contra a versão publicada.
+
+## Rastreamento de páginas comerciais
+
+Confira o destino após redirecionamentos, espelhos e troca de rota. Simule busca, bio e anúncio com identificadores. Não substitua uma campanha existente pelo rótulo orgânico. Valide o repasse aos botões na versão final conforme a seção do site.

@@ -15,12 +15,29 @@ import re
 
 from rastreamento import GTM_ID, normalizar_gtm, meta_antecipado_na_pagina, instrumentar_jornada
 from limpar_cache import limpar_paginas
+from estatico import com_origem
+from percurso import provar, conferir_no_ar
+from rastreamento import JORNADA_JS
 
 SLUGS = {"bce", "coe", "drb", "mce", "mpg", "gdp", "ecm-26", "ecm-26-v1"}
 
 
 def jornada(html, slug):
-    novo = instrumentar_jornada(html, slug)
+    # Corrige apenas o trecho da rota de uma filha já instrumentada.
+    # Não substitui scripts arbitrários, nem republica builds locais divergentes.
+    if 'track-page-journey' in html:
+        novo = html
+        if '/' in slug and 'document.baseURI===location.origin+route' not in html:
+            antigo = ("   if((location.origin==='https://contemmagia.com.br'||location.origin==='https://eduparmeggiani.com') &&\n"
+                      "      (location.pathname===route||location.pathname===route+'/')){")
+            if html.count(antigo) != 1 or f"route='/{slug}'" not in html:
+                raise ValueError("Rota da versão no ar não reconhecida")
+            inicio = JORNADA_JS.index('   // No teste A/B')
+            fim = JORNADA_JS.index('\n     journey=uuid()', inicio)
+            novo = novo.replace(antigo, JORNADA_JS[inicio:fim])
+    else:
+        novo = instrumentar_jornada(html, slug)
+    novo = com_origem(novo)
     if novo.count("track-page-journey") != 1 or novo == html:
         raise ValueError(f"{slug}: jornada ausente ou duplicada")
     return novo.encode("utf-8")
@@ -122,6 +139,12 @@ def main():
             print("Prévia concluída. Nenhum arquivo remoto alterado.")
             return
 
+        # A restauração já exige o par exato e a versão remota inalterada.
+        # Permitir voltar ao estado anterior mesmo em indisponibilidade da API.
+        if not restore:
+            for slug, _, _, after in plans:
+                provar(slug, after.decode('utf-8'))
+
         published = []
         for slug, remote, before, after in plans:
             if before == after:
@@ -144,6 +167,9 @@ def main():
         token, zone = os.environ.get("CF_API_TOKEN"), os.environ.get("CF_ZONE_ID")
         if published and token and zone:
             limpar_paginas(published)
+        for slug, _, _, after in plans:
+            if slug in published:
+                conferir_no_ar(slug, after.decode('utf-8'))
     finally:
         ftp.close()
 

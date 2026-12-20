@@ -14,7 +14,7 @@
 
 import sys, os, re, json, base64, gzip, shutil, subprocess, hashlib, tempfile
 import estatico
-from rastreamento import normalizar_gtm, meta_antecipado_na_pagina, instrumentar_jornada
+from rastreamento import normalizar_gtm, meta_antecipado_na_pagina, instrumentar_jornada, instalar_gtm_comercial
 
 CWEBP = shutil.which("cwebp")  # se existir, reencoda imagens para WebP (menor)
 DWEBP = shutil.which("dwebp")  # decodifica webp -> png (p/ reencodar do original)
@@ -684,6 +684,14 @@ def _podar_css_morto(html):
 
 
 def _rastreamento_final(html, src_dir):
+    if os.path.basename(os.path.normpath(src_dir)).endswith('_aprovacao'):
+        # A cópia enviada para aprovação não altera a origem de uma compra posterior.
+        return re.sub(r'<(script|noscript)\b[^>]*>.*?</\1\s*>',
+                      lambda m: '' if any(t in m[0] for t in
+                        ('googletagmanager.com/', 'data-r1-origem', 'track-page-journey',
+                         'connect.facebook.net/', 'cmEarlyPageView')) else m[0],
+                      html, flags=re.I | re.S)
+    html = instalar_gtm_comercial(html, src_dir)
     html = normalizar_gtm(html, meta_antecipado=meta_antecipado_na_pagina(src_dir))
     return instrumentar_jornada(estatico.com_origem(html), src_dir)
 

@@ -58,7 +58,7 @@ def meta_antecipado_na_pagina(pasta):
 JORNADA_JS = r"""
  var slug='__SLUG__', route='/__ROUTE__', journey=null, clicked=false;
  function checkout(x){
-   return x.origin==='https://'+H && !x.username && !x.password && x.pathname==='/c/'+slug;
+   return x.origin==='https://'+H && !x.username && !x.password && x.pathname.replace(/\/$/,'')==='/c/'+slug;
  }
  function uuid(){
    if(crypto.randomUUID)return crypto.randomUUID();
@@ -119,7 +119,7 @@ class _Destinos(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         if tag == 'a':
-            m = re.fullmatch(r'https://pay\.contemmagia\.com\.br/c/([a-z0-9][a-z0-9_-]*)(?:[?#].*)?',
+            m = re.fullmatch(r'https://pay\.contemmagia\.com\.br/c/([a-z0-9][a-z0-9_-]*)/?(?:[?#].*)?',
                              dict(attrs).get('href') or '')
             if m:
                 self.slugs.add(m[1])
@@ -133,7 +133,7 @@ JORNADA_NATIVA = r"""
      var x=new URL(a.href);
      if(!checkout(x))return;
      if(!__BIO__)new URLSearchParams(location.search).forEach(function(v,k){
-       if(/^(utm_(source|medium|campaign|content|term|id|source_platform|creative_format|marketing_tactic)|fbclid)$/.test(k)
+       if(/^(utm_(source|medium|campaign|content|term|id|source_platform|creative_format|marketing_tactic)|fbclid|gclid|gbraid|wbraid|msclkid|ttclid|trk_src|trk_sck)$/.test(k)
           &&!x.searchParams.has(k))x.searchParams.set(k,v);
      });
      x.searchParams.set('r1j',journey);
@@ -151,6 +151,24 @@ JORNADA_NATIVA = r"""
    record('click',n);
  });
 """
+
+
+def instalar_gtm_comercial(html, pasta):
+    """Só uma página com checkout reconhecido recebe o carregador do site."""
+    if Path(pasta).name.endswith('_aprovacao'):
+        return html
+    destinos = _Destinos()
+    destinos.feed(html)
+    if not destinos.slugs:
+        return html
+    if set(re.findall(r'\bGTM-[A-Z0-9]{5,}\b', html)) - {GTM_ID}:
+        raise ValueError("Container GTM de outra origem. Revisar importação.")
+    if not any(GTM_ID in s and 'gtm.start' in s and 'googletagmanager.com/gtm.js' in s
+               for s in re.findall(r'<script\b[^>]*>.*?</script\s*>', html, re.I | re.S)):
+        if len(re.findall(r'</head\s*>', html, re.I)) != 1:
+            raise ValueError("Página de venda precisa de um único head para instalar o GTM")
+        html = re.sub(r'</head\s*>', lambda m: GTM_HEAD + m[0], html, count=1, flags=re.I)
+    return html
 
 
 def instrumentar_jornada(html, pasta):

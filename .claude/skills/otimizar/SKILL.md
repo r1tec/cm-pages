@@ -66,3 +66,7 @@ evidência. Core Web Vitals histórico de 28 dias não é a nota Lighthouse atua
 GTM permanece por interação ou até 5 s; piloto Meta antecipado só nas páginas
 com opt-in aprovado. Chat apenas se solicitado, com atendimento e prazo daquela
 página. Não copiar esses ajustes entre campanhas por conveniência.
+
+## Rastreamento de páginas comerciais
+
+Preserve a medição definida na seção do site antes e depois da transformação. Compare os cliques de compra no HTML final, incluindo clique rápido, variante, oferta alternativa, retorno e coleta bloqueada. O botão deve abrir o destino correto mesmo se a medição falhar. Mudança no pacote invalida a prova anterior.

@@ -475,7 +475,7 @@ export function publicar(id) {
     // Arquivar a cópia de aprovação tira do ar só a cópia; a oficial só sai com pedido nela.
     despublicar(e.pagina);
   } else {
-    for (const s of pastas) saida.push(rodar('./publicar.sh', [s]));
+    if (pastas.length) saida.push(rodar('./publicar.sh', pastas));
     raizDoSite();
     if (e.tipo === 'promover') despublicar(`${raiz}_aprovacao`);
     if (e.tipo === 'trocar') despublicar(e.origem);

@@ -8,7 +8,8 @@ const script = html.match(/<script data-origem-bio>([\s\S]*?)<\/script>/)[1];
 const hrefs = [...html.matchAll(/<a\s[^>]*?href="([^"]+)"/g)].map(m => m[1].replaceAll('&amp;', '&'));
 const bio = 'utm_source=bio_edu&utm_medium=organico';
 const venda = u => ['https://contemmagia.com.br', 'https://pay.contemmagia.com.br'].includes(u.origin);
-assert.equal(hrefs.filter(h => venda(new URL(h))).length, 9);
+assert.equal(hrefs.filter(h => venda(new URL(h))).length, 8);
+assert.ok(hrefs.every(h => !h.includes('/c/ritual-atracao')));
 hrefs.push('https://pay.contemmagia.com.br.example.org/c/teste?' + bio);
 for (const [search, expected] of [
   ['', bio],
