@@ -24,6 +24,7 @@ if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
 Uso: ./publicar.sh [slug ...]
      ./publicar.sh --build /caminho/do/build slug
      ./publicar.sh --despublicar [--aplicar] slug ...
+     ./publicar.sh --jornada [--aplicar --conferir-previa pasta] slug ...
   ./publicar.sh --rotas-lp [--aplicar]  (só regras da hospedagem antiga)
 
 Reutiliza builds atuais preparados por preparar.py. Sem build atual, prepara
@@ -127,6 +128,11 @@ trava_design() {
   done < <(git log --format='%h|%ae|%an' origin/main..HEAD)
 }
 trava_design
+
+if [ "${1:-}" = "--jornada" ]; then
+  shift
+  exec python3 alinhar_gtm.py --jornada "$@"
+fi
 
 if [ "${1:-}" = "--rotas-lp" ]; then
   shift

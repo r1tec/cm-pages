@@ -1,6 +1,7 @@
 """GTM por interação ou até cinco segundos, conforme autorização de desempenho."""
 import re
 import json
+from html.parser import HTMLParser
 from pathlib import Path
 
 GTM_ID = "GTM-P629X98"
@@ -53,9 +54,9 @@ def meta_antecipado_na_pagina(pasta):
     return cfg or {"antecipado": True}
 
 
-# Dentro da mesma função anônima do repasse. Nenhum estado em cookies ou storage.
+# Dentro da função anônima do repasse. Nenhum estado em cookies ou storage.
 JORNADA_JS = r"""
- var slug='__SLUG__', journey=null, clicked=false;
+ var slug='__SLUG__', route='/__ROUTE__', journey=null, clicked=false;
  function checkout(x){
    return x.origin==='https://'+H && !x.username && !x.password && x.pathname==='/c/'+slug;
  }
@@ -98,34 +99,96 @@ JORNADA_JS = r"""
  }
  try{
    if((location.origin==='https://contemmagia.com.br'||location.origin==='https://eduparmeggiani.com') &&
-      (location.pathname==='/'+slug||location.pathname==='/'+slug+'/')){
+      (location.pathname===route||location.pathname===route+'/')){
      journey=uuid();
-     record('page',location.href);
+     if(!__BIO__)record('page',location.href);
    }
  }catch(e){}
 """
 
 
+class _Destinos(HTMLParser):
+    """Usa âncoras reais, sem contar comentários, CSS ou exemplos em scripts."""
+    def __init__(self):
+        super().__init__()
+        self.slugs = set()
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'a':
+            m = re.fullmatch(r'https://pay\.contemmagia\.com\.br/c/([a-z0-9][a-z0-9_-]*)(?:[?#].*)?',
+                             dict(attrs).get('href') or '')
+            if m:
+                self.slugs.add(m[1])
+
+
+# Links nativos continuam nativos. A bio já seleciona a origem e tem outros destinos.
+JORNADA_NATIVA = r"""
+ if(!journey)return;
+ function decorate(a){
+   try{
+     var x=new URL(a.href);
+     if(!checkout(x))return;
+     if(!__BIO__)new URLSearchParams(location.search).forEach(function(v,k){
+       if(/^(utm_(source|medium|campaign|content|term|id|source_platform|creative_format|marketing_tactic)|fbclid)$/.test(k)
+          &&!x.searchParams.has(k))x.searchParams.set(k,v);
+     });
+     x.searchParams.set('r1j',journey);
+     a.href=x.toString();
+     return a.href;
+   }catch(e){}
+ }
+ document.querySelectorAll('a[href]').forEach(decorate);
+ document.addEventListener('click',function(e){
+   if(e.defaultPrevented||clicked)return;
+   var a=e.target.closest&&e.target.closest('a[href]');
+   var n=a&&decorate(a);
+   if(!n)return;
+   if(__BIO__)record('page',location.href);
+   record('click',n);
+ });
+"""
+
+
 def instrumentar_jornada(html, pasta):
-    """Exige o repasse real em um único script e registra a URL entregue a open."""
-    if not _configuracao(pasta).get("jornada_checkout"):
+    """A rota da página pode ser uma variante. O funil é o destino do checkout."""
+    config = _configuracao(pasta)
+    if config.get("jornada_checkout") is False:
         return html
-    slug = Path(pasta).name
-    if slug not in ("mpg", "bce") or f'href="https://pay.contemmagia.com.br/c/{slug}"' not in html:
-        raise ValueError("Jornada sem página e checkout correspondentes")
-    inicio = "<script>(function(){var H='pay.contemmagia.com.br';"
+    pasta = Path(pasta)
+    rota = '/'.join(pasta.parts[-2:]) if pasta.name.isdigit() else pasta.name
+    if rota.endswith('_aprovacao'):
+        return html
+    destinos = _Destinos()
+    destinos.feed(html)
+    if not destinos.slugs and not config.get("jornada_checkout"):
+        return html
+    if (len(destinos.slugs) != 1 or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*(?:/[0-9]+)?", rota)
+            or 'track-page-journey' in html):
+        raise ValueError("Jornada exige rota válida, um checkout e nenhum observador anterior")
+    slug, = destinos.slugs
+    bio = 'true' if '<script data-origem-bio>' in html else 'false'
+    jornada = JORNADA_JS.replace('__SLUG__', slug).replace('__ROUTE__', rota).replace('__BIO__', bio)
+    inicio = "var H='pay.contemmagia.com.br';"
     scripts = [m for m in re.finditer(r"<script\b[^>]*>.*?</script>", html, re.S)
-               if m.group().startswith(inicio)]
-    repasse = "if(!x.searchParams.has(k))x.searchParams.set(k,v)"
-    retorno = "return x.toString()"
-    clique = "open(n,'_blank','noopener')"
-    if len(scripts) != 1 or any(scripts[0].group().count(k) != 1 for k in
-                                ("function u(url)", repasse, retorno, "var n=u(a.getAttribute('href')||a.href)", clique)):
+               if inicio in m.group()]
+    if not scripts and not config.get("jornada_checkout"):
+        if html.count('</body>') != 1 or re.search(r'\bopen\s*\(', html):
+            raise ValueError("Navegação do checkout não reconhecida")
+        nativo = '<script>(function(){' + inicio + jornada + JORNADA_NATIVA.replace('__BIO__', bio)
+        return html.replace('</body>', nativo + '})();</script>\n</body>')
+    if len(scripts) != 1:
         raise ValueError("Repasse do checkout ausente ou ambíguo para a jornada")
     script = scripts[0]
-    novo = script.group().replace(inicio, inicio + JORNADA_JS.replace("__SLUG__", slug))
-    novo = novo.replace(repasse, "if(k!=='r1j'&&!x.searchParams.has(k))x.searchParams.set(k,v)")
-    novo = novo.replace(retorno, "if(journey&&checkout(x))x.searchParams.set('r1j',journey);" + retorno)
+    func, var = ('u', 'x') if 'function u(url)' in script.group() else ('withUtms', 'u')
+    repasse = f"if(!{var}.searchParams.has(k)){var}.searchParams.set(k,v)"
+    retorno = f"return {var}.toString()"
+    clique = "open(n,'_blank','noopener')"
+    if any(script.group().count(k) != 1 for k in
+           (inicio, f"function {func}(url)", repasse, retorno, f"var n={func}(a.getAttribute('href')||a.href)", clique)):
+        raise ValueError("Repasse do checkout ausente ou ambíguo para a jornada")
+    novo = script.group().replace(inicio, inicio + jornada)
+    novo = novo.replace(repasse, repasse.replace('if(', "if(k!=='r1j'&&"))
+    novo = novo.replace(retorno, f"if(journey&&checkout({var})){var}.searchParams.set('r1j',journey);" + retorno)
     novo = novo.replace(clique, clique + ";record('click',n)")
     return html[:script.start()] + novo + html[script.end():]
 

@@ -1,28 +1,99 @@
-"""Regressões do opt-in e da transformação restrita; sem rede."""
+"""Regressões de rastreamento e da transformação restrita, sem rede."""
+import contextlib
+import io
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import alinhar_gtm
 from rastreamento import GTM_SCRIPT, normalizar_gtm, meta_antecipado_na_pagina, instrumentar_jornada
 
 
 class RastreamentoTest(unittest.TestCase):
-    def test_jornada_exige_repasse_unico_e_opt_in(self):
+    def test_jornada_por_destino_exige_repasse_unico(self):
         raiz = Path(__file__).resolve().parent.parent
         for slug in ('mpg', 'bce', 'bce/2'):
             pasta = raiz / slug
             html = (pasta / 'index.html').read_text(encoding='utf8')
-            if slug == 'bce/2':
-                self.assertEqual(instrumentar_jornada(html, pasta), html)
-                continue
-            self.assertEqual(instrumentar_jornada(html, pasta).count('track-page-journey'), 1)
+            novo = instrumentar_jornada(html, pasta)
+            self.assertEqual(novo.count('track-page-journey'), 1)
+            self.assertIn(f"slug='{slug.split('/')[0]}', route='/{slug}'", novo)
+            with self.assertRaises(ValueError):
+                instrumentar_jornada(novo, pasta)
             for errado in (html + html, html.replace('open(n,', 'open(m,'),
                            html.replace('function u(url)', 'function outro(url)')):
                 with self.assertRaises(ValueError):
                     instrumentar_jornada(errado, pasta)
+
+    def test_jornada_nativa_preserva_corpo_e_gtm_e_ignora_falsos_destinos(self):
+        href = '<a href="https://pay.contemmagia.com.br/c/destino?offer=alt">Ir</a>'
+        base = '<html><head>' + GTM_SCRIPT + '</head><body>' + href + '</body></html>'
+        novo = instrumentar_jornada(base, 'variante')
+        self.assertIn("slug='destino', route='/variante'", novo)
+        self.assertTrue(novo.startswith(base.split('</body>')[0]))
+        for link in [href.replace('.br/', '.br.invalid/'), href.replace('https:', 'http:'),
+                     href.replace('destino?', 'destino/extra?'), '<!--' + href + '-->']:
+            html = base.replace(href, link)
+            self.assertEqual(instrumentar_jornada(html, 'variante'), html)
+        self.assertEqual(instrumentar_jornada(base, 'teste_aprovacao'), base)
+        with self.assertRaises(ValueError):
+            instrumentar_jornada(base.replace(href, href + href.replace('destino', 'outro')), 'variante')
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / 'rastreamento.json').write_text(json.dumps({
+                'meta_pageview_antecipado': False, 'jornada_checkout': False}))
+            self.assertEqual(instrumentar_jornada(base, folder), base)
+
+    def test_jornada_publica_so_a_previa_conferida_inclusive_filha(self):
+        # A sessão FTP e o cache são isolados. Nem credenciais nem rede reais.
+        link = '<a href="https://pay.contemmagia.com.br/c/oferta">Ir</a>'
+        html = ('<html><head>' + GTM_SCRIPT + '</head><body>' + link + '</body></html>').encode()
+        remoto = '/public_html/oferta/2/index.html'
+        arquivos = {remoto: html}
+        with tempfile.TemporaryDirectory() as pasta, patch.dict(os.environ, {
+                'FTP_HOST': 'local', 'FTP_USUARIO': 'teste', 'FTP_SENHA': 'teste'}, clear=True), \
+                patch('alinhar_gtm.ftplib.FTP_TLS') as conectar, contextlib.redirect_stdout(io.StringIO()):
+            anterior = Path.cwd()
+            os.chdir(pasta)
+            try:
+                pagina = Path('oferta/2')
+                pagina.mkdir(parents=True)
+                (pagina / 'index.html').write_text('versão local diferente')
+                ftp = conectar.return_value
+                ftp.retrbinary.side_effect = lambda cmd, cb: cb(arquivos[cmd[5:]])
+                ftp.storbinary.side_effect = lambda cmd, data: arquivos.update({cmd[5:]: data.read()})
+                ftp.rename.side_effect = lambda a, b: arquivos.update({b: arquivos.pop(a)})
+
+                def executar(*args):
+                    with patch.object(sys, 'argv', ['alinhar_gtm.py', '--jornada', *args, 'oferta/2']):
+                        alinhar_gtm.main()
+
+                executar()
+                ftp.storbinary.assert_not_called()
+                previa, = Path('.build/jornada-backup').iterdir()
+                enviado = previa / 'oferta/2.after.html'
+                esperado = enviado.read_bytes()
+                self.assertIn(b"slug='oferta', route='/oferta/2'", esperado)
+                publicar = ('--aplicar', '--conferir-previa', str(previa))
+                arquivos[remoto] += b' '
+                with self.assertRaisesRegex(RuntimeError, 'desde a prévia'):
+                    executar(*publicar)
+                arquivos[remoto] = html
+                enviado.write_bytes(esperado + b' ')
+                with self.assertRaisesRegex(RuntimeError, 'desde a prévia'):
+                    executar(*publicar)
+                ftp.storbinary.assert_not_called()
+                enviado.write_bytes(esperado)
+                executar(*publicar)
+                self.assertEqual(arquivos, {remoto: esperado})
+                executar('--aplicar', '--restaurar-backup', str(previa))
+                self.assertEqual(arquivos, {remoto: html})
+            finally:
+                os.chdir(anterior)
 
     def test_piloto_idempotente_e_reversivel(self):
         before = '<html><head>' + GTM_SCRIPT + '</head><body>Oferta</body></html>'
