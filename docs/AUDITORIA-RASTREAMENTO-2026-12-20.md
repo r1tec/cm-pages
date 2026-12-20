@@ -1,0 +1,62 @@
+# Como manter o rastreamento nas páginas e nos checkouts
+
+Varredura de 20/12/2026 · CM Pages e Raiz1 · Contém Magia
+
+**Recomendação principal** — Toda página comercial deve passar pela mesma prova antes de ir ao ar, inclusive quando a mudança é pequena, a página é importada ou a equipe usa o botão Publicar. O sistema instala e testa automaticamente. A pessoa só intervém quando há uma divergência de negócio, como um checkout desativado. Uma falha de medição no navegador nunca pode impedir alguém de comprar.
+
+## O que a varredura encontrou
+
+| Prioridade | Evidência | Ação recomendada |
+|---|---|---|
+| Imediata | Dos 17 destinos de checkout encontrados em 20 rotas comerciais, 15 responderam à consulta de configuração. CFA e Ritual da Atração responderam 404. O primeiro não tem funil com esse endereço na empresa. O segundo está inativo e tem link na bio. | Confirmar se ainda são ofertas abertas. Direcionar para a oferta correta ou retirar o botão encerrado. Nenhuma oferta foi criada ou reativada. |
+| Imediata | No único teste A/B em andamento, GDP, a versão 2 tem peso de 50%. A versão aberta diretamente registrou visita e clique. Servida em /gdp/, enviou zero eventos de percurso e nenhum r1j. UTMs e trk_src chegaram ao link. | Correção testada na branch fix/rastreio-ab-20261220, commit 2fa0593. Ainda fora do ar. O peso de 50% não mede vendas perdidas. |
+| Alta | As 20 rotas têm um carregador GTM conhecido e um observador do percurso no HTML. Em /bm26-vd/, /coe/ e /ecm-26-v1/ falta o código do cookie r1_origem, que ajuda quando a pessoa volta sem parâmetros. | Aplicar o trecho existente de estatico.com_origem sobre a versão pública conferida, com cópia e comparação do restante. A simulação em memória inseriu uma cópia nas três. O HTML público não foi alterado. |
+| Alta | Em exemplos isolados, um botão JavaScript, um link curto e um checkout com barra final passaram pela transformação final sem observador. Uma página mista pode ter um botão correto e outro sem cobertura. HTML sem GTM conhecido pode sair sem GTM. | Identificar a finalidade da página antes de inspecionar os links. Validar cada botão no HTML final e no clique. |
+| Alta | Há 32 cadastros de funil, 31 com slug, 27 ativos. Seis ativos sem URL principal de vendas. Há 16 endereços adicionais em 11 funis. | Distinguir venda direta de cadastro incompleto. Conferir a correspondência por empresa, domínio, caminho, funil e oferta. Não preencher URLs por suposição. |
+| Rotina | Existe relatório de sete dias por empresa e funil. A pesquisa nos dois projetos e nas automações locais não encontrou chamada agendada ao monitor específico do percurso. | Usar o relatório junto ao inventário de páginas e ofertas, incluindo páginas com zero eventos. Confirmar eventuais rotinas externas antes de agendar. |
+
+**Limites da prova** — HTML público e configuração consultados em leitura. O carregador presente não comprova o disparo do pixel. Cliques foram simulados localmente, sem enviar eventos, mensagens, pedidos ou pagamentos. Não houve alteração em anúncios, atribuição, pesos de testes, regra de pausa, skills ou produção. A leitura não permite estimar quantas vendas teriam outra atribuição.
+
+## Onde mudar as skills
+
+As quatro skills do CM Pages ficam em `.claude/skills`. Os quatro atalhos em `.agents/skills` apontam para elas. Também são compartilhadas com RP Pages. A orientação comum deve mandar verificar o padrão da seção do site. Domínios, IDs e integrações da Contém Magia pertencem a `.claude/CLAUDE.md` e ao código do CM Pages. Atualizar também `docs/engenheiro-kit.md`, `docs/RECEITA-PAGINAS.md`, o checklist e o prompt em `_padroes/`. Não copiar código de rastreamento em cada skill.
+
+| Skill do CM Pages | O que acrescentar |
+|---|---|
+| preparar-pagina | Abranger criação do zero, importação, exportação de design, cópia, troca e restauração. Declarar finalidade, domínio final, caminho, funil e ofertas antes de montar. Inventariar todos os botões e scripts herdados. Remover conflitos na conversão. Nenhum marcador de checkout provisório na versão comercial. |
+| otimizar | Comparar links, parâmetros, cookie e eventos antes e depois da otimização, inclusive no primeiro clique antes do carregamento completo. Testar scripts bloqueados e exigir que a compra continue acessível. |
+| seo | Conferir busca, IA, bio, redirecionamentos e espelhos. Preservar campanha presente. Verificar o destino após o redirecionamento e impedir que o rótulo orgânico substitua a origem paga. |
+| publicar | Exigir prova automática da versão exata a enviar. Conferir todas as ofertas, inclusive links antigos. Repetir a conferência essencial no endereço público após cache e espelhos. Registrar versão, URL, destino e resultado. |
+
+### Raiz1 e skills da equipe
+
+Varredura dos arquivos principais das skills locais e globais, das cópias do Codex e do catálogo do Ray, com leitura dirigida das rotinas relacionadas. A busca incluiu página, checkout, funil, UTM, origem, atribuição, cookie e percurso. Os conjuntos se sobrepõem. Os 106 arquivos globais de Claude, 103 de Codex, 6 locais de Claude, 28 entradas locais de Codex e 57 do catálogo do Ray não representam skills distintas somáveis. Para uma mudança futura, editar a fonte e sincronizar as cópias.
+
+| Momento e skills | Responsabilidade |
+|---|---|
+| produto-oferta-funil, cm-front1-concept, cm-front1-page e cm-front1-review | Separar o que é rascunho do que será publicado. Entregar à preparação o destino comercial correto e a lista de botões, inclusive oferta alternativa. Não cabe ao redator instalar código ou escolher a oferta. |
+| paginas-do-site, checagem-pre-lancamento | Preservar o acesso à prévia. No botão Publicar, exigir prova do percurso e da oferta real. Hoje a checagem pré-lançamento cita UTMs e pixel, sem demonstrar a chegada ao checkout. |
+| trafego, gestor-trafego, estrategia-trafego, lider-teste-pagina | Conferir URL final, códigos de campanha e anúncio, redirecionamentos, marca do teste A/B e ambas as versões no endereço que a cliente vê. Informar falha de medição à equipe, sem novas decisões automáticas de gasto, pausa ou distribuição. |
+| mensagens, lote-mensagens, campanha-por-documento | Conferir o link depois da montagem da mensagem. Reaproveitar a identificação dos remetentes do Raiz1. Validar separadamente links manuais, bio, atalhos e automações que saem diretamente do GHL. |
+| diagnostico-checkout, esteira, revisao, entrega e revisão financeira | Exercitar checkout direto e vindo de página, nas versões V2 e V3. Comparar chegada, visita gravada, lead, pedido e venda paga em ambiente isolado. Conferir que falha de medição não interrompe a compra. |
+| conceber, projetar, obra e corrigir | Acionar a mesma conferência quando o trabalho tocar páginas, domínios, botões, links, redirecionamentos, funil, checkout ou envio comercial. Evitar listas independentes que envelhecem em ritmos diferentes. |
+
+## Rotina proposta
+
+1. **Na entrada do trabalho.** Identificar venda, captura, bio, conteúdo, prévia ou checkout direto. Uma página de venda continua sendo de venda se a importação perder todos os botões. Prévia de aprovação não gera dados reais. Ao promovê-la, preparar novamente com a rota oficial. Não exigir checkout de conteúdo editorial ou visita anterior de venda direta.
+2. **Ao preparar.** Reutilizar o motor atual no HTML direto e no pré-renderizado. Conferir GTM do site sem duplicação, cookie quando aplicável e observador único. Identificar scripts herdados, atalhos, links dinâmicos, destinos múltiplos e botão fixo de celular. Se a rota comercial for desconhecida ou a medição estiver desativada sem justificativa, impedir a nova publicação até resolver.
+3. **Antes de enviar.** No arquivo exato a publicar, simular cada botão com campanha paga, busca, bio, WhatsApp, e-mail e entrada sem campanha, conforme o canal. Testar celular, navegador interno e computador. Verificar UTMs, fbclid, trk_src, oferta alternativa, fragmento e um único r1j novo por percurso. Tentar primeiro clique rápido, retorno e coleta bloqueada. Conferir domínio, empresa, funil e oferta ativa para todos os destinos. Em lote, validar todos antes do primeiro envio.
+4. **Na integração com o Raiz1.** Confirmar em ambiente isolado visita → clique → chegada → visita gravada → pedido → venda de entrada paga. Comparar o mesmo percurso e sessão, deduplicar e separar retorno de crédito de anúncio. Não inventar origem. Não gravar dados de teste em produção. Validar links curtos e de campanhas após todos os redirecionamentos.
+5. **Logo após publicar.** Ler a versão entregue no endereço principal, nos espelhos e nos dois caminhos de cada teste A/B. Comparar com a versão aprovada e executar os cliques isoladamente. Divergência comprovada pede correção ou retorno à última versão boa, preservando alterações de terceiros. Não substituir o site inteiro com base em uma amostra.
+6. **Todos os dias e após mudanças de oferta.** Comparar o inventário esperado com o que está no ar e os sinais reais do monitor. Alertar imediatamente sobre endereço quebrado, oferta inativa com botão público, observador ausente ou duplicado e perda reproduzível de parâmetros. Para quedas de volume, comparar cada funil com seu histórico e exigir tráfego suficiente. Separar ausência de tráfego, bloqueio de coleta e falha técnica. Agrupar alertas por causa, página e versão. Repetir a prova após correção. O alerta nunca pausa ou reativa anúncio.
+
+## Evidências técnicas e reaproveitamento
+
+- CM Pages, base e1a536b. `otimizar.py:686,726,883` aplica a mesma transformação nos dois formatos. `rastreamento.py:110–180,197–211` procura âncoras específicas, admite exclusões e normaliza o GTM conhecido. `estatico.py:43–57,128` grava a origem por sete dias. O cookie de um domínio não atravessa automaticamente para outro domínio. `seo.py:52–84` trata busca e repasse.
+- `preparar.py:192–211` e `publicar.sh:192–210` já conferem a integridade do pacote. O ponto comum de validação comercial fica antes do envio, incluindo versão pronta e reutilizada. Conferir separadamente os modos restritos de `alinhar_gtm.py`, que atuam sobre HTML remoto. O gerador da home em `raiz.py:111` merece a prova de repasse se houver ligação comercial na home.
+- `scripts/pedidos-rai.mjs:131–149,266–271,478` já confere links novos via `link_active`. Reaproveitar `supabase/functions/site-pages-executor/index.ts:169–183`. A publicação do designer e da variante passa por `scripts/servidor/design.mjs:112` e `scripts/servidor/desafiante.mjs:131`. Cobrir também a promoção, a restauração e a troca pelo painel.
+- Raiz1, base 95a0eb7f3. `src/components/checkout/CheckoutFunnelDialog.tsx:413,716` lê e salva a URL principal. `supabase/functions/_shared/sales-utm.ts:24–64,87–112` usa o endereço do funil e os adicionais da empresa. Reconciliar as rotas publicadas com esses cadastros. Respeitar links já marcados, transacionais e externos. Não gerar campanha ou código de anúncio para canal orgânico.
+- `cloudflare/page-test-gate/src/index.ts:417,495–505` serve a filha com base própria no endereço principal. Com Accept text/html, cookie de cada versão e cliente de leitura sem contagem, o HTML real do GDP reproduziu 2 eventos na original, 0 na filha sob a entrada e 2 na filha aberta diretamente. A reprodução isolada com a correção produziu 2 em cada cenário, mantendo UTMs e marca da variante. O teste anterior por endereço direto não cobria essa combinação.
+- `src/lib/checkout/sessionToken.ts:25–27`, `src/lib/checkout/journey.ts:4–15` e `src/v2/checkout/hooks/trackingIdentity.ts:184` são pontos comuns a V2 e V3. Conferir também `track-page-journey`, `track-checkout-view`, `upsert-checkout-lead` e `create-checkout-order`. A chegada isolada não prova uma venda.
+- `docs/percurso-mpg/CANAIS.md`, `monitor.mjs` e `monitor.sql` já separam etapas, cobertura e origens por empresa e funil. A agregação por funil pode esconder falha em uma variante. Cruzar com a prova por endereço e versão. Não é preciso criar uma tela nova para iniciar.
+- Provas locais da correção em 20/12. Preparação de MPG, BCE, GDP/2, BCE/2 e link. `scripts/testar-jornada.mjs` passou em 27 botões nas quatro páginas, incluindo as duas filhas. Passaram também os sete testes de rastreamento, os 16 de publicação, os cinco de origem e o teste da bio. Esses testes cobrem a correção do A/B e rotinas existentes. A proteção automática de toda publicação e a rotina diária seguem como recomendações.
