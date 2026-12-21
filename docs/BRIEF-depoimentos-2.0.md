@@ -1,6 +1,34 @@
 # Depoimentos 2.0 · encontrar uma história sem lembrar o nome do arquivo
 
-**Plano para avaliação · 20/12/2026** · Substitui a [versão 1.0 e suas simulações](arquivo/depoimentos-1.0/BRIEF-depoimentos.md). Nada foi alterado no Raiz1 ou nos sites.
+**Acervo interno entregue · 21/12/2026** · Substitui a [versão 1.0 e suas simulações](arquivo/depoimentos-1.0/BRIEF-depoimentos.md). A publicação de histórias nos sites continua em aberto.
+
+## O que funciona hoje
+
+[Projetos → Conteúdo → Depoimentos](https://app.raiz1.com.br/projetos?view=depoimentos) · [Guia da equipe e links dos cinco lotes](https://app.raiz1.com.br/projetos/c0ab31c1-309d-4a38-95bc-09d07c0c7a8c/docs/c03aac6b-645b-40bc-a006-4cef0b681ec1)
+
+O projeto privado **Acervo de depoimentos** reúne 357 histórias, cada uma em um Doc do lote. A guia Ficha traz o resumo, a fala, a categoria, os assuntos, a aplicação sugerida e os links. A segunda guia preserva a transcrição em 182 fichas e o texto original em 175. Os lotes têm as guias Seleção e Inventário.
+
+| Lote | Histórias |
+|---|---:|
+| Celebração Contém Magia · Raízes | 25 |
+| Prints e relato escrito | 119 |
+| Áudios e entrevistas | 70 |
+| Vídeos | 87 |
+| Pesquisas do Guia de Pemba | 56 |
+
+**Rotina atual.** Atendimento salva o arquivo ou atalho na [Entrada de depoimentos](https://drive.google.com/drive/folders/1l5BvgurFKE6BKyP-qQPrjx2YRWUsNL-_). No Orca do Mac com Drive e Raiz1 conectados, Benício pede «Organize os novos depoimentos da pasta do modelo». A leitura da mídia depende do Mac. O Raí no app consulta fichas já gravadas. Sem agendamento. Os responsáveis e a pasta ficam no modelo Lote de depoimentos.
+
+Benício seleciona e entrega. Raphael aprova na mesma tarefa ORGANIZAR. PUBLICAR aguarda essa aprovação, a seleção e o destino habilitado. Cada um dos cinco lotes tem esse par de tarefas. As 357 histórias ficaram em Só interno.
+
+**Como buscar.** Pesquise palavras do título, da ficha ou da transcrição. O filtro Produto usa os vínculos existentes de 126 fichas com 13 produtos e pode indicar afinidade editorial. Confira a fala antes de atribuir uma matrícula. Para cursos ausentes do catálogo, busque o nome no texto. Em 64 histórias, a ficha indica «Produto a confirmar». Na busca estrita por assunto, confira a classificação da primeira guia para separar menções de passagem.
+
+**Conferência.** Duas rodadas de cinco com crítica independente, dez buscas por assunto e teste de produto combinado com expressão no computador e no celular. A conferência final localizou as 357 citações na segunda guia, verificou as versões e encontrou as 785 fontes distintas das fichas nos inventários dos lotes. A leitura automática pode errar. Confira o original antes de divulgar.
+
+**Cobertura.** Os inventários registram 1.023 identificadores do Drive, incluindo arquivos repetidos ou sem história aproveitável. Entre 547 vídeos, 468 foram examinados diretamente, 71 pelo áudio extraído e oito por cópias idênticas. A segunda passagem por nomes genéricos incluiu duas planilhas com 962 respostas. A triagem por pastas, metadados e amostras deixa aberta a possibilidade de relatos em arquivos genéricos ainda não lidos individualmente.
+
+## Plano de referência de 20/12/2026
+
+O texto abaixo registra a proposta original, incluindo a etapa futura dos sites. Para operar o acervo, use o guia acima.
 
 > **Benício** — Raí, ache uma aluna que tinha medo de errar e fez a primeira prática sozinha. Quero um vídeo que sirva para divulgar o curso.
 >
