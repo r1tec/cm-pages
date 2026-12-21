@@ -16,6 +16,10 @@ A preparação e a publicação seguem a mesma regra para página nova, importad
 3. A conferência pública compara o HTML com a versão aprovada sem sorteio. Em mudanças de teste, rode também o monitor abaixo com o cadastro vivo. O teste precisa servir a filha na entrada e na rota direta. Se houver diferença, confira a cópia do envio e alterações concorrentes antes de restaurar.
 4. Alteração em rastreamento exige `python3 scripts/testar-percurso.py`, `python3 scripts/testar-publicacao.py`, `python3 scripts/testar-rastreamento.py`, `python3 scripts/provar-cliques.test.py`, `node scripts/testar-origem.cjs`. Prepare mpg, bce, gdp/2, bce/2 e link e rode `node scripts/testar-jornada.mjs` e `node scripts/testar-bio.mjs`.
 
+Nas páginas com checkout, o navegador inclui `r1j` na URL copiável sem mudar a consulta da campanha, o fragmento ou a rota. Abrir a cópia em outro navegador leva o mesmo identificador e as UTMs de entrada até o checkout. A página já observada fica registrada uma vez. Um anúncio novo pelo link de campanha abre outro percurso. O cookie de origem já guardado mantém sua data. O identificador acompanha observações e, sozinho, não atribui anúncio nem venda. A bio continua repassando a origem aos links de venda.
+
+Para atualizar as páginas em produção, `--jornada` troca os trechos conhecidos de jornada e de cookie no HTML baixado. Aplique apenas a cópia conferida e use o mesmo backup para a restauração. A bio sem checkout permanece com os mesmos bytes.
+
 ## Conferência diária e após mudança de oferta
 
 Na raiz deste projeto, rode `python3 vigiar.py --raiz1 /caminho/do/repositorio/raiz1-lovable` com origin/main atualizado. A consulta usa SQL somente leitura por empresa. A sonda verifica versões comerciais do repositório, links da bio, espelhos e redirecionamentos do Edu, inclusive cada braço ativo na entrada com o cookie do teste e cliente de leitura sem contagem. O identificador da variante deve sobreviver ao clique. A contagem por funil inclui zeros. O relatório compara 24 horas com o histórico disponível e separa queda relevante de ausência de amostra.

@@ -13,43 +13,25 @@ import os
 from pathlib import Path
 import re
 
-from rastreamento import GTM_ID, normalizar_gtm, meta_antecipado_na_pagina, instrumentar_jornada
+from rastreamento import GTM_ID, normalizar_gtm, meta_antecipado_na_pagina, atualizar_jornada_publicada
 from limpar_cache import limpar_paginas
-from estatico import com_origem, ORIGEM_JS
+from estatico import ORIGEM_JS, ORIGEM_ANTERIOR_JS
 from percurso import provar, conferir_no_ar
-from rastreamento import JORNADA_JS
 
 SLUGS = {"bce", "coe", "drb", "mce", "mpg", "gdp", "ecm-26", "ecm-26-v1"}
 
 
 def jornada(html, slug):
-    # Corrige apenas o trecho da rota de uma filha já instrumentada.
-    # Não substitui scripts arbitrários, nem republica builds locais divergentes.
-    if 'track-page-journey' in html:
-        novo = html
-        if '/' in slug and 'document.baseURI===location.origin+route' not in html:
-            antigo = ("   if((location.origin==='https://contemmagia.com.br'||location.origin==='https://eduparmeggiani.com') &&\n"
-                      "      (location.pathname===route||location.pathname===route+'/')){")
-            if html.count(antigo) != 1 or f"route='/{slug}'" not in html:
-                raise ValueError("Rota da versão no ar não reconhecida")
-            inicio = JORNADA_JS.index('   // No teste A/B')
-            fim = JORNADA_JS.index('\n     journey=uuid()', inicio)
-            novo = novo.replace(antigo, JORNADA_JS[inicio:fim])
-    else:
-        novo = instrumentar_jornada(html, slug)
-    # Atualiza apenas o trecho conhecido, preservando o restante da página publicada.
-    antiga = (ORIGEM_JS[:ORIGEM_JS.index('  var source=')] +
-              ORIGEM_JS[ORIGEM_JS.index('  function save()'):]).replace('    if(!ps.length)return;\n', '')
-    if novo.count(antiga.rstrip()) == 1:
-        novo = novo.replace(antiga.rstrip(), ORIGEM_JS.rstrip())
-    novo = com_origem(novo)
-    # A bio sem checkout direto só repassa as UTMs. Validar os seus botões em provar().
-    if (slug == 'link' and 'data-origem-bio' in html and 'track-page-journey' not in html
-            and html.count(antiga.rstrip()) == 1
-            and novo == html.replace(antiga.rstrip(), ORIGEM_JS.rstrip())):
-        return novo.encode("utf-8")
-    if novo.count("track-page-journey") != 1 or novo == html:
-        raise ValueError(f"{slug}: jornada ausente ou duplicada")
+    # A bio só repassa as UTMs para as páginas de venda.
+    if slug == 'link' and '<script data-origem-bio>' in html and 'track-page-journey' not in html:
+        return html.encode("utf-8")
+    novo = atualizar_jornada_publicada(html, slug)
+    if novo.count('data-r1-origem') != 1:
+        raise ValueError(f"{slug}: cookie de origem ausente ou duplicado")
+    if ORIGEM_ANTERIOR_JS.rstrip() in novo:
+        novo = novo.replace(ORIGEM_ANTERIOR_JS.rstrip(), ORIGEM_JS.rstrip(), 1)
+    elif ORIGEM_JS.rstrip() not in novo:
+        raise ValueError(f"{slug}: script de origem da versão no ar não reconhecido")
     return novo.encode("utf-8")
 
 
@@ -158,7 +140,7 @@ def main():
         published = []
         for slug, remote, before, after in plans:
             if before == after:
-                print(f"{slug}: já usa o GTM no modo {modo}")
+                print(f"{slug}: sem alteração no modo {modo}")
                 continue
             if read(remote) != before:
                 raise RuntimeError(f"{slug}: HTML mudou durante a preparação; não sobrescrever")

@@ -6,6 +6,8 @@ import {readFileSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
 
 const {entrada, rota, marca, links, bio, html} = JSON.parse(readFileSync(0, 'utf8'));
+// A mesma sonda também acompanha espelhos com o observador anterior.
+const urlCopiavel = !bio && html.includes('function publishJourney(){');
 const [chrome, perfil] = process.argv.slice(2);
 const browser = spawn(chrome, [
   '--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
@@ -27,7 +29,7 @@ function enviar(method, params = {}) {
 const body = Buffer.from(html).toString('base64');
 const responseHeaders = [
   {name:'Content-Type', value:'text/html; charset=utf-8'},
-  {name:'Content-Security-Policy', value:"sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'"},
+  {name:'Content-Security-Policy', value:"sandbox allow-scripts allow-same-origin; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'"},
   {name:'Cache-Control', value:'no-store'},
 ];
 browser.stdio[4].setEncoding('utf8').on('data', trecho => {
@@ -83,7 +85,7 @@ const ids = new Set();
 const endpoint = 'https://iuqedjnslzmghbokmxov.supabase.co/functions/v1/track-page-journey';
 function exigir(ok, erro) { if (!ok) throw Error(erro); }
 
-async function provar(indice, campanha, bloqueado) {
+async function provar(indice, campanha, bloqueado, transportado = null) {
   const url = new URL(entrada);
   url.search = campanha;
   esperado = url.href;
@@ -96,7 +98,7 @@ async function provar(indice, campanha, bloqueado) {
     expression:'window.provarClique('+indice+')', awaitPromise:true,returnByValue:true,
   });
   const r = result.value;
-  exigir(r && r.entrada === url.href, 'entrada do clique divergente');
+  exigir(r, 'página sem resposta ao clique');
   exigir(r.total === links.length, 'botões mudaram ao carregar');
   if (url.pathname.replace(/\/$/, '') !== '/'+rota)
     exigir(r.base === url.origin+'/'+rota+'/', 'base da variante incorreta');
@@ -104,8 +106,19 @@ async function provar(indice, campanha, bloqueado) {
   const destino = new URL(r.destinos[0]), original = new URL(links[indice]);
   const q = destino.searchParams, id = q.get('r1j');
   exigir(q.getAll('r1j').length === 1 && /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/.test(id)
-    && !ids.has(id), 'r1j ausente, inválido ou repetido');
+    && (transportado ? id === transportado : !ids.has(id)), 'r1j ausente, inválido ou repetido');
   ids.add(id);
+  const copiavel = new URL(r.entrada);
+  if (!urlCopiavel) {
+    exigir(copiavel.href === url.href, 'entrada do clique divergente');
+  } else {
+    exigir(copiavel.searchParams.getAll('r1j').length === 1 && copiavel.searchParams.get('r1j') === id,
+      'r1j ausente na URL copiável');
+    url.searchParams.set('r1j',id);
+    copiavel.searchParams.sort();
+    url.searchParams.sort();
+    exigir(copiavel.href === url.href, 'URL copiável alterou a rota, a campanha ou o fragmento');
+  }
   const esperadoQ = original.searchParams;
   if (bio && campanha) {
     esperadoQ.delete('utm_source');
@@ -119,9 +132,10 @@ async function provar(indice, campanha, bloqueado) {
   esperadoQ.sort();
   exigir(destino.href === original.href, 'destino, oferta, fragmento ou parâmetros divergiram');
   if (bloqueado) return;
-  exigir(r.eventos.length === 2, 'esperados os eventos page e click');
-  for (const [i,stage] of ['page','click'].entries()) {
-    const params = i ? q : url.searchParams;
+  const etapas = transportado ? ['click'] : ['page','click'];
+  exigir(r.eventos.length === etapas.length, 'esperados os eventos '+etapas.join(' e '));
+  for (const [i,stage] of etapas.entries()) {
+    const params = stage === 'click' ? q : url.searchParams;
     const {url:alvo,body} = r.eventos[i];
     const evento = {slug:original.pathname.slice(3).replace(/\/$/,''),journey:id,stage,
       campaign:params.get('utm_campaign'),ad:params.get('utm_content'),
@@ -165,6 +179,13 @@ try {
         caso = canal+', botão '+(i+1);
         await provar(i,campanha,bloqueado);
       }
+    }
+    if (!bloqueado && urlCopiavel) {
+      caso = 'retorno pela URL copiada';
+      const transportado = [...ids][0];
+      const retorno = new URLSearchParams(paga);
+      retorno.set('r1j',transportado);
+      await provar(0,retorno.toString(),false,transportado);
     }
     await enviar('Page.removeScriptToEvaluateOnNewDocument',{identifier});
   }

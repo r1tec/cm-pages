@@ -17,8 +17,15 @@ async function visita(script, entrada, links, modo = 'beacon', crypto = webcrypt
     closest() { return this; },
   }));
   const abertos = [], tentativas = [], envios = [], listeners = {};
+  const location = new URL(entrada), state = {teste:'variante'}, trocas = [];
   runInNewContext(script, {
-    location: new URL(entrada), crypto, URL, URLSearchParams, Blob,
+    location, crypto, URL, URLSearchParams, Blob,
+    history: {state, replaceState(estado, titulo, url) {
+      assert.equal(estado, state);
+      assert.equal(titulo, '');
+      trocas.push(url);
+      location.href = new URL(url,location).href;
+    }},
     document: { readyState: 'complete', baseURI, querySelectorAll: () => botoes },
     addEventListener(k, fn) { listeners[k] = fn; },
     open(...args) { abertos.push(args); },
@@ -49,7 +56,7 @@ async function visita(script, entrada, links, modo = 'beacon', crypto = webcrypt
     assert.deepEqual(opcoes, {url: endpoint, method: 'POST', credentials: 'omit', keepalive: true});
     return JSON.parse(body);
   });
-  return {eventos, urls: abertos.map(([url]) => new URL(url))};
+  return {eventos, urls: abertos.map(([url]) => new URL(url)), copiavel:location.href, trocas};
 }
 
 for (const slug of ['mpg', 'bce']) {
@@ -60,15 +67,17 @@ for (const slug of ['mpg', 'bce']) {
   const [script] = scripts, checkout = pay + '/c/' + slug;
   const links = [...html.matchAll(/<a\b[^>]* href="(https:\/\/pay\.contemmagia\.com\.br[^"]*)"/g)].map(m => m[1]);
   assert.ok(links.length > 0 && links.every(href => href === checkout));
-  const entrada = '/' + slug + '?utm_campaign=123456&utm_content=987654&fbclid=privado&r1j=velho&utm_term=a%20b';
+  const entrada = '/' + slug + '?utm_campaign=123456&utm_content=987654&fbclid=privado&r1j=velho&utm_term=a%20b#oferta';
   const ids = new Set();
   for (const origem of [cm, edu]) {
     for (const modo of ['beacon', 'recusa', 'bloqueado']) {
-      const {eventos, urls} = await visita(script, origem + entrada, links, modo);
+      const {eventos, urls, copiavel, trocas} = await visita(script, origem + entrada, links, modo);
       const journey = eventos[0].journey;
       assert.match(journey, uuid);
       assert.ok(!ids.has(journey));
       ids.add(journey);
+      assert.equal(copiavel, origem + entrada.replace('&r1j=velho','').replace('#oferta','&r1j='+journey+'#oferta'));
+      assert.equal(trocas.length, 1);
       assert.deepEqual(eventos, ['page', 'click'].map(stage => ({
         slug, journey, stage, campaign:'123456', ad:'987654', fbclid:true, ambiguous:false,
       })));
@@ -77,8 +86,19 @@ for (const slug of ['mpg', 'bce']) {
         url.searchParams.delete('r1j');
         assert.equal(url.href, checkout + '?utm_campaign=123456&utm_content=987654&fbclid=privado&utm_term=a+b');
       }
+      const retorno = await visita(script, copiavel, links, modo);
+      assert.deepEqual(retorno.trocas, []);
+      assert.deepEqual(retorno.eventos, [eventos[1]]);
+      assert.ok(retorno.urls.every(url => url.searchParams.get('r1j') === journey));
     }
   }
+  const novaCampanha = await visita(script, cm + '/' + slug + '?utm_campaign=654321&utm_content=123456', links);
+  assert.equal(novaCampanha.eventos[0].campaign, '654321');
+  assert.ok(!ids.has(novaCampanha.eventos[0].journey));
+  const repetida = await visita(script, cm + entrada.replace('r1j=velho', 'r1j='+[...ids][0]+'&r1j='+[...ids][0]), links);
+  assert.equal(repetida.eventos[0].stage, 'page');
+  assert.ok(!ids.has(repetida.eventos[0].journey));
+  assert.deepEqual(new URL(repetida.copiavel).searchParams.getAll('r1j'), [repetida.eventos[0].journey]);
   const {eventos, urls} = await visita(script, cm + '/' + slug +
     '/?utm_campaign=12345&utm_campaign=67890&utm_content=texto&fbclid=',
     [checkout + '?utm_campaign=99999&utm_campaign=99999&utm_content=12345&r1j=antigo#final'],
@@ -123,11 +143,15 @@ for (const slug of ['gdp', 'bce']) {
   assert.ok(links.length);
   const pai = cm + '/' + slug, filha = pai + '/2/';
   for (const entrada of [pai, pai + '/', filha]) {
-    const {eventos, urls} = await visita(scripts[0], entrada + '?utm_campaign=123456&utm_content=987654&fbclid=teste',
+    const {eventos, urls, copiavel} = await visita(scripts[0], entrada + '?utm_campaign=123456&utm_content=987654&fbclid=teste#comprar',
       links, 'beacon', webcrypto, filha);
     assert.deepEqual(eventos.map(e => e.stage), ['page', 'click'], entrada);
     assert.match(eventos[0].journey, uuid);
     assert.equal(eventos[0].journey, eventos[1].journey);
+    const retorno = await visita(scripts[0], copiavel, links, 'beacon', webcrypto, filha);
+    assert.deepEqual(retorno.eventos, [eventos[1]]);
+    assert.deepEqual(retorno.trocas, []);
+    assert.equal(new URL(copiavel).hash, '#comprar');
     for (const u of urls) {
       assert.deepEqual(u.searchParams.getAll('r1j'), [eventos[0].journey]);
       assert.equal(u.searchParams.get('trk_src'), 'pt-teste123');

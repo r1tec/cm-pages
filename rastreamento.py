@@ -55,7 +55,8 @@ def meta_antecipado_na_pagina(pasta):
 
 
 # Dentro da função anônima do repasse. Nenhum estado em cookies ou storage.
-JORNADA_JS = r"""
+JORNADA_UUID = r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+JORNADA_BASE = r"""
  var slug='__SLUG__', route='/__ROUTE__', journey=null, clicked=false;
  function checkout(x){
    return x.origin==='https://'+H && !x.username && !x.password && x.pathname.replace(/\/$/,'')==='/c/'+slug;
@@ -97,18 +98,44 @@ JORNADA_JS = r"""
      fetch(endpoint,{method:'POST',body:body,keepalive:true,credentials:'omit'}).catch(function(){});
    }catch(e){}
  }
- try{
+"""
+
+JORNADA_ROTA_AB = r"""
    // No teste A/B, a filha numérica pode aparecer na rota da mãe. O porteiro
    // define a base exata da filha no mesmo domínio antes de entregar o HTML.
    var path=location.pathname.replace(/\/$/,'');
    var child=/^(\/[^/]+)\/[0-9]+$/.exec(route);
    if((location.origin==='https://contemmagia.com.br'||location.origin==='https://eduparmeggiani.com') &&
       (path===route||(child&&path===child[1]&&document.baseURI===location.origin+route+'/'))){
-     journey=uuid();
-     if(!__BIO__)record('page',location.href);
+""".lstrip('\n')
+
+JORNADA_JS = JORNADA_BASE + r"""
+ function publishJourney(){
+   try{
+     var params=location.search.slice(1).split('&').filter(function(part){
+       return part && !new URLSearchParams(part).has('r1j');
+     });
+     params.push('r1j='+journey);
+     history.replaceState(history.state,'',location.pathname+'?'+params.join('&')+location.hash);
+   }catch(e){}
+ }
+ try{
+""" + JORNADA_ROTA_AB + r"""
+     var carried=new URLSearchParams(location.search).getAll('r1j');
+     if(!__BIO__ && carried.length===1 && /__UUID__/.test(carried[0])){
+       journey=carried[0];
+     }else{
+       journey=uuid();
+       if(!__BIO__){
+         record('page',location.href);
+         // O cookie lê a chegada antes de incluirmos o ID na URL copiável.
+         if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',publishJourney,{once:true});
+         else publishJourney();
+       }
+     }
    }
  }catch(e){}
-"""
+""".replace('__UUID__', JORNADA_UUID)
 
 
 class _Destinos(HTMLParser):
@@ -123,6 +150,44 @@ class _Destinos(HTMLParser):
                              dict(attrs).get('href') or '')
             if m:
                 self.slugs.add(m[1])
+
+
+def _jornada_para(script, slug, rota, bio):
+    return script.replace('__SLUG__', slug).replace('__ROUTE__', rota).replace('__BIO__', bio)
+
+
+def atualizar_jornada_publicada(html, rota):
+    """Atualiza exclusivamente o observador em uma das versões publicadas."""
+    destinos = _Destinos()
+    destinos.feed(html)
+    if len(destinos.slugs) != 1 or html.count('track-page-journey') != 1:
+        raise ValueError(f"{rota}: jornada ausente ou duplicada")
+    slug, = destinos.slugs
+    bio = 'true' if '<script data-origem-bio>' in html else 'false'
+    atual = _jornada_para(JORNADA_JS, slug, rota, bio)
+    if html.count(atual) == 1:
+        return html
+
+    inicio_antigo = "     journey=uuid();\n     if(!__BIO__)record('page',location.href);\n   }\n }catch(e){}\n"
+    anterior = JORNADA_BASE + ' try{\n' + JORNADA_ROTA_AB + inicio_antigo
+    rota_exata = JORNADA_ROTA_AB[JORNADA_ROTA_AB.index('   if((location.origin='):]
+    rota_exata = rota_exata.replace(
+        "path===route||(child&&path===child[1]&&document.baseURI===location.origin+route+'/')",
+        "location.pathname===route||location.pathname===route+'/'")
+    anterior_rota = anterior.replace(JORNADA_ROTA_AB, rota_exata)
+    # Os originais de MPG/BCE tinham o funil como rota, sem variável separada.
+    anteriores = [anterior, anterior_rota]
+    if rota == slug and bio == 'false':
+        anteriores.append(anterior_rota.replace(", route='/__ROUTE__'", '').replace(
+            "location.pathname===route||location.pathname===route+'/'",
+            "location.pathname==='/'+slug||location.pathname==='/'+slug+'/'").replace('if(!__BIO__)', ''))
+    # Antes da normalização do checkout, também havia versões com caminho exato.
+    anteriores += [s.replace(r"x.pathname.replace(/\/$/,'')", "x.pathname") for s in anteriores]
+    for modelo in anteriores:
+        conhecido = _jornada_para(modelo, slug, rota, bio)
+        if html.count(conhecido) == 1:
+            return html.replace(conhecido, atual, 1)
+    raise ValueError(f"{rota}: observador da versão no ar não reconhecido")
 
 
 # Links nativos continuam nativos. A bio já seleciona a origem e tem outros destinos.
@@ -189,7 +254,7 @@ def instrumentar_jornada(html, pasta):
         raise ValueError("Jornada exige rota válida, um checkout e nenhum observador anterior")
     slug, = destinos.slugs
     bio = 'true' if '<script data-origem-bio>' in html else 'false'
-    jornada = JORNADA_JS.replace('__SLUG__', slug).replace('__ROUTE__', rota).replace('__BIO__', bio)
+    jornada = _jornada_para(JORNADA_JS, slug, rota, bio)
     inicio = "var H='pay.contemmagia.com.br';"
     scripts = [m for m in re.finditer(r"<script\b[^>]*>.*?</script>", html, re.S)
                if inicio in m.group()]

@@ -10,7 +10,7 @@
 # Uso:  python3 estatico.py <rendered.html> <saida/index.html> [hero_uuid]
 
 import sys, re
-from rastreamento import GTM_ID, GTM_HEAD
+from rastreamento import GTM_ID, GTM_HEAD, JORNADA_UUID
 GTM_BODY = (
     '<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=' + GTM_ID + '"'
     ' height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>\n'
@@ -44,7 +44,12 @@ CHECKOUT_JS = """<script>
 # docs/RASTREIO-COOKIE-ORIGEM.md). Bloco separado do repasse acima: não muda o repasse.
 # Só grava com fbclid, utm_campaign ou utm_content na URL; visita sem campanha paga não
 # mexe no cookie. Só chaves de origem (nada pessoal). data-r1-origem evita duplicar.
-ORIGEM_JS = """<script data-r1-origem>
+ORIGEM_RETORNO_JS = r"""  var carried=P.getAll('r1j');
+  if(carried.length===1 && /__UUID__/.test(carried[0]) &&
+      (/(?:^|;\s*)r1_origem=/.test(document.cookie) || !id.test(P.get('utm_campaign')||'') || !id.test(content)))return;
+""".replace('__UUID__', JORNADA_UUID)
+
+ORIGEM_ANTERIOR_JS = """<script data-r1-origem>
 (function(){try{var H='pay.contemmagia.com.br',P=new URLSearchParams(location.search);
   if(!P.get('fbclid')&&!P.get('utm_campaign')&&!P.get('utm_content'))return;
   var source=(P.get('utm_source')||'').trim().toLowerCase(),
@@ -64,6 +69,7 @@ ORIGEM_JS = """<script data-r1-origem>
 }catch(e){}})();
 </script>
 """
+ORIGEM_JS = ORIGEM_ANTERIOR_JS.replace('  function save()', ORIGEM_RETORNO_JS + '  function save()')
 
 # Hover nos botões de compra (só CSS, custo zero) + animação de entrada leve.
 # A animação só "esconde" elementos quando o JS confirma (html.js): sem JS, tudo

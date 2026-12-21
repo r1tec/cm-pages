@@ -11,7 +11,9 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import alinhar_gtm
-from rastreamento import GTM_SCRIPT, normalizar_gtm, meta_antecipado_na_pagina, instrumentar_jornada
+from estatico import ORIGEM_ANTERIOR_JS, ORIGEM_JS
+from rastreamento import (GTM_SCRIPT, JORNADA_BASE, JORNADA_ROTA_AB, normalizar_gtm,
+                          meta_antecipado_na_pagina, instrumentar_jornada)
 
 
 class RastreamentoTest(unittest.TestCase):
@@ -51,7 +53,18 @@ class RastreamentoTest(unittest.TestCase):
     def test_jornada_publica_so_a_previa_conferida_inclusive_filha(self):
         # A sessão FTP e o cache são isolados. Nem credenciais nem rede reais.
         link = '<a href="https://pay.contemmagia.com.br/c/oferta">Ir</a>'
-        html = ('<html><head>' + GTM_SCRIPT + '</head><body>' + link + '</body></html>').encode()
+        pagina_original = '<html><head>' + GTM_SCRIPT + '</head><body>' + link
+        anterior = (JORNADA_BASE + ' try{\n' + JORNADA_ROTA_AB +
+                    "     journey=uuid();\n     if(!__BIO__)record('page',location.href);\n   }\n }catch(e){}\n")
+        with patch('rastreamento.JORNADA_JS', anterior):
+            html = instrumentar_jornada(pagina_original + ORIGEM_ANTERIOR_JS + '</body></html>', 'oferta/2')
+        esperado = instrumentar_jornada(pagina_original + ORIGEM_JS + '</body></html>', 'oferta/2').encode()
+        self.assertEqual(alinhar_gtm.jornada(html, 'oferta/2'), esperado)
+        with self.assertRaisesRegex(ValueError, 'observador'):
+            alinhar_gtm.jornada(html.replace('journey=uuid();', 'journey=custom();'), 'oferta/2')
+        with self.assertRaisesRegex(ValueError, 'ausente'):
+            alinhar_gtm.jornada(pagina_original + ORIGEM_ANTERIOR_JS + '</body></html>', 'oferta/2')
+        html = html.encode()
         remoto = '/public_html/oferta/2/index.html'
         arquivos = {remoto: html}
         with patch('alinhar_gtm.provar'), patch('alinhar_gtm.conferir_no_ar'), tempfile.TemporaryDirectory() as pasta, patch.dict(os.environ, {
@@ -76,7 +89,7 @@ class RastreamentoTest(unittest.TestCase):
                 ftp.storbinary.assert_not_called()
                 previa, = Path('.build/jornada-backup').iterdir()
                 enviado = previa / 'oferta/2.after.html'
-                esperado = enviado.read_bytes()
+                self.assertEqual(enviado.read_bytes(), esperado)
                 self.assertIn(b"slug='oferta', route='/oferta/2'", esperado)
                 publicar = ('--aplicar', '--conferir-previa', str(previa))
                 arquivos[remoto] += b' '
