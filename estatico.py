@@ -47,10 +47,16 @@ CHECKOUT_JS = """<script>
 ORIGEM_JS = """<script data-r1-origem>
 (function(){try{var H='pay.contemmagia.com.br',P=new URLSearchParams(location.search);
   if(!P.get('fbclid')&&!P.get('utm_campaign')&&!P.get('utm_content'))return;
+  var source=(P.get('utm_source')||'').trim().toLowerCase(),
+      content=(P.get('utm_content')||'').trim().toLowerCase();
+  var bio=source==='bio_edu'||(source==='ig'&&(P.get('utm_medium')||'').trim().toLowerCase()==='social'&&content==='link_in_bio');
+  var id=/^[0-9]{5,24}$/;
+  if(bio&&!(id.test((P.get('utm_campaign')||'').trim())&&id.test(content)))return;
   function save(){try{var q=new URLSearchParams(),ps=[];
     ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','trk_src'].forEach(function(k){var v=P.get(k);if(v)q.set(k,v)});
     document.querySelectorAll('a[href*="'+H+'"]').forEach(function(a){try{var u=new URL(a.getAttribute('href'),location.href);
       if(u.hostname.indexOf(H)!==-1&&ps.indexOf(u.pathname)===-1)ps.push(u.pathname)}catch(e){}});
+    if(!ps.length)return;
     q.set('ts',String(Date.now()));q.set('p',ps.join(','));
     var h=location.hostname,n=/[.](com|net|org|gov|edu)[.][a-z]{2}$/.test(h)?3:2;
     document.cookie='r1_origem='+encodeURIComponent(q.toString())+';max-age=604800;path=/;domain=.'+h.split('.').slice(-n).join('.')+';SameSite=Lax;Secure'}catch(e){}}

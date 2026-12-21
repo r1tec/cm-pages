@@ -56,4 +56,14 @@ assert.equal(run({search: '?trk_src=teste_a'}).sets.length, 0);
 }
 // 5) domínio .com.br de três rótulos e subdomínio
 assert.ok(run({host: 'www.contemmagia.com.br', search: '?utm_content=a'}).sets[0].includes('domain=.contemmagia.com.br'));
-console.log('ok testar-origem: 5 casos');
+// 6) Voltar pela bio repassa o canal ao botão sem substituir ou renovar o cookie.
+for (const search of ['?utm_source=ig&utm_medium=social&utm_content=link_in_bio&fbclid=novo',
+  '?utm_source=ig&utm_medium=social&utm_content=link_in_bio&utm_campaign=123456',
+  '?utm_source=bio_edu&fbclid=novo','?utm_source=bio_edu&utm_medium=organico']) {
+  const {sets,links} = run({search});
+  assert.deepEqual(sets, []);
+  assert.equal(new URL(links[0].at.href).search, search);
+}
+assert.equal(run({search:'?utm_source=bio_edu&utm_campaign=123456&utm_content=789012'}).sets.length,1);
+assert.deepEqual(run({search:'?fbclid=novo',hrefs:[]}).sets, []);
+console.log('ok testar-origem: 6 casos');

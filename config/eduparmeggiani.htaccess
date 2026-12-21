@@ -18,6 +18,14 @@ RewriteCond %{HTTP_HOST} ^(?:www\.)?eduparmeggiani\.com(?::[0-9]+)?$ [NC]
 RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
 RewriteRule ^$ https://contemmagia.com.br/ [R=302,L]
 
+# Anúncios nas páginas espelhadas precisam gravar a origem no domínio do checkout.
+# Sem par de IDs, conservar o espelho. A query original acompanha o 302.
+RewriteCond %{HTTP_HOST} ^(?:www\.)?eduparmeggiani\.com(?::[0-9]+)?$ [NC]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteCond %{QUERY_STRING} (^|&)utm_campaign=[0-9]{5,24}(&|$)
+RewriteCond %{QUERY_STRING} (^|&)utm_content=[0-9]{5,24}(&|$)
+RewriteRule ^((?:bce|coe|drb|mpg|ecm-26|ecm-26-v1|mpp|bco|bpv)(?:/[0-9]+)?)/?$ https://contemmagia.com.br/$1/ [R=302,L]
+
 # Arquivos ausentes respondem 404.
 RewriteCond %{HTTP_HOST} ^(?:www\.)?eduparmeggiani\.com(?::[0-9]+)?$ [NC]
 RewriteCond %{REQUEST_FILENAME} !-f

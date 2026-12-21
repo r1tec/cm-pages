@@ -323,26 +323,38 @@ def liberar_iframes(atual):
     return re.sub(r'(Header set Content-Security-Policy ")([^"]*)(")', trocar, atual)
 
 
-def publicar(nomes):
+def publicar(nomes, somente_edu=False):
     env = ler_env()
     base = env.get('FTP_BASE', '/public_html/')
     remoto = os.path.join(SAIDA, 'htaccess-remoto.txt')
     novo = os.path.join(SAIDA, 'htaccess-novo.txt')
     lftp(env, f'cd {base}\nget .htaccess -o "{remoto}"')
     atual = open(remoto, encoding='utf-8').read()
-    alterado = liberar_iframes(com_bloco(atual))
+    if somente_edu:
+        if atual.count(INICIO_EDU) != 1 or atual.count(FIM_EDU) != 1:
+            raise SystemExit('Bloco do domínio antigo não identificado de forma única.')
+        alterado = trocar_bloco(atual, BLOCO_EDU, INICIO_EDU, FIM_EDU, ())
+    else:
+        alterado = liberar_iframes(com_bloco(atual))
     open(novo, 'w', encoding='utf-8').write(alterado)
     envios = 'mkdir -p -f sobre\n' + '\n'.join(f'put "{os.path.join(SAIDA, n)}" -o {n}' for n in nomes)
+    if somente_edu:
+        envios = ''
+        if alterado == atual:
+            print('Domínio antigo já atualizado.')
+            return
     if alterado != atual:
         # Backup só da primeira versão (antes do bloco), para nunca sobrescrever o original;
         # depois dela, cada troca guarda a versão anterior com data, para reverter.
-        if INICIO_BLOCO in atual:
+        if somente_edu or INICIO_BLOCO in atual:
             backup = f'put "{remoto}" -o {BACKUP_REMOTO}-{time.strftime("%Y%m%d-%H%M%S")}\n'
         else:
             backup = f'put "{remoto}" -o {BACKUP_REMOTO}\n'
         envios += f'\n{backup}put "{novo}" -o .htaccess'
     lftp(env, f'cd {base}\n{envios}')
     print('Enviado:', ', '.join(nomes), '| .htaccess', 'atualizado' if alterado != atual else 'sem mudança')
+    if somente_edu:
+        return
     limpar_cache(env, ['/', '/robots.txt', '/sitemap.xml', '/llms.txt', '/inicio.html'] + ['/' + n for n in MARCA] + ['/sobre/', '/sobre/edu-parmeggiani.webp'])
     avisar_indexnow(paginas())
 
@@ -362,6 +374,10 @@ def limpar_cache(env, caminhos):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--publicar-edu']:
+        os.makedirs(SAIDA, exist_ok=True)
+        publicar([], somente_edu=True)
+        sys.exit(0)
     nomes = gerar()
     if '--publicar' in sys.argv[1:]:
         publicar(nomes)

@@ -15,7 +15,7 @@ import re
 
 from rastreamento import GTM_ID, normalizar_gtm, meta_antecipado_na_pagina, instrumentar_jornada
 from limpar_cache import limpar_paginas
-from estatico import com_origem
+from estatico import com_origem, ORIGEM_JS
 from percurso import provar, conferir_no_ar
 from rastreamento import JORNADA_JS
 
@@ -37,7 +37,17 @@ def jornada(html, slug):
             novo = novo.replace(antigo, JORNADA_JS[inicio:fim])
     else:
         novo = instrumentar_jornada(html, slug)
+    # Atualiza apenas o trecho conhecido, preservando o restante da página publicada.
+    antiga = (ORIGEM_JS[:ORIGEM_JS.index('  var source=')] +
+              ORIGEM_JS[ORIGEM_JS.index('  function save()'):]).replace('    if(!ps.length)return;\n', '')
+    if novo.count(antiga.rstrip()) == 1:
+        novo = novo.replace(antiga.rstrip(), ORIGEM_JS.rstrip())
     novo = com_origem(novo)
+    # A bio sem checkout direto só repassa as UTMs. Validar os seus botões em provar().
+    if (slug == 'link' and 'data-origem-bio' in html and 'track-page-journey' not in html
+            and html.count(antiga.rstrip()) == 1
+            and novo == html.replace(antiga.rstrip(), ORIGEM_JS.rstrip())):
+        return novo.encode("utf-8")
     if novo.count("track-page-journey") != 1 or novo == html:
         raise ValueError(f"{slug}: jornada ausente ou duplicada")
     return novo.encode("utf-8")
